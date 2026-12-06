@@ -174,11 +174,12 @@ const BAG_START_NORMAL := 10
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
 
-# A block choice is offered every UPGRADE_FIRST_GAP points, and each following
-# gap is UPGRADE_GAP_GROWTH points longer. It is checked when a block is placed. Add new upgrades to this table
+# A block choice is offered after a gap of points that keeps growing. The gap before offer n
+# (n = 0 for the first) is UPGRADE_FIRST_GAP + sum(x + UPGRADE_GAP_STEP for x = 1..n), i.e.
+# 5, 11, 18, 26, 35, ... points. It is checked when a block is placed. Add new upgrades to this table
 # (and handle them where they take effect).
 const UPGRADE_FIRST_GAP := 5
-const UPGRADE_GAP_GROWTH := 1
+const UPGRADE_GAP_STEP := 5
 const CHOICES_PER_OFFER := 3
 const PERFECT_MULT_STEP := 1.0       # Added to the multiplier per perfect block placed perfectly.
 const BAG_PERFECT_PER_UPGRADE := 1   # Added each time Perfect Block is taken.
@@ -417,7 +418,7 @@ var upgrade_levels: Dictionary = {}  # upgrade id -> times taken (blocks a curse
 var cursed_taken: Dictionary = {}    # cursed outcome name -> times received
 var bag_template: Dictionary = {}    # BlockType -> how many are in a full bag
 var bag: Array[int] = []             # Block types still to be drawn this round
-var upgrade_gap := UPGRADE_FIRST_GAP
+var upgrade_offers := 0  # Scheduled offers made so far.
 var next_upgrade := float(UPGRADE_FIRST_GAP)  # Score at which the next choice is offered.
 var last_upgrade := 0.0                 # Score when the previous choice was offered.
 var upgrade_root: Control
@@ -686,7 +687,7 @@ func _reset() -> void:
 	cursed_taken.clear()
 	bag_template = { BlockType.NORMAL: BAG_START_NORMAL }
 	_refill_bag()
-	upgrade_gap = UPGRADE_FIRST_GAP
+	upgrade_offers = 0
 	next_upgrade = float(UPGRADE_FIRST_GAP)
 	last_upgrade = 0.0
 	removed_height = 0
@@ -1410,12 +1411,17 @@ func _bag_count(type: int) -> int:
 
 ## Called after every placed block: offer an upgrade choice when one is due,
 ## otherwise just send in the next block.
+## Points between offers: UPGRADE_FIRST_GAP + sum(x + UPGRADE_GAP_STEP, x = 1..n).
+func _upgrade_gap(n: int) -> float:
+	return float(UPGRADE_FIRST_GAP + UPGRADE_GAP_STEP * n + n * (n + 1) / 2)
+
+
 func _after_place() -> void:
 	var offers: Array[String] = []
 	if score >= next_upgrade:
-		upgrade_gap += UPGRADE_GAP_GROWTH
+		upgrade_offers += 1
 		last_upgrade = score
-		next_upgrade = score + upgrade_gap
+		next_upgrade = score + _upgrade_gap(upgrade_offers)
 		offers.append("CHOOSE A BLOCK")
 	if treasure_pending:
 		treasure_pending = false
