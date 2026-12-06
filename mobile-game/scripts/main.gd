@@ -80,7 +80,7 @@ const MONSTER_MAX_SPEED_MULT := 4.0
 const MONSTER_MISS_PENALTY := 1  # Missed tap: lose this many times the base points (prism applies).
 const LOCKDOWN_COLOR := Color(0.82, 0.78, 0.62)
 const LOCKDOWN_ICON := "res://art/lockdown.svg"
-const LOCKDOWN_BLOCKS := 10
+const LOCKDOWN_BLOCKS := 5
 
 # Sacrifice blocks: crimson. The more of the block you cut off, the more points it
 # scores. Every SACRIFICE_STEP_PERCENT of the block's width that is cut off is one
