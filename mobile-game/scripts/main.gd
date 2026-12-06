@@ -12,7 +12,7 @@ const SPEED_PER_BLOCK := 0.25 # Added for every block placed.
 const MAX_SPEED := 10.0       # Reached after (MAX - BASE) / PER_BLOCK = 30 blocks.
 const VIEW_HEIGHT := 12.0  # World units visible vertically (minimum).
 const VIEW_WIDTH := 9.0   # World units visible horizontally (minimum).
-# Immortal blocks: golden, full-size, and easy to land. Gained through upgrades.
+# Immortal blocks: golden, never cut, and easy to land. Gained through upgrades.
 const IMMORTAL_COLOR := Color(1.0, 0.82, 0.25)
 
 # Magnet blocks: pink. If at least MAGNET_MIN_OVERLAP of a magnet block's width
@@ -377,7 +377,7 @@ func _spawn_moving() -> void:
 		moving_magnet = _has_upgrade("magnet")
 		moving_perfect = _has_upgrade("perfect")
 		moving_zoom = _has_upgrade("zoom")
-	moving_size = START_SIZE if moving_immortal else top["size"]
+	moving_size = top["size"]
 	moving_dir = 1.0
 	var pos := Vector3(top_pos.x, top_pos.y + BLOCK_HEIGHT, top_pos.z)
 	pos[_vi()] -= SLIDE_RANGE
@@ -424,7 +424,7 @@ func _place() -> void:
 		score += 1
 		if moving_zoom:  # Only boosted blocks can be both; zoom still applies.
 			zoom_target = maxf(zoom_target * ZOOM_STEP, ZOOM_MIN)
-		_add_tower_block(sp_pos, START_SIZE, blocks, sp_color)
+		_add_tower_block(sp_pos, moving_size, blocks, sp_color)
 		_set_background(blocks)
 		moving_axis = 1 - moving_axis
 		_after_place()

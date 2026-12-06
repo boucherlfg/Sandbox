@@ -20,7 +20,7 @@ Orthographic isometric camera, flat-shaded pastel blocks, hue shifts as the towe
 Block types are drawn from a shuffled bag (no replacement, refilled when empty) that starts with 20 normal blocks.
 Every 10 blocks (then every 12, 14, ...) the game pauses and offers up to 3 random upgrades, or Skip.
 - **Immortal Block**: adds 1 immortal block to the bag. Can be taken any number of times. Immortal blocks are
-  golden and full-size. They stop wherever you drop them as long as they touch the tower, with no slicing and no
+  golden and never cut: they keep the current tower width. They stop wherever you drop them as long as they touch the tower, with no slicing and no
   re-centering. The next block then slides centered on them.
 - **Magnet Block**: adds 1 magnet block (pink) to the bag (max 3 levels). A magnet block snaps to the middle as a
   perfect placement (gliding there, not teleporting) if at least 50% of it lands on the tower.
