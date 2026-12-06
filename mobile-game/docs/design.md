@@ -50,6 +50,9 @@ Every 10 blocks (then every 12, 14, ...) the game pauses and offers up to 3 rand
 - **Sacrifice Block**: adds 1 sacrifice block (crimson) to the bag (unlimited picks). The more of it you cut off,
   the more it pays, in steps of 5% of its width: 5% -> +1 point, 10% -> +3, 15% -> +6, 20% -> +10 (triangular
   numbers). The bonus counts as base points (prism multiplier applies). No cut, no bonus.
+- **Pulse Block**: adds 1 pulse block (lime) to the bag (unlimited picks). It grows and shrinks (60% to 140%) while
+  it slides. Placed, it keeps the size it had at that moment and is never cut. Like an immortal block it stays
+  where you drop it and must touch the tower.
 - **Cursed Bargain** (a risky card, unlimited): adds 3 random special blocks to the bag, plus 1 random bad outcome,
   and flashes what you got. The bad outcome is either a **Negative** block (takes away 2x the normal points; the
   score never goes below 0), a **Small** block (arrives 5% smaller than the block behind it; one that lands fully

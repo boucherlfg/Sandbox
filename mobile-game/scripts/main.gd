@@ -68,6 +68,14 @@ const LOCKDOWN_COLOR := Color(0.82, 0.78, 0.62)
 const LOCKDOWN_ICON := "res://art/lockdown.svg"
 const LOCKDOWN_BLOCKS := 10
 
+# Pulse blocks: lime. The block breathes in and out while it slides, between
+# (1 - PULSE_AMPLITUDE) and (1 + PULSE_AMPLITUDE) of its normal size. Placed, it
+# keeps whatever size it had at that moment and is never cut (like an immortal block,
+# it still has to touch the tower, and it stays where you drop it).
+const PULSE_COLOR := Color(0.7, 0.9, 0.2)
+const PULSE_AMPLITUDE := 0.4
+const PULSE_SPEED := 4.0  # Radians per second (a full breath takes about 1.6 s).
+
 # Sacrifice blocks: crimson. The more of the block you cut off, the more points it
 # scores. Every SACRIFICE_STEP_PERCENT of the block's width that is cut off is one
 # more "step", and n steps are worth 1 + 2 + ... + n points: 5% -> +1, 10% -> +3,
@@ -97,7 +105,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, PULSE }
 const BAG_START_NORMAL := 10
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -117,6 +125,7 @@ const BAG_COLD_PER_UPGRADE := 1      # Added each time Cold Block is taken.
 const BAG_TREASURE_PER_UPGRADE := 1  # Added each time Treasure Block is taken.
 const BAG_BLACKHOLE_PER_UPGRADE := 1 # Added each time Black Hole Block is taken.
 const BAG_SACRIFICE_PER_UPGRADE := 1 # Added each time Sacrifice Block is taken.
+const BAG_PULSE_PER_UPGRADE := 1     # Added each time Pulse Block is taken.
 
 # Cursed Bargain card: adds CURSE_GOOD_COUNT random special blocks and
 # CURSE_BAD_COUNT random cursed blocks to the bag.
@@ -125,6 +134,7 @@ const CURSE_BAD_COUNT := 1
 const GOOD_TYPES := [
 	BlockType.IMMORTAL, BlockType.MAGNET, BlockType.PERFECT, BlockType.ZOOM, BlockType.PRISM,
 	BlockType.ROCK, BlockType.COLD, BlockType.TREASURE, BlockType.BLACKHOLE, BlockType.SACRIFICE,
+	BlockType.PULSE,
 ]
 # What the curse can add. Each outcome puts `count` blocks of `type` in the bag.
 const BAD_OUTCOMES := [
@@ -135,7 +145,7 @@ const BAD_OUTCOMES := [
 const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
 	BlockType.ZOOM: "Zoom", BlockType.PRISM: "Prism", BlockType.ROCK: "Rock", BlockType.COLD: "Cold",
-	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice",
+	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.PULSE: "Pulse",
 }
 const PRISM_MULT_STEP := 1           # Multiplier added per visible prism block.
 const UNLIMITED := -1  # max_level value for upgrades that can be taken forever.
@@ -163,6 +173,11 @@ const UPGRADES := {
 	"curse": {
 		"name": "Cursed Bargain",
 		"icon": "res://art/curse.svg",
+		"max_level": UNLIMITED,
+	},
+	"pulse": {
+		"name": "Pulse Block",
+		"icon": "res://art/pulse.svg",
 		"max_level": UNLIMITED,
 	},
 	"sacrifice": {
@@ -224,6 +239,9 @@ var moving_cold := false
 var moving_treasure := false
 var moving_blackhole := false
 var moving_sacrifice := false
+var moving_pulse := false
+var pulse_t := 0.0
+var pulse_scale := 1.0  # Current size factor of a pulsing block.
 var moving_negative := false
 var moving_lockdown := false
 var moving_small := false
@@ -516,6 +534,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if state == State.PLAYING and moving:
 		var speed := minf(BASE_SPEED * pow(SPEED_GROWTH_FACTOR, blocks / float(SPEED_GROWTH_BLOCKS)), MAX_SPEED) * _cold_speed_scale() * _blackhole_speed_scale(moving.position)
+		if moving_pulse:
+			pulse_t += delta
+			pulse_scale = 1.0 + PULSE_AMPLITUDE * sin(pulse_t * PULSE_SPEED)
+			moving.scale = Vector3(pulse_scale, 1.0, pulse_scale)
 		var p := moving.position
 		var top_pos: Vector3 = tower.back()["pos"]
 		var center_axis: float = top_pos[_vi()]
@@ -553,6 +575,9 @@ func _spawn_moving() -> void:
 	moving_treasure = type == BlockType.TREASURE
 	moving_blackhole = type == BlockType.BLACKHOLE
 	moving_sacrifice = type == BlockType.SACRIFICE
+	moving_pulse = type == BlockType.PULSE
+	pulse_t = 0.0
+	pulse_scale = 1.0
 	moving_negative = type == BlockType.NEGATIVE
 	moving_lockdown = type == BlockType.LOCKDOWN
 	moving_small = type == BlockType.SMALL
@@ -583,6 +608,8 @@ func _spawn_moving() -> void:
 		block_color = BLACKHOLE_COLOR
 	elif moving_sacrifice:
 		block_color = SACRIFICE_COLOR
+	elif moving_pulse:
+		block_color = PULSE_COLOR
 	elif moving_negative:
 		block_color = NEGATIVE_COLOR
 	elif moving_lockdown:
@@ -608,11 +635,13 @@ func _place() -> void:
 	var overlap := hi - lo
 	var prism_mult := 1 + PRISM_MULT_STEP * _visible_prism_count()  # Applies to the base score.
 
-	if moving_immortal:
-		# Immortal block: lands wherever you drop it, as long as it touches the
-		# tower. It isn't sliced or re-centered; it stays exactly where it stopped.
+	if moving_immortal or moving_pulse:
+		# Immortal and pulse blocks: land wherever you drop them, as long as they touch
+		# the tower. They aren't sliced or re-centered; they stay exactly where they
+		# stopped, at the size they have right now (a pulse block's size changes).
 		# The next block slides centered on it, since it is now the top of the tower.
-		if absf(delta) >= (top_len + moving_size[moving_axis]) / 2.0:
+		var fixed_size := moving_size * pulse_scale if moving_pulse else moving_size
+		if absf(delta) >= (top_len + fixed_size[moving_axis]) / 2.0:
 			_game_over()
 			return
 		var sp_pos := moving.position
@@ -623,7 +652,7 @@ func _place() -> void:
 		if moving_rock:
 			base_points += ROCK_BASE_STEP
 		score += base_points * prism_mult
-		_add_tower_block(sp_pos, moving_size, blocks, sp_color)
+		_add_tower_block(sp_pos, fixed_size, blocks, sp_color)
 		_set_background(blocks)
 		moving_axis = 1 - moving_axis
 		_after_place()
@@ -873,6 +902,8 @@ func _upgrade_desc(id: String) -> String:
 		"curse":
 			return "Adds %d random special blocks to the bag... and %d random cursed block" % [
 				CURSE_GOOD_COUNT, CURSE_BAD_COUNT]
+		"pulse":
+			return "Adds %d pulse block to the bag. It grows and shrinks while sliding, and stays the size it had when you placed it, uncut" % BAG_PULSE_PER_UPGRADE
 		"sacrifice":
 			return "Adds %d sacrifice block to the bag. Bonus points for what you cut off: +1 per 5%%, +3 per 10%%, +6 per 15%%, +10 per 20%%..." % BAG_SACRIFICE_PER_UPGRADE
 		"blackhole":
@@ -945,6 +976,8 @@ func _on_upgrade_chosen(id: String) -> void:
 				_add_to_bag(BlockType.BLACKHOLE, BAG_BLACKHOLE_PER_UPGRADE)
 			"sacrifice":
 				_add_to_bag(BlockType.SACRIFICE, BAG_SACRIFICE_PER_UPGRADE)
+			"pulse":
+				_add_to_bag(BlockType.PULSE, BAG_PULSE_PER_UPGRADE)
 			"curse":
 				toast_text = _apply_curse()
 	upgrade_root.visible = false
@@ -969,7 +1002,7 @@ func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> Me
 	if color == IMMORTAL_COLOR or color == MAGNET_COLOR or color == PERFECT_COLOR \
 			or color == ZOOM_COLOR or color == PRISM_COLOR or color == COLD_COLOR \
 			or color == TREASURE_COLOR or color == BLACKHOLE_COLOR \
-			or color == SACRIFICE_COLOR \
+			or color == SACRIFICE_COLOR or color == PULSE_COLOR \
 			or color == ROCK_COLOR:
 		mat.emission_enabled = true
 		mat.emission = color
@@ -1008,6 +1041,8 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["blackhole"]["icon"]
 	if color == SACRIFICE_COLOR:
 		return UPGRADES["sacrifice"]["icon"]
+	if color == PULSE_COLOR:
+		return UPGRADES["pulse"]["icon"]
 	if color == NEGATIVE_COLOR:
 		return NEGATIVE_ICON
 	if color == LOCKDOWN_COLOR:
