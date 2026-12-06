@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Dagger -->
+  <g transform="rotate(45 128 128)">
+    <polygon points="128,14 152,122 104,122" fill="#1a1010" stroke="#1a1010" stroke-width="22" stroke-linejoin="round"/>
+    <rect x="80" y="122" width="96" height="22" rx="8" fill="#1a1010" stroke="#1a1010" stroke-width="16"/>
+    <rect x="116" y="144" width="24" height="76" rx="8" fill="#1a1010" stroke="#1a1010" stroke-width="16"/>
+    <polygon points="128,14 152,122 104,122" fill="#e8ecf2"/>
+    <polygon points="128,14 128,122 104,122" fill="#b8c0cc"/>
+    <rect x="80" y="122" width="96" height="22" rx="8" fill="#ffd54a"/>
+    <rect x="116" y="144" width="24" height="76" rx="8" fill="#8a1c24"/>
+  </g>
+</svg>

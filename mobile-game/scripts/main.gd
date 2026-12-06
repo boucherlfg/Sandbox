@@ -49,6 +49,14 @@ const COLD_COLOR := Color(0.45, 0.55, 1.0)
 const COLD_SLOW_FACTOR := 0.85
 const COLD_MIN_SPEED_SCALE := 0.4
 
+# Sacrifice blocks: crimson. The more of the block you cut off, the more points it
+# scores. Every SACRIFICE_STEP_PERCENT of the block's width that is cut off is one
+# more "step", and n steps are worth 1 + 2 + ... + n points: 5% -> +1, 10% -> +3,
+# 15% -> +6, 20% -> +10, and so on. The bonus counts as base points, so the prism
+# multiplier applies to it. A block that isn't cut (a perfect placement) gets nothing.
+const SACRIFICE_COLOR := Color(0.85, 0.15, 0.2)
+const SACRIFICE_STEP_PERCENT := 5.0
+
 # Black hole blocks: dark violet. Once placed, a black hole slows every later sliding
 # block as it nears the hole's center. The slowdown peaks at the center
 # (speed x (1 - BLACKHOLE_STRENGTH)) and fades smoothly with distance
@@ -70,7 +78,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE }
 const BAG_START_NORMAL := 20
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -89,6 +97,7 @@ const BAG_PRISM_PER_UPGRADE := 1     # Added each time Prism Block is taken.
 const BAG_COLD_PER_UPGRADE := 1      # Added each time Cold Block is taken.
 const BAG_TREASURE_PER_UPGRADE := 1  # Added each time Treasure Block is taken.
 const BAG_BLACKHOLE_PER_UPGRADE := 1 # Added each time Black Hole Block is taken.
+const BAG_SACRIFICE_PER_UPGRADE := 1 # Added each time Sacrifice Block is taken.
 const PRISM_MULT_STEP := 1           # Multiplier added per visible prism block.
 const UNLIMITED := -1  # max_level value for upgrades that can be taken forever.
 const UPGRADES := {
@@ -110,6 +119,11 @@ const UPGRADES := {
 	"zoom": {
 		"name": "Zoom Block",
 		"icon": "res://art/zoom.svg",
+		"max_level": UNLIMITED,
+	},
+	"sacrifice": {
+		"name": "Sacrifice Block",
+		"icon": "res://art/sacrifice.svg",
 		"max_level": UNLIMITED,
 	},
 	"blackhole": {
@@ -165,6 +179,7 @@ var moving_prism := false
 var moving_cold := false
 var moving_treasure := false
 var moving_blackhole := false
+var moving_sacrifice := false
 var blackholes: Array[Vector3] = []  # World positions of placed black holes.
 var treasure_pending := false      # A treasure block was just placed perfectly.
 var pending_offers: Array[String] = []  # Titles of upgrade offers still to show.
@@ -477,6 +492,7 @@ func _spawn_moving() -> void:
 	moving_cold = type == BlockType.COLD
 	moving_treasure = type == BlockType.TREASURE
 	moving_blackhole = type == BlockType.BLACKHOLE
+	moving_sacrifice = type == BlockType.SACRIFICE
 	moving_size = top["size"]
 	moving_dir = 1.0
 	var pos := Vector3(top_pos.x, top_pos.y + BLOCK_HEIGHT, top_pos.z)
@@ -500,6 +516,8 @@ func _spawn_moving() -> void:
 		block_color = TREASURE_COLOR
 	elif moving_blackhole:
 		block_color = BLACKHOLE_COLOR
+	elif moving_sacrifice:
+		block_color = SACRIFICE_COLOR
 	moving = _make_block(pos, moving_size, block_color)
 	tower_root.add_child(moving)
 
@@ -563,6 +581,11 @@ func _place() -> void:
 			points = base_points * prism_mult * perfect_mult
 	else:
 		# Slice: keep the overlapping part, drop the overhang.
+		if moving_sacrifice:
+			# The more you cut off, the more it pays (triangular: 1, 3, 6, 10, ...).
+			var cut_percent := absf(delta) / moving_size[moving_axis] * 100.0
+			var steps := int(floor(cut_percent / SACRIFICE_STEP_PERCENT))
+			points += steps * (steps + 1) / 2 * prism_mult
 		new_size[moving_axis] = overlap
 		new_pos[vi] = top_pos[vi] + delta / 2.0
 		var cut_size := moving_size
@@ -762,6 +785,8 @@ func _upgrade_desc(id: String) -> String:
 		"magnet":
 			return "Adds %d magnet block to the bag. Placed perfectly, it makes all blocks snap to the middle (+%.1f range) while on screen. Stacks" % [
 				BAG_MAGNET_PER_UPGRADE, MAGNET_SNAP_PER_BLOCK]
+		"sacrifice":
+			return "Adds %d sacrifice block to the bag. Bonus points for what you cut off: +1 per 5%%, +3 per 10%%, +6 per 15%%, +10 per 20%%..." % BAG_SACRIFICE_PER_UPGRADE
 		"blackhole":
 			return "Adds %d black hole block to the bag. Once placed, later blocks slow down more and more as they near its center" % BAG_BLACKHOLE_PER_UPGRADE
 		"treasure":
@@ -806,6 +831,8 @@ func _on_upgrade_chosen(id: String) -> void:
 				_add_to_bag(BlockType.TREASURE, BAG_TREASURE_PER_UPGRADE)
 			"blackhole":
 				_add_to_bag(BlockType.BLACKHOLE, BAG_BLACKHOLE_PER_UPGRADE)
+			"sacrifice":
+				_add_to_bag(BlockType.SACRIFICE, BAG_SACRIFICE_PER_UPGRADE)
 	upgrade_root.visible = false
 	if _show_next_offer():
 		return  # Another offer is queued (e.g. scheduled one plus a treasure).
@@ -825,6 +852,7 @@ func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> Me
 	if color == IMMORTAL_COLOR or color == MAGNET_COLOR or color == PERFECT_COLOR \
 			or color == ZOOM_COLOR or color == PRISM_COLOR or color == COLD_COLOR \
 			or color == TREASURE_COLOR or color == BLACKHOLE_COLOR \
+			or color == SACRIFICE_COLOR \
 			or color == ROCK_COLOR:
 		mat.emission_enabled = true
 		mat.emission = color
@@ -861,6 +889,8 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["treasure"]["icon"]
 	if color == BLACKHOLE_COLOR:
 		return UPGRADES["blackhole"]["icon"]
+	if color == SACRIFICE_COLOR:
+		return UPGRADES["sacrifice"]["icon"]
 	return ""
 
 

@@ -43,6 +43,9 @@ Every 10 blocks (then every 12, 14, ...) the game pauses and offers up to 3 rand
 - **Black Hole Block**: adds 1 black hole block (dark violet) to the bag (unlimited picks). Once placed, it slows
   every later sliding block as it nears the hole's center: up to 80% slower right at the center, fading smoothly
   with distance (about 2.5 units). Several holes multiply, never below 15% speed.
+- **Sacrifice Block**: adds 1 sacrifice block (crimson) to the bag (unlimited picks). The more of it you cut off,
+  the more it pays, in steps of 5% of its width: 5% -> +1 point, 10% -> +3, 15% -> +6, 20% -> +10 (triangular
+  numbers). The bonus counts as base points (prism multiplier applies). No cut, no bonus.
 Upgrades are offered by blocks placed, not by score. New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
 
 ## Monetization
