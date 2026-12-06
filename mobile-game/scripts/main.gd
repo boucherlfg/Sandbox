@@ -31,10 +31,16 @@ const ZOOM_COLOR := Color(1.0, 0.6, 0.25)
 const ZOOM_STEP := 0.9
 const ZOOM_MIN := 0.6
 
+# Prism blocks: pale white. Once placed, while a prism block is visible on camera,
+# every normal block that arrives gains the abilities of all the special blocks you
+# have unlocked (each applies once; they don't stack). Boosted blocks keep their
+# normal color and show the prism icon instead.
+const PRISM_COLOR := Color(0.85, 0.92, 1.0)
+
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM }
 const BAG_START_NORMAL := 20
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -48,6 +54,7 @@ const CHOICES_PER_OFFER := 3
 const PERFECT_MULTIPLIER := 5        # Points for a perfect block placed perfectly.
 const BAG_PERFECT_PER_UPGRADE := 1   # Added each time Perfect Block is taken.
 const BAG_ZOOM_PER_UPGRADE := 1      # Added each time Zoom Block is taken.
+const BAG_PRISM_PER_UPGRADE := 1     # Added each time Prism Block is taken.
 const UNLIMITED := -1  # max_level value for upgrades that can be taken forever.
 const UPGRADES := {
 	"immortal": {
@@ -63,6 +70,11 @@ const UPGRADES := {
 	"zoom": {
 		"name": "Zoom Block",
 		"icon": "res://art/zoom.svg",
+		"max_level": 3,
+	},
+	"prism": {
+		"name": "Prism Block",
+		"icon": "res://art/prism.svg",
 		"max_level": 3,
 	},
 	"perfect": {
@@ -91,6 +103,8 @@ var moving_immortal := false
 var moving_magnet := false
 var moving_perfect := false
 var moving_zoom := false
+var moving_prism := false
+var prism_boosted := false  # A normal block currently boosted by a visible prism.
 var zoom_target := 1.0  # Camera view scale we are heading to (1 = default; smaller = closer).
 var zoom_view := 1.0    # Current, smoothed camera view scale.
 var upgrade_levels: Dictionary = {}  # upgrade id -> times taken
@@ -356,12 +370,21 @@ func _spawn_moving() -> void:
 	moving_magnet = type == BlockType.MAGNET
 	moving_perfect = type == BlockType.PERFECT
 	moving_zoom = type == BlockType.ZOOM
+	moving_prism = type == BlockType.PRISM
+	prism_boosted = type == BlockType.NORMAL and _prism_visible()
+	if prism_boosted:
+		moving_immortal = _has_upgrade("immortal")
+		moving_magnet = _has_upgrade("magnet")
+		moving_perfect = _has_upgrade("perfect")
+		moving_zoom = _has_upgrade("zoom")
 	moving_size = START_SIZE if moving_immortal else top["size"]
 	moving_dir = 1.0
 	var pos := Vector3(top_pos.x, top_pos.y + BLOCK_HEIGHT, top_pos.z)
 	pos[_vi()] -= SLIDE_RANGE
 	var block_color := _block_color(tower.size())
-	if moving_immortal:
+	if prism_boosted:
+		pass  # Keeps its normal color; the prism icon marks it instead.
+	elif moving_immortal:
 		block_color = IMMORTAL_COLOR
 	elif moving_magnet:
 		block_color = MAGNET_COLOR
@@ -369,7 +392,11 @@ func _spawn_moving() -> void:
 		block_color = PERFECT_COLOR
 	elif moving_zoom:
 		block_color = ZOOM_COLOR
+	elif moving_prism:
+		block_color = PRISM_COLOR
 	moving = _make_block(pos, moving_size, block_color)
+	if prism_boosted:
+		_add_decal(moving, UPGRADES["prism"]["icon"], moving_size)
 	tower_root.add_child(moving)
 
 
@@ -390,11 +417,14 @@ func _place() -> void:
 			_game_over()
 			return
 		var sp_pos := moving.position
+		var sp_color: Color = moving.get_meta("color")
 		moving.queue_free()
 		moving = null
 		blocks += 1
 		score += 1
-		_add_tower_block(sp_pos, START_SIZE, blocks, IMMORTAL_COLOR)
+		if moving_zoom:  # Only boosted blocks can be both; zoom still applies.
+			zoom_target = maxf(zoom_target * ZOOM_STEP, ZOOM_MIN)
+		_add_tower_block(sp_pos, START_SIZE, blocks, sp_color)
 		_set_background(blocks)
 		moving_axis = 1 - moving_axis
 		_after_place()
@@ -441,6 +471,8 @@ func _place() -> void:
 	if moving_zoom:
 		zoom_target = maxf(zoom_target * ZOOM_STEP, ZOOM_MIN)
 	var placed := _add_tower_block(new_pos, new_size, blocks, color)
+	if moving_prism:
+		tower.back()["prism"] = true
 	if magnet_snap and not drop_pos.is_equal_approx(new_pos):
 		# Glide from where it was dropped to the middle instead of teleporting.
 		# (The tower data already holds the final position.)
@@ -596,6 +628,8 @@ func _upgrade_desc(id: String) -> String:
 		"magnet":
 			return "Adds %d magnet block to the bag. It snaps to the middle if %d%% of it lands on the tower" % [
 				BAG_MAGNET_PER_UPGRADE, int(MAGNET_MIN_OVERLAP * 100.0)]
+		"prism":
+			return "Adds %d prism block to the bag. While it is on screen, normal blocks gain the powers of your special blocks" % BAG_PRISM_PER_UPGRADE
 		"zoom":
 			return "Adds %d zoom block to the bag. When placed, the camera zooms in a bit" % BAG_ZOOM_PER_UPGRADE
 		"perfect":
@@ -617,6 +651,8 @@ func _on_upgrade_chosen(id: String) -> void:
 				_add_to_bag(BlockType.PERFECT, BAG_PERFECT_PER_UPGRADE)
 			"zoom":
 				_add_to_bag(BlockType.ZOOM, BAG_ZOOM_PER_UPGRADE)
+			"prism":
+				_add_to_bag(BlockType.PRISM, BAG_PRISM_PER_UPGRADE)
 	upgrade_root.visible = false
 	state = State.PLAYING
 	_spawn_moving()
@@ -632,7 +668,7 @@ func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> Me
 	mat.albedo_color = color
 	mat.roughness = 0.9
 	if color == IMMORTAL_COLOR or color == MAGNET_COLOR or color == PERFECT_COLOR \
-			or color == ZOOM_COLOR:
+			or color == ZOOM_COLOR or color == PRISM_COLOR:
 		mat.emission_enabled = true
 		mat.emission = color
 		mat.emission_energy_multiplier = 0.4
@@ -658,6 +694,8 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["perfect"]["icon"]
 	if color == ZOOM_COLOR:
 		return UPGRADES["zoom"]["icon"]
+	if color == PRISM_COLOR:
+		return UPGRADES["prism"]["icon"]
 	return ""
 
 
@@ -677,12 +715,26 @@ func _add_decal(block: MeshInstance3D, icon_path: String, size: Vector2) -> void
 	block.add_child(sprite)
 
 
+func _has_upgrade(id: String) -> bool:
+	return int(upgrade_levels.get(id, 0)) > 0
+
+
+## True while at least one placed prism block is inside the camera's view.
+func _prism_visible() -> bool:
+	for entry in tower:
+		if entry.get("prism", false):
+			var node = entry.get("node")
+			if is_instance_valid(node) and camera.is_position_in_frustum(node.global_position):
+				return true
+	return false
+
+
 func _add_tower_block(pos: Vector3, size: Vector2, index: int, color: Color = Color.TRANSPARENT) -> MeshInstance3D:
 	if color == Color.TRANSPARENT:
 		color = _block_color(index)
 	var mi := _make_block(pos, size, color)
 	tower_root.add_child(mi)
-	tower.append({ "pos": pos, "size": size })
+	tower.append({ "pos": pos, "size": size, "node": mi })
 	return mi
 
 
