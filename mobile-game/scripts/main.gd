@@ -1702,7 +1702,8 @@ const LIGHTNING_REPLAYABLE := [
 	BlockType.DESTINY, BlockType.WISH, BlockType.EXTRALIFE, BlockType.ERASER, BlockType.REAPER,
 	BlockType.KARMA, BlockType.TOWER, BlockType.COMBO, BlockType.ZOOM, BlockType.ELITE,
 	BlockType.SOCIALIST, BlockType.DICE, BlockType.JACKPOT, BlockType.SACRIFICE,
-	BlockType.BLACKHOLE, BlockType.LIGHTNING,
+	BlockType.BLACKHOLE, BlockType.LIGHTNING, BlockType.RECYCLE, BlockType.DOCTOR, BlockType.TREASURE,
+	BlockType.BOMB, BlockType.PRISM, BlockType.MAGNET,
 ]
 
 
@@ -1794,6 +1795,29 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 			else:
 				jackpot_pot += float(base_points) * mult
 				jackpot_misses += 1
+		BlockType.RECYCLE:
+			_recycle_copy()
+		BlockType.DOCTOR:
+			if perfect:
+				var grow := START_SIZE * (DOCTOR_GROWTH + DOCTOR_GROWTH_PER_LIFE * lives)
+				_resize_top_block((tower.back()["size"] as Vector2) + grow)
+		BlockType.TREASURE:
+			if perfect:
+				if randf() < TREASURE_CURSE_CHANCE:
+					_add_bad_outcome()  # Its card pops up.
+					_curse_feedback("CURSED CHEST!")
+				else:
+					_lightning_offer("TREASURE FOUND!")
+		BlockType.BOMB:
+			if perfect and tower.size() > 2:
+				var top_node = tower.back().get("node")
+				if is_instance_valid(top_node):
+					_demolish(top_node, top_node.get_meta("color"))  # The top block acts as the bomb.
+		BlockType.PRISM:
+			_boost_visible(entry, "prism")  # Worth one more prism.
+		BlockType.MAGNET:
+			if perfect:
+				_boost_visible(entry, "magnet")  # Worth one more magnet.
 		BlockType.LIGHTNING:
 			if perfect and depth < LIGHTNING_MAX_DEPTH:
 				await _lightning(index, depth + 1, budget)  # It strikes the blocks before it.
@@ -1804,6 +1828,43 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 	_flash(vcolor, 0.2)
 	_show_toast("LIGHTNING  %s%s" % [label, ("  +%s" % _fmt_points(pts)) if pts > 0.0 else ""], LIGHTNING_COLOR)
 	_update_ui()
+
+
+## Lightning on a prism or magnet: that block now counts as one more of its kind while visible.
+func _boost_visible(entry: Dictionary, key: String) -> void:
+	for te in tower:
+		if te.get("node") == entry.get("node") and te.get(key, false):
+			te[key + "_extra"] = int(te.get(key + "_extra", 0)) + 1
+
+
+## Lightning on a treasure: shows an upgrade offer now, even in the middle of a slide.
+func _lightning_offer(title_text: String) -> void:
+	if state == State.UPGRADE:
+		pending_offers.append(title_text)  # Shown after the one that is open.
+		return
+	if state != State.PLAYING:
+		return
+	if moving:
+		bag.append(moving_type)  # The sliding block goes back into the bag; a new one follows the offer.
+		moving.queue_free()
+		moving = null
+	pending_offers = [title_text]
+	if not _show_next_offer():
+		_spawn_moving()
+
+
+## Sets the size (length, width) of the top block of the tower, with a short tween.
+func _resize_top_block(new_size: Vector2) -> void:
+	var top: Dictionary = tower.back()
+	top["size"] = new_size
+	var node = top.get("node")
+	if is_instance_valid(node):
+		var mesh_size: Vector3 = (node.mesh as BoxMesh).size
+		var target: Vector3 = node.scale
+		target.x = new_size.x / mesh_size.x
+		target.z = new_size.y / mesh_size.z
+		node.create_tween().tween_property(node, "scale", target, ZOOM_STRETCH_TIME) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 ## Eraser effect: removes one random cursed block from the bag (and the pause list).
@@ -2662,7 +2723,7 @@ func _visible_count(key: String) -> int:
 		if entry.get(key, false):
 			var node = entry.get("node")
 			if is_instance_valid(node) and camera.is_position_in_frustum(node.global_position):
-				count += 1
+				count += 1 + int(entry.get(key + "_extra", 0))  # Prisms/magnets boosted by lightning count extra.
 	return count
 
 
@@ -2805,15 +2866,7 @@ func _life_resize_top() -> void:
 	var new_size := Vector2(maxf(size.x, floor_size.x), maxf(size.y, floor_size.y))
 	if new_size.is_equal_approx(size):
 		return
-	top["size"] = new_size
-	var node = top.get("node")
-	if is_instance_valid(node):
-		var mesh_size: Vector3 = (node.mesh as BoxMesh).size
-		var target: Vector3 = node.scale
-		target.x = new_size.x / mesh_size.x
-		target.z = new_size.y / mesh_size.z
-		node.create_tween().tween_property(node, "scale", target, ZOOM_STRETCH_TIME) \
-			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_resize_top_block(new_size)
 
 
 ## The factor a zoom block applies to the current tower so that its total size grows by

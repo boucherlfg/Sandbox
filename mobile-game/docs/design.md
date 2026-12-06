@@ -132,12 +132,14 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   scores like a normal block.
 - **Lightning**: adds 1 lightning block (electric yellow) to the bag (unlimited picks). When placed perfectly, it
   retriggers up to the last 3 special blocks you placed that are still visible on screen (demolished or off-screen ones
-  are skipped), one after the other (about half a second apart, each with a flash and a toast): their effects repeat
-  (rock, cold, speed, perfect, Midas, destiny, wish, extra life, eraser, reaper, karma, tower, combo, zoom, elite,
-  socialist, dice, jackpot, sacrifice, black hole). Blocks with no repeatable effect (immortal, magnet, prism,
-  treasure, bomb, doctor) are not counted. A perfectly placed lightning block in that list retriggers the 3 visible
-  special blocks before it as well, so lightning blocks compound (depth and total strikes are capped). Placed
-  imperfectly it does nothing.
+  are skipped), one after the other (about half a second apart, each with a flash and a toast). Retriggered: rock, cold,
+  speed, perfect, Midas, destiny, wish, extra life, eraser, reaper, karma, tower, combo, zoom, elite, socialist, dice,
+  jackpot, sacrifice, black hole, recycle, doctor (the top block grows), treasure (an upgrade offer opens, even
+  mid-slide: the sliding block goes back in the bag), bomb (the top block acts as the bomb: it blows up the 5 blocks
+  under it), prism and magnet (the block counts as one more prism / magnet while visible). Perfect-only blocks only
+  retrigger if they were placed perfectly. Only immortal blocks have nothing to retrigger. A perfectly placed lightning
+  block in that list retriggers the 3 visible special blocks before it as well, so lightning blocks compound (depth and
+  total strikes are capped). Placed imperfectly it does nothing.
 - **Extra Life**: adds 1 extra life block (pale pink) to the bag (unlimited picks). Placing it (perfect or not) gives
   you 1 extra life and uses the block up: it is removed from your bag for good, so the pick is spent (a "LIVES n" label shows them; they stack). The next time you would die (a
   block that misses the tower), that block just falls away and a new one starts, but using the life has a price: the
