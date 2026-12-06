@@ -36,6 +36,8 @@ counts) and closes again; tapping the button does not restart the game.
 Descriptions stay simple: multipliers and extra points may be mentioned (e.g. +1x, +1 point), but no tables or long lists of numbers. Every block description says when it takes effect: "When placed...", "When placed perfectly...", "While on screen..." or
 "When taken/arrives" for cursed bargains and cursed blocks.
 
+The bag viewer on the game over screen has no dark mask behind it.
+
 ## Tooltips
 Hovering the WISH button explains what a wish is; hovering the LIVES label explains what an extra life is.
 

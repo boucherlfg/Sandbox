@@ -569,6 +569,7 @@ var pause_button: Button
 var bag_button: Button  # Game over screen: shows what was in your bag.
 var bag_open := false
 var pause_root: Control
+var pause_dim: ColorRect  # The dark layer behind the pause/bag/wish panels.
 var pause_box: VBoxContainer
 
 var camera: Camera3D
@@ -833,7 +834,7 @@ func _build_ui() -> void:
 	pause_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	pause_root.visible = false
 	root.add_child(pause_root)
-	var pause_dim := ColorRect.new()
+	pause_dim = ColorRect.new()
 	pause_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	pause_dim.color = Color(0, 0, 0, 0.65)
 	pause_dim.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -1050,6 +1051,7 @@ func _show_bag() -> void:
 		return
 	bag_open = true
 	bag_button.visible = false
+	pause_dim.color.a = 0.0  # The bag viewer has no dark mask behind it.
 	for c in pause_box.get_children():
 		c.queue_free()
 	var title := Label.new()
@@ -1083,6 +1085,7 @@ func _show_bag() -> void:
 
 func _close_bag() -> void:
 	bag_open = false
+	pause_dim.color.a = 0.65
 	pause_root.visible = false
 	_update_ui()
 
