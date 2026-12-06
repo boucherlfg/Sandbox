@@ -196,7 +196,7 @@ const SPEED_BLOCK_MAX := 2.5
 
 # Using an extra life has a price: the game slows down by LIFE_SLOW (for the rest of the run)
 # and the tower grows by LIFE_GROWTH in length and width, like a zoom block. Extra lives are
-# only gained by placing an extra life block perfectly.
+# only gained by placing an extra life block (perfect or not; the block is then used up).
 const LIFE_SLOW := 0.25
 const LIFE_GROWTH := 0.25
 
@@ -1580,9 +1580,18 @@ func _place() -> void:
 			_show_toast("DESTINY  next %d blocks are special" % destiny_left)
 	if moving_reaper:
 		_reap()
-	if moving_extralife and perfect_placed:
+	if moving_extralife:
+		# Always gives the life, and the block is used up: gone from the bag for good.
 		lives += 1
 		_show_toast("+1 EXTRA LIFE")
+		var left := _bag_count(BlockType.EXTRALIFE) - 1
+		if left > 0:
+			bag_template[BlockType.EXTRALIFE] = left
+		else:
+			bag_template.erase(BlockType.EXTRALIFE)
+		upgrade_levels["extralife"] = maxi(int(upgrade_levels.get("extralife", 0)) - 1, 0)
+		while bag.count(BlockType.EXTRALIFE) > maxi(left, 0):
+			bag.remove_at(bag.find(BlockType.EXTRALIFE))
 	if moving_eraser:
 		_erase_cursed()
 	if moving_wish and perfect_placed:
@@ -1974,7 +1983,7 @@ func _upgrade_desc(id: String) -> String:
 		"socialist":
 			return "Scores 1 point for every normal block on screen."
 		"extralife":
-			return "Placed perfectly, it gives you an extra life. Using it saves you, but slows the game and grows the tower 25%."
+			return "Placed, it is used up and gives you an extra life. Using that life saves you, but slows the game and grows the tower 25%."
 		"dice":
 			return "Rolls 1 to 6 when placed and scores that many times the base points."
 		"midas":
