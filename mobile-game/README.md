@@ -49,3 +49,5 @@ has not been run yet. Expect to fix small issues on first launch.
 `export_presets.cfg`) and deploys it to GitHub Pages at `/stack/` whenever
 `mobile-game/**` changes on `main`. One-time setup: repo Settings > Pages >
 Source: **GitHub Actions**.
+
+Live build: https://boucherlfg.github.io/Sandbox/stack/
