@@ -72,7 +72,8 @@ var upgrade_levels: Dictionary = {}  # upgrade id -> times taken
 var bag_template: Dictionary = {}    # BlockType -> how many are in a full bag
 var bag: Array[int] = []             # Block types still to be drawn this round
 var upgrade_gap := UPGRADE_FIRST_GAP
-var next_upgrade := UPGRADE_FIRST_GAP  # Score at which the next choice is offered.
+var next_upgrade := UPGRADE_FIRST_GAP  # Block count at which the next choice is offered.
+var last_upgrade := 0                  # Block count when the previous choice was offered.
 var upgrade_root: Control
 var upgrade_box: VBoxContainer
 
@@ -82,6 +83,8 @@ var tower_root: Node3D
 var score_label: Label
 var hint_label: Label
 var best_label: Label
+var upgrade_label: Label
+var upgrade_bar: ProgressBar
 
 
 func _ready() -> void:
@@ -149,6 +152,26 @@ func _build_ui() -> void:
 	best_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(best_label)
 
+	upgrade_label = Label.new()
+	upgrade_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	upgrade_label.offset_top = 245
+	upgrade_label.offset_bottom = 285
+	upgrade_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	upgrade_label.add_theme_font_size_override("font_size", 26)
+	upgrade_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.8))
+	upgrade_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(upgrade_label)
+
+	upgrade_bar = ProgressBar.new()
+	upgrade_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	upgrade_bar.offset_left = -180
+	upgrade_bar.offset_right = 180
+	upgrade_bar.offset_top = 292
+	upgrade_bar.offset_bottom = 304
+	upgrade_bar.show_percentage = false
+	upgrade_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(upgrade_bar)
+
 	hint_label = Label.new()
 	hint_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	hint_label.offset_top = -260
@@ -197,6 +220,7 @@ func _reset() -> void:
 	_refill_bag()
 	upgrade_gap = UPGRADE_FIRST_GAP
 	next_upgrade = UPGRADE_FIRST_GAP
+	last_upgrade = 0
 	upgrade_root.visible = false
 	state = State.READY
 
@@ -229,6 +253,15 @@ func _game_over() -> void:
 func _update_ui() -> void:
 	score_label.text = str(score)
 	best_label.text = "BEST  %d" % best
+	# Progress toward the next upgrade offer (hidden once every upgrade is maxed).
+	var show_progress := not _available_upgrades().is_empty()
+	upgrade_label.visible = show_progress
+	upgrade_bar.visible = show_progress
+	if show_progress:
+		var left := next_upgrade - blocks
+		upgrade_label.text = "UPGRADE IN %d BLOCK%s" % [left, "" if left == 1 else "S"]
+		upgrade_bar.max_value = next_upgrade - last_upgrade
+		upgrade_bar.value = blocks - last_upgrade
 	match state:
 		State.READY:
 			hint_label.text = "TAP TO START"
@@ -415,6 +448,7 @@ func _magnet_level() -> int:
 func _after_place() -> void:
 	if blocks >= next_upgrade:
 		upgrade_gap += UPGRADE_GAP_GROWTH
+		last_upgrade = blocks
 		next_upgrade = blocks + upgrade_gap
 		if _offer_upgrades():
 			return
@@ -422,13 +456,19 @@ func _after_place() -> void:
 	_update_ui()
 
 
-## Shows up to CHOICES_PER_OFFER random upgrades that aren't maxed out, plus Skip.
-## Returns false (and shows nothing) if every upgrade is maxed.
-func _offer_upgrades() -> bool:
+## Ids of upgrades that haven't reached their max level yet.
+func _available_upgrades() -> Array:
 	var available: Array = []
 	for id in UPGRADES:
 		if int(upgrade_levels.get(id, 0)) < int(UPGRADES[id]["max_level"]):
 			available.append(id)
+	return available
+
+
+## Shows up to CHOICES_PER_OFFER random upgrades that aren't maxed out, plus Skip.
+## Returns false (and shows nothing) if every upgrade is maxed.
+func _offer_upgrades() -> bool:
+	var available := _available_upgrades()
 	if available.is_empty():
 		return false
 	available.shuffle()
