@@ -95,8 +95,8 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   and the bomb drops onto what is left, trimmed to fit (or disappears if it misses the new top completely). Prisms,
   magnets and black holes among the demolished blocks stop working. Placed imperfectly it is a normal block. HEIGHT,
   the Tower block and prism/magnet visibility follow the shorter tower; upgrade timing follows your score. The slide speed follows blocks placed minus the blocks bombs removed, so a bomb also slows the game back down by the height it removed.
-- **Wish**: adds 1 wish block (lavender) to the bag (unlimited picks). Placed perfectly, it gives you 1 wish point
-  ("+1 WISH"). A "WISH n" button (top right, left of the pause button, shown while you have points) opens a list of block
+- **Wish**: adds 1 wish block (lavender) to the bag (unlimited picks). Placing it (perfect or not) gives you 1 wish
+  point ("+1 WISH") and uses the block up: it is removed from your bag for good. A "WISH n" button (top right, left of the pause button, shown while you have points) opens a list of block
   types (normal and every regular special block; cursed and wish blocks are not offered). Pick one to spend a point:
   the block sliding right now becomes that type, keeping its place on the track. Cancel keeps your point.
 - **Karma**: adds 1 karma block (plum) to the bag (unlimited picks). It scores as many points as the number of cursed

@@ -1594,9 +1594,18 @@ func _place() -> void:
 			bag.remove_at(bag.find(BlockType.EXTRALIFE))
 	if moving_eraser:
 		_erase_cursed()
-	if moving_wish and perfect_placed:
+	if moving_wish:
+		# Always gives the wish, and the block is used up: gone from the bag for good.
 		wish_points += 1
 		_show_toast("+1 WISH")
+		var wish_left := _bag_count(BlockType.WISH) - 1
+		if wish_left > 0:
+			bag_template[BlockType.WISH] = wish_left
+		else:
+			bag_template.erase(BlockType.WISH)
+		upgrade_levels["wish"] = maxi(int(upgrade_levels.get("wish", 0)) - 1, 0)
+		while bag.count(BlockType.WISH) > maxi(wish_left, 0):
+			bag.remove_at(bag.find(BlockType.WISH))
 	if moving_treasure and perfect_placed:
 		if randf() < TREASURE_CURSE_CHANCE:
 			# Cursed chest: a cursed block instead of the reward.
@@ -1993,7 +2002,7 @@ func _upgrade_desc(id: String) -> String:
 		"karma":
 			return "Scores as many points as the cursed blocks you have placed."
 		"wish":
-			return "Placed perfectly, it gives you a wish: change the block that is sliding into another type."
+			return "Placed, it is used up and gives you a wish: change the block that is sliding into another type."
 		"bomb":
 			return "Placed perfectly, it blows up the %d blocks under it: they score again, then disappear." % BOMB_BLOCKS
 		"tower":
