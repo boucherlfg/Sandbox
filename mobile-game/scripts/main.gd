@@ -22,7 +22,8 @@ const MAGNET_MIN_OVERLAP := 0.5
 const MAGNET_SNAP_TIME := 0.15  # Seconds for the block to glide into place.
 
 # Perfect blocks: blue. Place one perfectly (within PERFECT_TOLERANCE of the
-# middle) to score PERFECT_MULTIPLIER times the points.
+# middle) to raise the perfect multiplier by PERFECT_MULT_STEP and score that
+# multiplier times the points. The multiplier starts at 1x and lasts for the run.
 const PERFECT_COLOR := Color(0.35, 0.8, 1.0)
 
 # Zoom blocks: orange. When one is placed, the camera zooms in a bit for the rest
@@ -53,7 +54,7 @@ const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
 const UPGRADE_FIRST_GAP := 10
 const UPGRADE_GAP_GROWTH := 2
 const CHOICES_PER_OFFER := 3
-const PERFECT_MULTIPLIER := 5        # Points for a perfect block placed perfectly.
+const PERFECT_MULT_STEP := 0.5       # Added to the multiplier per perfect block placed perfectly.
 const BAG_PERFECT_PER_UPGRADE := 1   # Added each time Perfect Block is taken.
 const BAG_ZOOM_PER_UPGRADE := 1      # Added each time Zoom Block is taken.
 const BAG_PRISM_PER_UPGRADE := 1     # Added each time Prism Block is taken.
@@ -90,9 +91,10 @@ const SAVE_PATH := "user://save.cfg"
 enum State { READY, PLAYING, UPGRADE, OVER }
 
 var state: State = State.READY
-var score := 0   # Points shown to the player (and saved as the best).
+var score := 0.0 # Points shown to the player (and saved as the best). Can be fractional.
 var blocks := 0  # Blocks placed; drives speed, colors and when upgrades are offered.
-var best := 0
+var best := 0.0
+var perfect_mult := 1.0  # Points multiplier for perfectly placed perfect blocks.
 
 # Tower bookkeeping: each entry is { "pos": Vector3 (center), "size": Vector2 (x, z) }.
 var tower: Array[Dictionary] = []
@@ -252,7 +254,8 @@ func _reset() -> void:
 		c.queue_free()
 	tower.clear()
 	debris.clear()
-	score = 0
+	score = 0.0
+	perfect_mult = 1.0
 	blocks = 0
 	moving = null
 	moving_axis = 0
@@ -293,9 +296,16 @@ func _game_over() -> void:
 	_update_ui()
 
 
+## Whole numbers without a decimal point, otherwise one decimal (e.g. 12 or 12.5).
+func _fmt_points(value: float) -> String:
+	if is_equal_approx(value, roundf(value)):
+		return str(int(roundf(value)))
+	return "%.1f" % value
+
+
 func _update_ui() -> void:
-	score_label.text = str(score)
-	best_label.text = "BEST  %d" % best
+	score_label.text = _fmt_points(score)
+	best_label.text = "BEST  %s" % _fmt_points(best)
 	# Progress toward the next upgrade offer (hidden once every upgrade is maxed).
 	var show_progress := not _available_upgrades().is_empty()
 	upgrade_label.visible = show_progress
@@ -443,14 +453,15 @@ func _place() -> void:
 	moving.queue_free()
 	moving = null
 
-	var points := 1
+	var points := 1.0
 	var magnet_snap := moving_magnet and overlap >= MAGNET_MIN_OVERLAP * moving_size[moving_axis]
 	if absf(delta) <= PERFECT_TOLERANCE or magnet_snap:
 		# Perfect: snap onto the tower and keep full size. Only a perfect block
 		# placed this way scores the multiplier; other blocks still give 1 point.
 		new_pos[vi] = top_pos[vi]
 		if moving_perfect:
-			points = PERFECT_MULTIPLIER
+			perfect_mult += PERFECT_MULT_STEP
+			points = perfect_mult
 	else:
 		# Slice: keep the overlapping part, drop the overhang.
 		new_size[moving_axis] = overlap
@@ -635,8 +646,8 @@ func _upgrade_desc(id: String) -> String:
 		"zoom":
 			return "Adds %d zoom block to the bag. When placed, the camera zooms in a bit" % BAG_ZOOM_PER_UPGRADE
 		"perfect":
-			return "Adds %d perfect block to the bag. Placed perfectly, it gives %dx points" % [
-				BAG_PERFECT_PER_UPGRADE, PERFECT_MULTIPLIER]
+			return "Adds %d perfect block to the bag. Each one placed perfectly raises your perfect multiplier by %.1fx and scores it (now %.1fx)" % [
+				BAG_PERFECT_PER_UPGRADE, PERFECT_MULT_STEP, perfect_mult]
 	return ""
 
 
@@ -811,7 +822,7 @@ func _set_background(index: int) -> void:
 func _load_best() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) == OK:
-		best = cfg.get_value("game", "best", 0)
+		best = float(cfg.get_value("game", "best", 0.0))
 
 
 func _save_best() -> void:
