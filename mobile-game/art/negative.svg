@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Minus sign in a circle -->
+  <circle cx="128" cy="128" r="104" fill="#14141c" stroke="#14141c" stroke-width="22"/>
+  <circle cx="128" cy="128" r="104" fill="#e04848"/>
+  <rect x="64" y="104" width="128" height="48" rx="14" fill="#14141c"/>
+  <rect x="70" y="110" width="116" height="36" rx="10" fill="#ffffff"/>
+</svg>

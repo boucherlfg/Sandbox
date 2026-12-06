@@ -54,12 +54,17 @@ const COLD_MIN_SPEED_SCALE := 0.4
 #   Hot:     slides HOT_SPEED_MULT times faster.
 #   Crumble: loses an extra CRUMBLE_EXTRA_FRACTION of its width after it lands.
 #   Mirror:  keeps reversing direction at random moments while sliding.
+#   Negative: scores NEGATIVE_MULT times the normal points, but as a loss.
+# The curse can also just dilute the bag with normal blocks (see BAD_OUTCOMES).
 const HOT_COLOR := Color(0.9, 0.35, 0.0)
 const CRUMBLE_COLOR := Color(0.55, 0.5, 0.3)
 const MIRROR_COLOR := Color(0.62, 0.72, 0.78)
 const HOT_ICON := "res://art/hot.svg"
 const CRUMBLE_ICON := "res://art/crumble.svg"
 const MIRROR_ICON := "res://art/mirror.svg"
+const NEGATIVE_COLOR := Color(0.24, 0.26, 0.34)
+const NEGATIVE_ICON := "res://art/negative.svg"
+const NEGATIVE_MULT := 2  # A negative block takes away this many times the normal points.
 const HOT_SPEED_MULT := 1.8
 const CRUMBLE_EXTRA_FRACTION := 0.1
 const CRUMBLE_MIN_WIDTH := 0.1
@@ -95,7 +100,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, HOT, CRUMBLE, MIRROR }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, HOT, CRUMBLE, MIRROR, NEGATIVE }
 const BAG_START_NORMAL := 10
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -124,7 +129,14 @@ const GOOD_TYPES := [
 	BlockType.IMMORTAL, BlockType.MAGNET, BlockType.PERFECT, BlockType.ZOOM, BlockType.PRISM,
 	BlockType.ROCK, BlockType.COLD, BlockType.TREASURE, BlockType.BLACKHOLE, BlockType.SACRIFICE,
 ]
-const BAD_TYPES := [BlockType.HOT, BlockType.CRUMBLE, BlockType.MIRROR]
+# What the curse can add. Each outcome puts `count` blocks of `type` in the bag.
+const BAD_OUTCOMES := [
+	{ "type": BlockType.HOT, "count": 1, "name": "Hot block" },
+	{ "type": BlockType.CRUMBLE, "count": 1, "name": "Crumble block" },
+	{ "type": BlockType.MIRROR, "count": 1, "name": "Mirror block" },
+	{ "type": BlockType.NEGATIVE, "count": 1, "name": "Negative block" },
+	{ "type": BlockType.NORMAL, "count": 5, "name": "5 normal blocks" },
+]
 const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
 	BlockType.ZOOM: "Zoom", BlockType.PRISM: "Prism", BlockType.ROCK: "Rock", BlockType.COLD: "Cold",
@@ -221,6 +233,7 @@ var moving_sacrifice := false
 var moving_hot := false
 var moving_crumble := false
 var moving_mirror := false
+var moving_negative := false
 var mirror_timer := 0.0
 var toast_text := ""  # Message to flash when play resumes after an upgrade choice.
 var blackholes: Array[Vector3] = []  # World positions of placed black holes.
@@ -546,6 +559,7 @@ func _spawn_moving() -> void:
 	moving_hot = type == BlockType.HOT
 	moving_crumble = type == BlockType.CRUMBLE
 	moving_mirror = type == BlockType.MIRROR
+	moving_negative = type == BlockType.NEGATIVE
 	mirror_timer = randf_range(MIRROR_FLIP_MIN, MIRROR_FLIP_MAX)
 	moving_size = top["size"]
 	moving_dir = 1.0
@@ -578,6 +592,8 @@ func _spawn_moving() -> void:
 		block_color = CRUMBLE_COLOR
 	elif moving_mirror:
 		block_color = MIRROR_COLOR
+	elif moving_negative:
+		block_color = NEGATIVE_COLOR
 	moving = _make_block(pos, moving_size, block_color)
 	tower_root.add_child(moving)
 
@@ -666,7 +682,9 @@ func _place() -> void:
 		new_pos.x = top_pos.x
 
 	blocks += 1
-	score += points
+	if moving_negative:
+		points = -float(base_points * prism_mult * NEGATIVE_MULT)
+	score = maxf(score + points, 0.0)  # The score never drops below zero.
 	if moving_zoom:
 		zoom_target = maxf(zoom_target * ZOOM_STEP, ZOOM_MIN)
 	var placed := _add_tower_block(new_pos, new_size, blocks, color)
@@ -886,9 +904,9 @@ func _apply_curse() -> String:
 		good.append(BLOCK_NAMES[type])
 	var bad: Array[String] = []
 	for n in CURSE_BAD_COUNT:
-		var type: int = BAD_TYPES.pick_random()
-		_add_to_bag(type, 1)
-		bad.append(BLOCK_NAMES[type])
+		var outcome: Dictionary = BAD_OUTCOMES.pick_random()
+		_add_to_bag(int(outcome["type"]), int(outcome["count"]))
+		bad.append(str(outcome["name"]))
 	return "+ %s\nCURSED: %s" % [", ".join(good), ", ".join(bad)]
 
 
@@ -993,6 +1011,8 @@ func _icon_for_color(color: Color) -> String:
 		return CRUMBLE_ICON
 	if color == MIRROR_COLOR:
 		return MIRROR_ICON
+	if color == NEGATIVE_COLOR:
+		return NEGATIVE_ICON
 	return ""
 
 

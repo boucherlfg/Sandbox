@@ -48,7 +48,9 @@ Every 10 blocks (then every 12, 14, ...) the game pauses and offers up to 3 rand
   numbers). The bonus counts as base points (prism multiplier applies). No cut, no bonus.
 - **Cursed Bargain** (a risky card, unlimited): adds 3 random special blocks and 1 random cursed block to the bag,
   and flashes what you got. Cursed blocks are normal blocks with a twist: **Hot** (1.8x slide speed),
-  **Crumble** (loses an extra 10% width after landing), **Mirror** (reverses direction at random moments).
+  **Crumble** (loses an extra 10% width after landing), **Mirror** (reverses direction at random moments),
+  **Negative** (takes away 2x the normal points; the score never goes below 0). The curse can also just add
+  **5 normal blocks** to the bag, which dilutes your special blocks.
 Upgrades are offered by blocks placed, not by score. New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
 
 ## Monetization
