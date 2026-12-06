@@ -32,6 +32,10 @@ seconds, longer for taller towers) so you can admire it. Tapping restarts at any
 A "See my bag" button on the game over screen lists every block that was in your bag (normal, special and cursed, with
 counts) and closes again; tapping the button does not restart the game.
 
+## Card text
+Every block description says when it takes effect: "When placed...", "When placed perfectly...", "While on screen..." or
+"When taken/arrives" for cursed bargains and cursed blocks.
+
 ## Pause
 A II button (top right, while playing) pauses everything and shows the blocks you own as the same cards as the upgrade
 menu (colored like the block, with "xN" for how many you took), in a row you swipe/scroll left and right. A Cursed Bargain
