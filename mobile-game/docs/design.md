@@ -51,8 +51,8 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   perfect multiplier by 1x (2x, 3x, 4x, ...) for the rest of the run. The multiplier applies to every block's points
   from then on (together with prisms), not just to perfect blocks. Imperfect perfect blocks change nothing. A
   "PERFECT xN" label in the top left shows it once it is above 1x.
-- **Zoom**: adds 1 zoom block (orange) to the bag (unlimited picks). When placed, the whole tower grows 10% in length
-  and width (x and z) for the rest of the run, up to 1.6x in total. Block height does not change and the camera never
+- **Zoom**: adds 1 zoom block (orange) to the bag (unlimited picks). When placed, the whole tower grows 20% in length
+  and width (x and z) for the rest of the run, up to 2.2x in total. Block height does not change and the camera never
   moves. Block sizes and positions grow together, later blocks follow the new size, and the slide track grows with it.
 - **Prism**: adds 1 prism block (pale white) to the bag (unlimited picks). Every placed prism block that is
   visible on camera adds +1x to a score multiplier applied to the base score of all blocks (0 visible = 1x,
@@ -98,6 +98,20 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   placed right after another Midas is doubled and passes the touch on.
 - **Eraser**: adds 1 eraser block (pale teal) to the bag (unlimited picks). Placed, it removes one random cursed block
   from your bag (and from the pause list), or does nothing if there is none.
+- **Snail**: adds 1 snail block (sand) to the bag (unlimited picks). While a placed snail is on screen it adds to the
+  score multiplier by how slow the game is: each one adds (1 / speed scale - 1), where the speed scale comes from cold
+  blocks and black holes (0 with no slowdown, up to +1.5 at the 40% floor). A "SNAIL +x" label shows it.
+- **Doctor**: adds 1 doctor block (rose) to the bag (unlimited picks). When placed it grows in length and width by
+  5%, plus 5% for each extra life you have.
+- **Destiny**: adds 1 destiny block (violet) to the bag (unlimited picks). Placed perfectly, the next N blocks are
+  guaranteed to be good special blocks (never normal or cursed, while the bag has some), where N is the number of
+  wishes you hold at that moment. Several add up. A "DESTINY n" label counts them down.
+- **Reaper**: adds 1 reaper block (near black) to the bag (unlimited picks). Placed, it destroys one random block
+  from your bag for good (also from the pause list) and doubles your score for each block removed.
+- **Elite**: adds 1 elite block (navy) to the bag (unlimited picks). Scores 1 point (times the multipliers) for every
+  special block on screen, itself included. Special means any block that isn't a normal one.
+- **Socialist**: adds 1 socialist block (raspberry) to the bag (unlimited picks). Scores 1 point (times the
+  multipliers) for every normal block on screen, the foundation included.
 - **Cursed Bargain** (a risky card, unlimited): adds 3 random special blocks to the bag, plus 1 random bad outcome,
   and flashes what you got. The bad outcome is either a **Negative** block (takes away 2x the normal points; the
   score never goes below 0), a **Small** block (arrives 10% smaller than the block behind it; one that lands fully
