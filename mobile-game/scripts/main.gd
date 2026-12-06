@@ -119,7 +119,7 @@ const TOWER_COLOR := Color(0.2, 0.7, 0.75)
 # Treasure blocks: emerald. Placed perfectly, a treasure block gives you an upgrade
 # choice right away (on top of the regular scheduled ones).
 const TREASURE_COLOR := Color(0.2, 0.8, 0.5)
-const TREASURE_CURSE_CHANCE := 0.2  # Chance a perfectly placed treasure block also adds a cursed block.
+const TREASURE_CURSE_CHANCE := 0.2  # Chance a perfectly placed treasure block gives a cursed block instead of the reward.
 
 # Prism blocks: pale white. Placed prism blocks that are visible on camera multiply
 # the base score of every block: 1x plus PRISM_MULT_STEP per visible prism block.
@@ -974,10 +974,11 @@ func _place() -> void:
 	if moving_blackhole:
 		blackholes.append(new_pos)  # Final position, after any snap.
 	if moving_treasure and perfect_placed:
-		treasure_pending = true
 		if randf() < TREASURE_CURSE_CHANCE:
-			# Shown after the offer is dealt with (the offer screen clears the hint).
-			toast_text = "CURSED TREASURE: + %s" % _add_bad_outcome()
+			# Cursed chest: a cursed block instead of the reward.
+			_show_toast("CURSED TREASURE: + %s" % _add_bad_outcome())
+		else:
+			treasure_pending = true
 	if moving_magnet and perfect_placed:
 		tower.back()["magnet"] = true  # Now a magnet while it stays in view.
 	if magnet_snap and not drop_pos.is_equal_approx(new_pos):
@@ -1245,7 +1246,7 @@ func _on_upgrade_chosen(id: String) -> void:
 			"sacrifice":
 				_add_to_bag(BlockType.SACRIFICE, BAG_SACRIFICE_PER_UPGRADE)
 			"curse":
-				toast_text = (toast_text + "\n" if toast_text != "" else "") + _apply_curse()
+				toast_text = _apply_curse()
 	upgrade_root.visible = false
 	if _show_next_offer():
 		return  # Another offer is queued (e.g. scheduled one plus a treasure).
