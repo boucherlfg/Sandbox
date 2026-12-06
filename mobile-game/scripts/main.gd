@@ -158,8 +158,9 @@ const MIDAS_MULT := 2.0
 const ERASER_COLOR := Color(0.6, 0.85, 0.85)
 
 
-# Doctor blocks: rose. When placed, the block grows in length and width by DOCTOR_GROWTH
-# plus DOCTOR_GROWTH_PER_LIFE for every extra life you have.
+# Doctor blocks: rose. Placed perfectly, the block grows in length and width by DOCTOR_GROWTH
+# plus DOCTOR_GROWTH_PER_LIFE for every extra life you have, as a share of the INITIAL block size
+# (START_SIZE), added to its current size.
 const DOCTOR_COLOR := Color(0.9, 0.3, 0.45)
 const DOCTOR_GROWTH := 0.10
 const DOCTOR_GROWTH_PER_LIFE := 0.10
@@ -1603,7 +1604,7 @@ func _place() -> void:
 		points = -float(base_points * prism_mult * NEGATIVE_MULT)
 	score = maxf(score + points, 0.0)  # The score never drops below zero.
 	if moving_doctor and perfect_placed:
-		new_size *= 1.0 + DOCTOR_GROWTH + DOCTOR_GROWTH_PER_LIFE * lives
+		new_size += START_SIZE * (DOCTOR_GROWTH + DOCTOR_GROWTH_PER_LIFE * lives)  # A share of the initial size, not of the current one.
 	var placed := _add_tower_block(new_pos, new_size, blocks, color)
 	tower.back()["points"] = points  # What this block earned (a bomb scores it again).
 	tower.back()["special"] = moving_type != BlockType.NORMAL
@@ -2173,7 +2174,7 @@ func _upgrade_desc(id: String) -> String:
 		"speed":
 			return "When placed, speeds the game up a little and multiplies every block's score by the current speed (rounded up)."
 		"doctor":
-			return "When placed perfectly, grows by %d%%, plus %d%% per extra life you have." % [int(DOCTOR_GROWTH * 100.0), int(DOCTOR_GROWTH_PER_LIFE * 100.0)]
+			return "When placed perfectly, grows by %d%% of the initial size, plus %d%% per extra life you have." % [int(DOCTOR_GROWTH * 100.0), int(DOCTOR_GROWTH_PER_LIFE * 100.0)]
 		"destiny":
 			return "When placed perfectly, the next block is guaranteed to be special, + 1 per wish you have."
 		"reaper":
