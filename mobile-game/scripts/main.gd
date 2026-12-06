@@ -2272,7 +2272,10 @@ func _effect_vfx(pos: Vector3, size: Vector2, color: Color, perfect: bool, midas
 			fired = perfect
 			alpha = 0.4
 			big = 0.3
-		BlockType.DICE, BlockType.ERASER, BlockType.DOCTOR, BlockType.BLACKHOLE:
+		BlockType.DOCTOR:
+			fired = perfect
+			alpha = 0.15
+		BlockType.DICE, BlockType.ERASER, BlockType.BLACKHOLE:
 			alpha = 0.15
 	if fired:
 		_perfect_vfx(pos, size, color, 0.9)
