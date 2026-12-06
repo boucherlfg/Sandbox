@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Three chasing arrows in a circle -->
+  <g fill="none" stroke="#1d1d08" stroke-width="46" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M128 40 A88 88 0 0 1 204 172"/>
+    <path d="M204 172 A88 88 0 0 1 52 172"/>
+    <path d="M52 172 A88 88 0 0 1 128 40"/>
+  </g>
+  <g fill="none" stroke="#e6e65c" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M128 40 A88 88 0 0 1 204 172"/>
+    <path d="M204 172 A88 88 0 0 1 52 172"/>
+    <path d="M52 172 A88 88 0 0 1 128 40"/>
+  </g>
+  <g fill="#e6e65c" stroke="#1d1d08" stroke-width="10" stroke-linejoin="round">
+    <path d="M178 36 L214 72 L164 84 Z"/>
+    <path d="M234 190 L190 214 L184 164 Z"/>
+    <path d="M30 150 L72 166 L50 212 Z"/>
+  </g>
+</svg>

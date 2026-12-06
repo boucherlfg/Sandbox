@@ -39,6 +39,10 @@ Descriptions stay simple: multipliers and extra points may be mentioned (e.g. +1
 ## Tooltips
 Hovering the WISH button explains what a wish is; hovering the LIVES label explains what an extra life is.
 
+## Tap guard and points
+Taps closer than 0.25 seconds apart are ignored while playing, so a double tap cannot place two blocks. Points shown
+anywhere (score, best, toasts, labels) are always rounded up to a whole number.
+
 ## Pause
 A II button (top right, while playing) pauses everything and shows the blocks you own as the same cards as the upgrade
 menu (colored like the block, with "xN" for how many you took), in a row you swipe/scroll left and right (no hint text). The row is as wide as the cards need, up to the screen width, so a large
@@ -112,6 +116,9 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   the block sliding right now becomes that type, keeping its place on the track. Cancel keeps your point.
 - **Karma**: adds 1 karma block (plum) to the bag (unlimited picks). It scores as many points as the number of cursed
   blocks you have placed this run (0 if none yet), times the prism multiplier. A "CURSED n" label in the top left counts them.
+- **Recycle**: adds 1 recycle block (olive) to the bag (unlimited picks). While a placed recycle block is visible on
+  screen, every special block you place goes back into the bag (cursed blocks, and the used-up wish and extra life
+  blocks, do not). Not repeated by lightning.
 - **Lightning**: adds 1 lightning block (electric yellow) to the bag (unlimited picks). When placed perfectly, it
   retriggers up to the last 3 special blocks you placed that are still visible on screen (demolished or off-screen ones
   are skipped), one after the other (about half a second apart, each with a flash and a toast): their effects repeat
