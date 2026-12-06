@@ -100,6 +100,11 @@ const BLACKHOLE_STRENGTH := 0.5
 const BLACKHOLE_RADIUS := 2.5
 const BLACKHOLE_MIN_SCALE := 0.4
 
+# Combo blocks: coral. Scores the base points plus your current perfect streak (how many
+# blocks in a row were placed perfectly, counting this one if it lands perfectly). The
+# streak is always shown on screen. A non-perfect placement resets it to 0.
+const COMBO_COLOR := Color(1.0, 0.5, 0.4)
+
 # Treasure blocks: emerald. Placed perfectly, a treasure block gives you an upgrade
 # choice right away (on top of the regular scheduled ones).
 const TREASURE_COLOR := Color(0.2, 0.8, 0.5)
@@ -111,7 +116,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO }
 const BAG_START_NORMAL := 10
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -129,6 +134,7 @@ const BAG_ROCK_PER_UPGRADE := 1      # Added each time Rock Block is taken.
 const BAG_PRISM_PER_UPGRADE := 1     # Added each time Prism Block is taken.
 const BAG_COLD_PER_UPGRADE := 1      # Added each time Cold Block is taken.
 const BAG_TREASURE_PER_UPGRADE := 1  # Added each time Treasure Block is taken.
+const BAG_COMBO_PER_UPGRADE := 1     # Added each time Combo Block is taken.
 const BAG_BLACKHOLE_PER_UPGRADE := 1 # Added each time Black Hole Block is taken.
 const BAG_SACRIFICE_PER_UPGRADE := 1 # Added each time Sacrifice Block is taken.
 
@@ -139,6 +145,7 @@ const CURSE_BAD_COUNT := 1
 const GOOD_TYPES := [
 	BlockType.IMMORTAL, BlockType.MAGNET, BlockType.PERFECT, BlockType.ZOOM, BlockType.PRISM,
 	BlockType.ROCK, BlockType.COLD, BlockType.TREASURE, BlockType.BLACKHOLE, BlockType.SACRIFICE,
+	BlockType.COMBO,
 ]
 # What the curse can add. Each outcome puts `count` blocks of `type` in the bag.
 const BAD_OUTCOMES := [
@@ -150,7 +157,7 @@ const BAD_OUTCOMES := [
 const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
 	BlockType.ZOOM: "Zoom", BlockType.PRISM: "Prism", BlockType.ROCK: "Rock", BlockType.COLD: "Cold",
-	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice",
+	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo",
 }
 const PRISM_MULT_STEP := 1           # Multiplier added per visible prism block.
 const UNLIMITED := -1  # max_level value for upgrades that can be taken forever.
@@ -188,6 +195,11 @@ const UPGRADES := {
 	"blackhole": {
 		"name": "Black Hole Block",
 		"icon": "res://art/blackhole.svg",
+		"max_level": UNLIMITED,
+	},
+	"combo": {
+		"name": "Combo Block",
+		"icon": "res://art/combo.svg",
 		"max_level": UNLIMITED,
 	},
 	"treasure": {
@@ -237,6 +249,9 @@ var base_points := 1  # Points a normal block scores; Rock blocks raise it.
 var moving_prism := false
 var moving_cold := false
 var moving_treasure := false
+var moving_combo := false
+var perfect_streak := 0  # Blocks in a row placed perfectly.
+var streak_label: Label
 var moving_blackhole := false
 var moving_sacrifice := false
 var moving_negative := false
@@ -410,6 +425,17 @@ func _build_ui() -> void:
 	lockdown_label.visible = false
 	root.add_child(lockdown_label)
 
+	streak_label = Label.new()
+	streak_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	streak_label.offset_top = 495
+	streak_label.offset_bottom = 535
+	streak_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	streak_label.add_theme_font_size_override("font_size", 28)
+	streak_label.add_theme_color_override("font_color", COMBO_COLOR)
+	streak_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	streak_label.visible = false
+	root.add_child(streak_label)
+
 	magnet_label = Label.new()
 	magnet_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	magnet_label.offset_top = 405
@@ -487,6 +513,7 @@ func _reset() -> void:
 	cold_count = 0
 	blackholes.clear()
 	lockdown_left = 0
+	perfect_streak = 0
 	treasure_pending = false
 	pending_offers.clear()
 	blocks = 0
@@ -702,6 +729,7 @@ func _spawn_moving() -> void:
 	moving_prism = type == BlockType.PRISM
 	moving_cold = type == BlockType.COLD
 	moving_treasure = type == BlockType.TREASURE
+	moving_combo = type == BlockType.COMBO
 	moving_blackhole = type == BlockType.BLACKHOLE
 	moving_sacrifice = type == BlockType.SACRIFICE
 	moving_negative = type == BlockType.NEGATIVE
@@ -735,6 +763,8 @@ func _spawn_moving() -> void:
 		block_color = COLD_COLOR
 	elif moving_treasure:
 		block_color = TREASURE_COLOR
+	elif moving_combo:
+		block_color = COMBO_COLOR
 	elif moving_blackhole:
 		block_color = BLACKHOLE_COLOR
 	elif moving_sacrifice:
@@ -827,6 +857,7 @@ func _place() -> void:
 	# Visible magnets pull every block toward the middle (the range stacks).
 	var magnet_snap := absf(delta) <= _magnet_snap_range()
 	var perfect_placed := absf(delta) <= PERFECT_TOLERANCE or magnet_snap
+	perfect_streak = perfect_streak + 1 if perfect_placed else 0
 	if perfect_placed:
 		# Perfect: snap onto the tower and keep full size. Only a perfect block
 		# placed this way scores the multiplier; other blocks still give 1 point.
@@ -859,6 +890,8 @@ func _place() -> void:
 		new_pos.x = top_pos.x
 
 	blocks += 1
+	if moving_combo:
+		points = float((base_points + perfect_streak) * prism_mult)
 	if moving_negative:
 		points = -float(base_points * prism_mult * NEGATIVE_MULT)
 	score = maxf(score + points, 0.0)  # The score never drops below zero.
@@ -1056,6 +1089,8 @@ func _upgrade_desc(id: String) -> String:
 			return "Bonus points for what you cut off: 5% = +1, 10% = +3, 15% = +6, 20% = +10..."
 		"blackhole":
 			return "Once placed, later blocks slow down as they near its center."
+		"combo":
+			return "Scores the base points plus your current perfect streak."
 		"treasure":
 			return "Placed perfectly, it gives you an upgrade."
 		"cold":
@@ -1122,6 +1157,8 @@ func _on_upgrade_chosen(id: String) -> void:
 				_add_to_bag(BlockType.COLD, BAG_COLD_PER_UPGRADE)
 			"treasure":
 				_add_to_bag(BlockType.TREASURE, BAG_TREASURE_PER_UPGRADE)
+			"combo":
+				_add_to_bag(BlockType.COMBO, BAG_COMBO_PER_UPGRADE)
 			"blackhole":
 				_add_to_bag(BlockType.BLACKHOLE, BAG_BLACKHOLE_PER_UPGRADE)
 			"sacrifice":
@@ -1149,7 +1186,7 @@ func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> Me
 	mat.roughness = 0.9
 	if color == IMMORTAL_COLOR or color == MAGNET_COLOR or color == PERFECT_COLOR \
 			or color == ZOOM_COLOR or color == PRISM_COLOR or color == COLD_COLOR \
-			or color == TREASURE_COLOR or color == BLACKHOLE_COLOR \
+			or color == TREASURE_COLOR or color == COMBO_COLOR or color == BLACKHOLE_COLOR \
 			or color == SACRIFICE_COLOR \
 			or color == ROCK_COLOR:
 		mat.emission_enabled = true
@@ -1183,6 +1220,8 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["prism"]["icon"]
 	if color == COLD_COLOR:
 		return UPGRADES["cold"]["icon"]
+	if color == COMBO_COLOR:
+		return UPGRADES["combo"]["icon"]
 	if color == TREASURE_COLOR:
 		return UPGRADES["treasure"]["icon"]
 	if color == BLACKHOLE_COLOR:
@@ -1230,6 +1269,9 @@ func _update_prism_hud() -> void:
 	lockdown_label.visible = lockdown_left > 0
 	if lockdown_left > 0:
 		lockdown_label.text = "LOCKDOWN  %d left" % lockdown_left
+	streak_label.visible = perfect_streak > 0
+	if perfect_streak > 0:
+		streak_label.text = "PERFECT STREAK  %d" % perfect_streak
 	var magnets := _visible_count("magnet")
 	magnet_label.visible = magnets > 0
 	if magnets > 0:

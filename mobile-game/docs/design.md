@@ -60,6 +60,9 @@ After 5 blocks, then after 6 more, then 7 more, and so on (gaps grow by 1), the 
 - **Sacrifice Block**: adds 1 sacrifice block (crimson) to the bag (unlimited picks). The more of it you cut off,
   the more it pays, in steps of 5% of its width: 5% -> +1 point, 10% -> +3, 15% -> +6, 20% -> +10 (triangular
   numbers). The bonus counts as base points (prism multiplier applies). No cut, no bonus.
+- **Combo Block**: adds 1 combo block (coral) to the bag (unlimited picks). It scores the base points plus your
+  current perfect streak (blocks in a row placed perfectly, counting itself if it lands perfectly), times the prism
+  multiplier. A "PERFECT STREAK n" label shows the streak whenever it is above 0; any non-perfect placement resets it.
 - **Cursed Bargain** (a risky card, unlimited): adds 3 random special blocks to the bag, plus 1 random bad outcome,
   and flashes what you got. The bad outcome is either a **Negative** block (takes away 2x the normal points; the
   score never goes below 0), a **Small** block (arrives 5% smaller than the block behind it; one that lands fully

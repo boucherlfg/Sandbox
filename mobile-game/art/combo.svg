@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Three rising chevrons: a streak -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M44 120 L128 60 L212 120 M44 170 L128 110 L212 170 M44 220 L128 160 L212 220" stroke="#111820" stroke-width="42"/>
+    <path d="M44 120 L128 60 L212 120 M44 170 L128 110 L212 170 M44 220 L128 160 L212 220" stroke="#e8f4f8" stroke-width="22"/>
+  </g>
+</svg>
