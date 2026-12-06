@@ -9,6 +9,8 @@ const SLIDE_RANGE := 4.5
 const PERFECT_TOLERANCE := 0.12
 const BASE_SPEED := 4.0
 const MAX_SPEED := 9.0
+const VIEW_HEIGHT := 14.0  # World units visible vertically (minimum).
+const VIEW_WIDTH := 10.5   # World units visible horizontally (minimum).
 const SAVE_PATH := "user://save.cfg"
 
 enum State { READY, PLAYING, OVER }
@@ -59,8 +61,8 @@ func _build_world() -> void:
 
 	camera = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.keep_aspect = Camera3D.KEEP_WIDTH
-	camera.size = 9.0
+	camera.keep_aspect = Camera3D.KEEP_HEIGHT
+	camera.size = VIEW_HEIGHT
 	camera.near = 0.1
 	camera.far = 200.0
 	add_child(camera)
@@ -315,10 +317,16 @@ func _camera_focus_y() -> float:
 
 
 func _camera_target(y_offset: float) -> Vector3:
-	return Vector3(0, _camera_focus_y() - 3.0 + y_offset, 0)
+	# Follow the top block sideways too, since slicing shifts the tower's center.
+	var top_pos: Vector3 = tower.back()["pos"]
+	return Vector3(top_pos.x, _camera_focus_y() - 2.0 + y_offset, top_pos.z)
 
 
 func _update_camera(delta: float) -> void:
+	# Fit both a minimum width and height, whatever the window shape (portrait phone or landscape browser).
+	var vp := get_viewport().get_visible_rect().size
+	var aspect := vp.x / maxf(vp.y, 1.0)
+	camera.size = maxf(VIEW_HEIGHT, VIEW_WIDTH / aspect)
 	var target := _camera_target(0.0)
 	var desired := target + Vector3(10, 10, 10)
 	camera.position = camera.position.lerp(desired, clampf(delta * 4.0, 0.0, 1.0))
