@@ -39,10 +39,8 @@ const ZOOM_MARGIN := 1.1  # Extra room kept around the slide path when zoomed in
 const ROCK_COLOR := Color(0.62, 0.57, 0.52)
 const ROCK_BASE_STEP := 1
 
-# Prism blocks: pale white. Once placed, while a prism block is visible on camera,
-# every normal block that arrives gains the abilities of all the special blocks you
-# have unlocked (each applies once; they don't stack). Boosted blocks keep their
-# normal color and show the prism icon instead.
+# Prism blocks: pale white. Placed prism blocks that are visible on camera multiply
+# the base score of every block: 1x plus PRISM_MULT_STEP per visible prism block.
 const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 
 # Block types come from a shuffled bag that is drawn without replacement and
@@ -64,6 +62,7 @@ const BAG_PERFECT_PER_UPGRADE := 1   # Added each time Perfect Block is taken.
 const BAG_ZOOM_PER_UPGRADE := 1      # Added each time Zoom Block is taken.
 const BAG_ROCK_PER_UPGRADE := 1      # Added each time Rock Block is taken.
 const BAG_PRISM_PER_UPGRADE := 1     # Added each time Prism Block is taken.
+const PRISM_MULT_STEP := 1           # Multiplier added per visible prism block.
 const UNLIMITED := -1  # max_level value for upgrades that can be taken forever.
 const UPGRADES := {
 	"immortal": {
@@ -121,7 +120,7 @@ var moving_zoom := false
 var moving_rock := false
 var base_points := 1  # Points a normal block scores; Rock blocks raise it.
 var moving_prism := false
-var prism_boosted := false  # A normal block currently boosted by a visible prism.
+var prism_label: Label
 var zoom_target := 1.0  # Camera view scale we are heading to (1 = default; smaller = closer).
 var zoom_view := 1.0    # Current, smoothed camera view scale.
 var upgrade_levels: Dictionary = {}  # upgrade id -> times taken
@@ -227,6 +226,17 @@ func _build_ui() -> void:
 	upgrade_bar.show_percentage = false
 	upgrade_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(upgrade_bar)
+
+	prism_label = Label.new()
+	prism_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	prism_label.offset_top = 315
+	prism_label.offset_bottom = 355
+	prism_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	prism_label.add_theme_font_size_override("font_size", 28)
+	prism_label.add_theme_color_override("font_color", PRISM_COLOR)
+	prism_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prism_label.visible = false
+	root.add_child(prism_label)
 
 	hint_label = Label.new()
 	hint_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -381,6 +391,7 @@ func _process(delta: float) -> void:
 
 	_update_debris(delta)
 	_update_camera(delta)
+	_update_prism_hud()
 
 
 ## Index into a Vector3 for the current sliding axis (0 = x, 2 = z).
@@ -398,21 +409,12 @@ func _spawn_moving() -> void:
 	moving_zoom = type == BlockType.ZOOM
 	moving_rock = type == BlockType.ROCK
 	moving_prism = type == BlockType.PRISM
-	prism_boosted = type == BlockType.NORMAL and _prism_visible()
-	if prism_boosted:
-		moving_immortal = _has_upgrade("immortal")
-		moving_magnet = _has_upgrade("magnet")
-		moving_perfect = _has_upgrade("perfect")
-		moving_zoom = _has_upgrade("zoom")
-		moving_rock = _has_upgrade("rock")
 	moving_size = top["size"]
 	moving_dir = 1.0
 	var pos := Vector3(top_pos.x, top_pos.y + BLOCK_HEIGHT, top_pos.z)
 	pos[_vi()] -= SLIDE_RANGE
 	var block_color := _block_color(tower.size())
-	if prism_boosted:
-		pass  # Keeps its normal color; the prism icon marks it instead.
-	elif moving_immortal:
+	if moving_immortal:
 		block_color = IMMORTAL_COLOR
 	elif moving_magnet:
 		block_color = MAGNET_COLOR
@@ -425,8 +427,6 @@ func _spawn_moving() -> void:
 	elif moving_prism:
 		block_color = PRISM_COLOR
 	moving = _make_block(pos, moving_size, block_color)
-	if prism_boosted:
-		_add_decal(moving, UPGRADES["prism"]["icon"], moving_size)
 	tower_root.add_child(moving)
 
 
@@ -438,6 +438,7 @@ func _place() -> void:
 	var delta: float = moving.position[vi] - top_pos[vi]
 	var top_len: float = top_size[moving_axis]
 	var overlap := top_len - absf(delta)
+	var prism_mult := 1 + PRISM_MULT_STEP * _visible_prism_count()  # Applies to the base score.
 
 	if moving_immortal:
 		# Immortal block: lands wherever you drop it, as long as it touches the
@@ -453,7 +454,7 @@ func _place() -> void:
 		blocks += 1
 		if moving_rock:
 			base_points += ROCK_BASE_STEP
-		score += base_points
+		score += base_points * prism_mult
 		if moving_zoom:  # Only boosted blocks can be both; zoom still applies.
 			zoom_target = maxf(zoom_target * ZOOM_STEP, ZOOM_MIN)
 		_add_tower_block(sp_pos, moving_size, blocks, sp_color)
@@ -475,7 +476,7 @@ func _place() -> void:
 
 	if moving_rock:
 		base_points += ROCK_BASE_STEP
-	var points := float(base_points)
+	var points := float(base_points * prism_mult)
 	var magnet_snap := moving_magnet and overlap >= MAGNET_MIN_OVERLAP * moving_size[moving_axis]
 	if absf(delta) <= PERFECT_TOLERANCE or magnet_snap:
 		# Perfect: snap onto the tower and keep full size. Only a perfect block
@@ -483,7 +484,7 @@ func _place() -> void:
 		new_pos[vi] = top_pos[vi]
 		if moving_perfect:
 			perfect_mult += PERFECT_MULT_STEP
-			points = base_points * perfect_mult
+			points = base_points * prism_mult * perfect_mult
 	else:
 		# Slice: keep the overlapping part, drop the overhang.
 		new_size[moving_axis] = overlap
@@ -664,7 +665,8 @@ func _upgrade_desc(id: String) -> String:
 			return "Adds %d magnet block to the bag. It snaps to the middle if %d%% of it lands on the tower" % [
 				BAG_MAGNET_PER_UPGRADE, int(MAGNET_MIN_OVERLAP * 100.0)]
 		"prism":
-			return "Adds %d prism block to the bag. While it is on screen, normal blocks gain the powers of your special blocks" % BAG_PRISM_PER_UPGRADE
+			return "Adds %d prism block to the bag. While on screen, each prism adds +%dx to the base score of all blocks" % [
+				BAG_PRISM_PER_UPGRADE, PRISM_MULT_STEP]
 		"rock":
 			return "Adds %d rock block to the bag. When placed, every block scores +%d more for the rest of the run" % [
 				BAG_ROCK_PER_UPGRADE, ROCK_BASE_STEP]
@@ -762,14 +764,23 @@ func _has_upgrade(id: String) -> bool:
 	return int(upgrade_levels.get(id, 0)) > 0
 
 
-## True while at least one placed prism block is inside the camera's view.
-func _prism_visible() -> bool:
+## How many placed prism blocks are currently inside the camera's view.
+## Shows the current prism score multiplier while any prism is on screen.
+func _update_prism_hud() -> void:
+	var count := _visible_prism_count()
+	prism_label.visible = count > 0
+	if count > 0:
+		prism_label.text = "PRISM  x%d" % (1 + PRISM_MULT_STEP * count)
+
+
+func _visible_prism_count() -> int:
+	var count := 0
 	for entry in tower:
 		if entry.get("prism", false):
 			var node = entry.get("node")
 			if is_instance_valid(node) and camera.is_position_in_frustum(node.global_position):
-				return true
-	return false
+				count += 1
+	return count
 
 
 func _add_tower_block(pos: Vector3, size: Vector2, index: int, color: Color = Color.TRANSPARENT) -> MeshInstance3D:

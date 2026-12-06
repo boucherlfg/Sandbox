@@ -30,11 +30,9 @@ Every 10 blocks (then every 12, 14, ...) the game pauses and offers up to 3 rand
 - **Zoom Block**: adds 1 zoom block (orange) to the bag (max 3 levels). When placed, the camera zooms in 10%
   for the rest of the run (down to 60% of the default view), but never so far that the sliding block's path no
   longer fits on screen. That limit follows the current block size, so smaller blocks allow more zoom.
-- **Prism Block**: adds 1 prism block (pale white) to the bag (max 3 levels). While a placed prism block is
-  visible on camera, normal blocks that arrive gain the abilities of every special block type you have unlocked
-  (immortal, magnet, perfect, zoom). Each applies once, no stacking. Boosted blocks show the prism icon.
-- **Rock Block**: adds 1 rock block (gray) to the bag (max 3 levels). When placed, the base score of every block
-  rises by 1 for the rest of the run (the rock itself scores the new base). Perfect multipliers apply on top.
+- **Prism Block**: adds 1 prism block (pale white) to the bag (max 3 levels). Every placed prism block that is
+  visible on camera adds +1x to a score multiplier applied to the base score of all blocks (0 visible = 1x,
+  2 visible = 3x). A "PRISM xN" label shows it while any prism is on screen.
 Upgrades are offered by blocks placed, not by score. New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
 
 ## Monetization
