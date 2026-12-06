@@ -52,7 +52,7 @@ as their own CURSED cards). Resume continues where you left off.
 Upgrade cards are colored with their block's color (dark text on light colors, white on dark).
 
 ## Build stamp
-A tiny "build YYYY-MM-DD HH:MM UTC" label sits in the very top left. CI writes the time into `scripts/build_info.gd`
+A tiny "build YYYY-MM-DD HH:MM UTC" label sits in the bottom right corner. CI writes the time into `scripts/build_info.gd`
 before exporting (both the web and Android workflows); in the editor it reads "build dev".
 
 ## Top left stats

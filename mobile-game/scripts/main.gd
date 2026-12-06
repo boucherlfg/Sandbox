@@ -743,10 +743,14 @@ func _build_ui() -> void:
 	lockdown_label.visible = false
 	root.add_child(lockdown_label)
 
-	# When this build was made (stamped by CI), tiny, in the very top left corner.
+	# When this build was made (stamped by CI), tiny, in the bottom right corner.
 	var build_label := Label.new()
 	build_label.text = "build " + BuildInfo.STAMP
-	build_label.position = Vector2(24, 2)
+	build_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	build_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	build_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	build_label.offset_right = -16
+	build_label.offset_bottom = -8
 	build_label.add_theme_font_size_override("font_size", 16)
 	build_label.modulate = Color(1, 1, 1, 0.55)
 	build_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
