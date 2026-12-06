@@ -169,7 +169,7 @@ const DOCTOR_GROWTH_PER_LIFE := 0.10
 # now. Several add up.
 const DESTINY_COLOR := Color(0.45, 0.3, 0.8)
 
-# Reaper blocks: near black. Placed, it destroys one random block from your bag for good and
+# Reaper blocks: near black. Placed perfectly, it destroys one random block from your bag for good and
 # doubles the base score of every block, for good, for each block removed.
 const REAPER_COLOR := Color(0.1, 0.1, 0.14)
 const REAPER_BASE_MULT := 2
@@ -1638,7 +1638,7 @@ func _place() -> void:
 	if moving_destiny and perfect_placed:
 		destiny_left += 1 + wish_points  # The next block, plus one per wish you have.
 		_show_toast("DESTINY  next %d blocks are special" % destiny_left)
-	if moving_reaper:
+	if moving_reaper and perfect_placed:
 		_reap()
 	if moving_extralife:
 		# Always gives the life, and the block is used up: gone from the bag for good.
@@ -1759,7 +1759,8 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 				erased_count += 1
 			pts = float(erased_count) * mult
 		BlockType.REAPER:
-			_reap()
+			if perfect:
+				_reap()
 		BlockType.KARMA:
 			pts = float(cursed_placed) * mult
 		BlockType.TOWER:
@@ -2179,7 +2180,7 @@ func _upgrade_desc(id: String) -> String:
 		"destiny":
 			return "When placed perfectly, the next block is guaranteed to be special, + 1 per wish you have."
 		"reaper":
-			return "When placed, destroys one block from your bag and doubles the base score forever."
+			return "When placed perfectly, destroys one block from your bag and doubles the base score forever."
 		"elite":
 			return "When placed, scores 1 point for every visible special block."
 		"socialist":
@@ -2255,6 +2256,7 @@ func _effect_vfx(pos: Vector3, size: Vector2, color: Color, perfect: bool, midas
 			alpha = 0.4
 			big = 0.5
 		BlockType.REAPER:
+			fired = perfect
 			alpha = 0.45
 			big = 0.4
 		BlockType.WISH, BlockType.DESTINY, BlockType.EXTRALIFE, BlockType.MAGNET:

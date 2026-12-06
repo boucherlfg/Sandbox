@@ -151,7 +151,7 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   guaranteed to be good special blocks (never normal or cursed), where N is 1 plus the number of
   wishes you hold at that moment. Several add up. A "DESTINY n" label counts them down. These blocks do not come from the bag: each is picked at random with
   replacement among all the good special blocks you own, and the bag is left untouched.
-- **Reaper**: adds 1 reaper block (near black) to the bag (unlimited picks). Placed, it destroys one random block
+- **Reaper**: adds 1 reaper block (near black) to the bag (unlimited picks). Placed perfectly, it destroys one random block
   from your bag for good (also from the pause list) and doubles the base score of every block, forever, for each block removed. (Nothing is destroyed or doubled if
   the bag has nothing to reap.)
 - **Elite**: adds 1 elite block (navy) to the bag (unlimited picks). Scores 1 point (times the multipliers) for every
