@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Black hole: accretion swirl around a dark core -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M128 28 A100 100 0 0 1 228 128" stroke="#d9b8ff" stroke-width="16"/>
+    <path d="M228 128 A100 100 0 0 1 128 228" stroke="#b07cff" stroke-width="16"/>
+    <path d="M128 228 A100 100 0 0 1 28 128" stroke="#8a4fe0" stroke-width="16"/>
+    <path d="M28 128 A100 100 0 0 1 112 30" stroke="#6a35b8" stroke-width="16"/>
+    <path d="M128 60 A68 68 0 0 1 196 128" stroke="#ffffff" stroke-width="12"/>
+    <path d="M196 128 A68 68 0 0 1 128 196" stroke="#d9b8ff" stroke-width="12"/>
+    <path d="M128 196 A68 68 0 0 1 60 128" stroke="#b07cff" stroke-width="12"/>
+  </g>
+  <circle cx="128" cy="128" r="40" fill="#050208" stroke="#ffffff" stroke-width="6"/>
+</svg>

@@ -49,6 +49,16 @@ const COLD_COLOR := Color(0.45, 0.55, 1.0)
 const COLD_SLOW_FACTOR := 0.85
 const COLD_MIN_SPEED_SCALE := 0.4
 
+# Black hole blocks: dark violet. Once placed, a black hole slows every later sliding
+# block as it nears the hole's center. The slowdown peaks at the center
+# (speed x (1 - BLACKHOLE_STRENGTH)) and fades smoothly with distance
+# (Gaussian: at BLACKHOLE_RADIUS the pull has fallen to about 37%).
+# Several holes multiply together, never below BLACKHOLE_MIN_SCALE.
+const BLACKHOLE_COLOR := Color(0.28, 0.12, 0.45)
+const BLACKHOLE_STRENGTH := 0.8
+const BLACKHOLE_RADIUS := 2.5
+const BLACKHOLE_MIN_SCALE := 0.15
+
 # Treasure blocks: emerald. Placed perfectly, a treasure block gives you an upgrade
 # choice right away (on top of the regular scheduled ones).
 const TREASURE_COLOR := Color(0.2, 0.8, 0.5)
@@ -60,7 +70,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE }
 const BAG_START_NORMAL := 20
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -78,6 +88,7 @@ const BAG_ROCK_PER_UPGRADE := 1      # Added each time Rock Block is taken.
 const BAG_PRISM_PER_UPGRADE := 1     # Added each time Prism Block is taken.
 const BAG_COLD_PER_UPGRADE := 1      # Added each time Cold Block is taken.
 const BAG_TREASURE_PER_UPGRADE := 1  # Added each time Treasure Block is taken.
+const BAG_BLACKHOLE_PER_UPGRADE := 1 # Added each time Black Hole Block is taken.
 const PRISM_MULT_STEP := 1           # Multiplier added per visible prism block.
 const UNLIMITED := -1  # max_level value for upgrades that can be taken forever.
 const UPGRADES := {
@@ -99,6 +110,11 @@ const UPGRADES := {
 	"zoom": {
 		"name": "Zoom Block",
 		"icon": "res://art/zoom.svg",
+		"max_level": UNLIMITED,
+	},
+	"blackhole": {
+		"name": "Black Hole Block",
+		"icon": "res://art/blackhole.svg",
 		"max_level": UNLIMITED,
 	},
 	"treasure": {
@@ -148,6 +164,8 @@ var base_points := 1  # Points a normal block scores; Rock blocks raise it.
 var moving_prism := false
 var moving_cold := false
 var moving_treasure := false
+var moving_blackhole := false
+var blackholes: Array[Vector3] = []  # World positions of placed black holes.
 var treasure_pending := false      # A treasure block was just placed perfectly.
 var pending_offers: Array[String] = []  # Titles of upgrade offers still to show.
 var cold_count := 0  # Cold blocks placed this run.
@@ -324,6 +342,7 @@ func _reset() -> void:
 	perfect_mult = 1.0
 	base_points = 1
 	cold_count = 0
+	blackholes.clear()
 	treasure_pending = false
 	pending_offers.clear()
 	blocks = 0
@@ -421,7 +440,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	if state == State.PLAYING and moving:
-		var speed := minf(BASE_SPEED * pow(SPEED_GROWTH_FACTOR, blocks / float(SPEED_GROWTH_BLOCKS)), MAX_SPEED) * _cold_speed_scale()
+		var speed := minf(BASE_SPEED * pow(SPEED_GROWTH_FACTOR, blocks / float(SPEED_GROWTH_BLOCKS)), MAX_SPEED) * _cold_speed_scale() * _blackhole_speed_scale(moving.position)
 		var p := moving.position
 		var top_pos: Vector3 = tower.back()["pos"]
 		var center_axis: float = top_pos[_vi()]
@@ -457,6 +476,7 @@ func _spawn_moving() -> void:
 	moving_prism = type == BlockType.PRISM
 	moving_cold = type == BlockType.COLD
 	moving_treasure = type == BlockType.TREASURE
+	moving_blackhole = type == BlockType.BLACKHOLE
 	moving_size = top["size"]
 	moving_dir = 1.0
 	var pos := Vector3(top_pos.x, top_pos.y + BLOCK_HEIGHT, top_pos.z)
@@ -478,6 +498,8 @@ func _spawn_moving() -> void:
 		block_color = COLD_COLOR
 	elif moving_treasure:
 		block_color = TREASURE_COLOR
+	elif moving_blackhole:
+		block_color = BLACKHOLE_COLOR
 	moving = _make_block(pos, moving_size, block_color)
 	tower_root.add_child(moving)
 
@@ -565,6 +587,8 @@ func _place() -> void:
 		tower.back()["prism"] = true
 	if moving_cold:
 		cold_count += 1
+	if moving_blackhole:
+		blackholes.append(new_pos)  # Final position, after any snap.
 	if moving_treasure and perfect_placed:
 		treasure_pending = true
 	if moving_magnet and perfect_placed:
@@ -738,6 +762,8 @@ func _upgrade_desc(id: String) -> String:
 		"magnet":
 			return "Adds %d magnet block to the bag. Placed perfectly, it makes all blocks snap to the middle (+%.1f range) while on screen. Stacks" % [
 				BAG_MAGNET_PER_UPGRADE, MAGNET_SNAP_PER_BLOCK]
+		"blackhole":
+			return "Adds %d black hole block to the bag. Once placed, later blocks slow down more and more as they near its center" % BAG_BLACKHOLE_PER_UPGRADE
 		"treasure":
 			return "Adds %d treasure block to the bag. Placed perfectly, it gives you an upgrade" % BAG_TREASURE_PER_UPGRADE
 		"cold":
@@ -778,6 +804,8 @@ func _on_upgrade_chosen(id: String) -> void:
 				_add_to_bag(BlockType.COLD, BAG_COLD_PER_UPGRADE)
 			"treasure":
 				_add_to_bag(BlockType.TREASURE, BAG_TREASURE_PER_UPGRADE)
+			"blackhole":
+				_add_to_bag(BlockType.BLACKHOLE, BAG_BLACKHOLE_PER_UPGRADE)
 	upgrade_root.visible = false
 	if _show_next_offer():
 		return  # Another offer is queued (e.g. scheduled one plus a treasure).
@@ -796,7 +824,7 @@ func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> Me
 	mat.roughness = 0.9
 	if color == IMMORTAL_COLOR or color == MAGNET_COLOR or color == PERFECT_COLOR \
 			or color == ZOOM_COLOR or color == PRISM_COLOR or color == COLD_COLOR \
-			or color == TREASURE_COLOR \
+			or color == TREASURE_COLOR or color == BLACKHOLE_COLOR \
 			or color == ROCK_COLOR:
 		mat.emission_enabled = true
 		mat.emission = color
@@ -831,6 +859,8 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["cold"]["icon"]
 	if color == TREASURE_COLOR:
 		return UPGRADES["treasure"]["icon"]
+	if color == BLACKHOLE_COLOR:
+		return UPGRADES["blackhole"]["icon"]
 	return ""
 
 
@@ -888,6 +918,15 @@ func _visible_count(key: String) -> int:
 
 
 ## Speed multiplier from all cold blocks placed this run (1.0 = no slowdown).
+func _blackhole_speed_scale(pos: Vector3) -> float:
+	var factor := 1.0
+	for hole in blackholes:
+		var d := Vector2(pos.x - hole.x, pos.z - hole.z).length()
+		var pull := exp(-pow(d / BLACKHOLE_RADIUS, 2.0))  # 1 at the center, fading with distance
+		factor *= 1.0 - BLACKHOLE_STRENGTH * pull
+	return maxf(factor, BLACKHOLE_MIN_SCALE)
+
+
 func _cold_speed_scale() -> float:
 	return maxf(pow(COLD_SLOW_FACTOR, cold_count), COLD_MIN_SPEED_SCALE)
 

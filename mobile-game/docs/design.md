@@ -40,6 +40,9 @@ Every 10 blocks (then every 12, 14, ...) the game pauses and offers up to 3 rand
 - **Treasure Block**: adds 1 treasure block (emerald) to the bag (unlimited picks). Placed perfectly (or snapped
   perfectly by a magnet), it immediately offers an upgrade choice ("TREASURE FOUND!"), in addition to the
   scheduled ones. Placed imperfectly it is just a normal block.
+- **Black Hole Block**: adds 1 black hole block (dark violet) to the bag (unlimited picks). Once placed, it slows
+  every later sliding block as it nears the hole's center: up to 80% slower right at the center, fading smoothly
+  with distance (about 2.5 units). Several holes multiply, never below 15% speed.
 Upgrades are offered by blocks placed, not by score. New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
 
 ## Monetization
