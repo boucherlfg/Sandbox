@@ -2119,7 +2119,7 @@ func _upgrade_desc(id: String) -> String:
 		"doctor":
 			return "When placed, it grows, and grows more for every extra life you have."
 		"destiny":
-			return "When placed perfectly, your next blocks are guaranteed special: as many as the wishes you hold."
+			return "When placed perfectly, the next blocks are guaranteed special for the amount of wishes you have."
 		"reaper":
 			return "When placed, destroys one block from your bag and doubles your score for it."
 		"elite":
