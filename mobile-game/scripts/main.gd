@@ -2092,7 +2092,7 @@ func _upgrade_desc(id: String) -> String:
 		"immortal":
 			return "When placed, it is never cut: it stays where you drop it and keeps the tower's width."
 		"magnet":
-			return "When placed perfectly, it pulls every block toward the middle for as long as it is on screen. Stacks."
+			return "When placed perfectly, all blocks snap as long as the magnet block is visible. The effect stacks."
 		"curse":
 			return "When taken, random special blocks and a random cursed block go into your bag."
 		"sacrifice":
