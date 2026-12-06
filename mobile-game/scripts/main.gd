@@ -37,13 +37,14 @@ const MAGNET_SNAP_TIME := 0.15  # Seconds for the block to glide into place.
 # multiplier times the points. The multiplier starts at 1x and lasts for the run.
 const PERFECT_COLOR := Color(0.35, 0.8, 1.0)
 
-# Zoom blocks: orange. When one is placed, the camera zooms in a bit for the rest
-# of the run: each zoom block multiplies the view size by ZOOM_STEP, down to ZOOM_MIN,
-# but never past the point where the sliding block's path stops fitting on screen.
+# Zoom blocks: orange. When one is placed, the whole tower grows in length and width (x and
+# z) by ZOOM_STRETCH_STEP for the rest of the run, like a zoom that leaves block height
+# alone, so the camera never moves. Positions grow with the sizes, later blocks follow the
+# new size, and the slide track grows too. The total is capped at ZOOM_STRETCH_MAX.
 const ZOOM_COLOR := Color(1.0, 0.6, 0.25)
-const ZOOM_STEP := 0.9
-const ZOOM_MIN := 0.6
-const ZOOM_MARGIN := 1.1  # Extra room kept around the slide path when zoomed in.
+const ZOOM_STRETCH_STEP := 1.1
+const ZOOM_STRETCH_MAX := 1.6
+const ZOOM_STRETCH_TIME := 0.25  # Seconds for existing blocks to grow.
 
 # Rock blocks: gray. When one is placed, the base score of every block goes up by
 # ROCK_BASE_STEP for the rest of the run (the rock block itself scores the new base).
@@ -409,7 +410,7 @@ var over_time := -1.0    # Seconds since game over (-1 = not over).
 var over_duration := 3.0
 var over_from_y := 0.0
 var view_scale := 1.0    # Camera view scale (1 = normal).
-var zoom_target := 1.0  # Camera view scale we are heading to (1 = default; smaller = closer).
+var z_stretch := 1.0  # Total length/width stretch applied by zoom blocks so far.
 var upgrade_levels: Dictionary = {}  # upgrade id -> times taken (blocks a curse gave count too)
 var cursed_taken: Dictionary = {}    # cursed outcome name -> times received
 var bag_template: Dictionary = {}    # BlockType -> how many are in a full bag
@@ -675,7 +676,7 @@ func _reset() -> void:
 	midas_pending = false
 	moving = null
 	moving_axis = 0
-	zoom_target = 1.0
+	z_stretch = 1.0
 	over_time = -1.0
 	view_scale = 1.0
 	upgrade_levels.clear()
@@ -996,11 +997,11 @@ func _process(delta: float) -> void:
 		var top_pos: Vector3 = tower.back()["pos"]
 		var center_axis: float = top_pos[_vi()]
 		var v: float = p[_vi()] + moving_dir * speed * delta
-		if v > center_axis + SLIDE_RANGE:
-			v = center_axis + SLIDE_RANGE
+		if v > center_axis + SLIDE_RANGE * z_stretch:
+			v = center_axis + SLIDE_RANGE * z_stretch
 			moving_dir = -1.0
-		elif v < center_axis - SLIDE_RANGE:
-			v = center_axis - SLIDE_RANGE
+		elif v < center_axis - SLIDE_RANGE * z_stretch:
+			v = center_axis - SLIDE_RANGE * z_stretch
 			moving_dir = 1.0
 		p[_vi()] = v
 		moving.position = p
@@ -1054,7 +1055,7 @@ func _spawn_moving(forced_type := -1) -> void:
 		moving_size *= 1.0 - SMALL_SHRINK
 	moving_dir = 1.0
 	var pos := Vector3(top_pos.x, top_pos.y + BLOCK_HEIGHT, top_pos.z)
-	pos[_vi()] -= SLIDE_RANGE
+	pos[_vi()] -= SLIDE_RANGE * z_stretch
 	var block_color := _block_color(tower.size())
 	if moving_immortal:
 		block_color = IMMORTAL_COLOR
@@ -1264,7 +1265,7 @@ func _place() -> void:
 	if moving_cold:
 		cold_count += 1
 	if moving_zoom:
-		zoom_target = maxf(zoom_target * ZOOM_STEP, ZOOM_MIN)
+		_stretch_tower()
 	if moving_lockdown:
 		lockdown_left = LOCKDOWN_BLOCKS  # Placing another one restarts the count, it doesn't add up.
 	if moving_blackhole:
@@ -1365,7 +1366,7 @@ func _demolish(bomb: MeshInstance3D, color: Color) -> bool:
 	bomb_entry["pos"] = new_pos
 	bomb_entry["size"] = new_size
 	tower.append(bomb_entry)
-	(bomb.mesh as BoxMesh).size = Vector3(new_size.x, BLOCK_HEIGHT, new_size.y)
+	(bomb.mesh as BoxMesh).size = Vector3(new_size.x / bomb.scale.x, BLOCK_HEIGHT, new_size.y / bomb.scale.z)  # The node may be stretched by zoom blocks.
 	bomb.create_tween().tween_property(bomb, "position", new_pos, 0.3) \
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	return true
@@ -1567,7 +1568,7 @@ func _upgrade_desc(id: String) -> String:
 		"rock":
 			return "When placed, every block scores +%d more for the rest of the run." % ROCK_BASE_STEP
 		"zoom":
-			return "When placed, the camera zooms in a bit."
+			return "When placed, every block grows in length and width, but not height."
 		"perfect":
 			return "Placed perfectly, it raises your perfect multiplier by %.0fx and scores it (now %.0fx)." % [
 				PERFECT_MULT_STEP, perfect_mult]
@@ -1832,7 +1833,7 @@ func _blackhole_speed_scale(pos: Vector3) -> float:
 	var factor := 1.0
 	for hole in blackholes:
 		var d := Vector2(pos.x - hole.x, pos.z - hole.z).length()
-		var pull := exp(-pow(d / BLACKHOLE_RADIUS, 2.0))  # 1 at the center, fading with distance
+		var pull := exp(-pow(d / (BLACKHOLE_RADIUS * z_stretch), 2.0))  # 1 at the center, fading with distance
 		factor *= 1.0 - BLACKHOLE_STRENGTH * pull
 	return maxf(factor, BLACKHOLE_MIN_SCALE)
 
@@ -1954,16 +1955,32 @@ func _perfect_vfx(pos: Vector3, size: Vector2, color: Color, intensity := 1.0) -
 	vfx_sparks.restart()
 
 
-## The smallest view scale that still shows the whole slide path. It is
-## proportional to the block's size: small blocks need less room, so they allow
-## more zoom. `base_width` is the visible width (world units) at scale 1.
-func _playable_zoom_floor(base_width: float) -> float:
-	var size: Vector2 = tower.back()["size"]
-	# One side of the slide range plus the block's footprint, seen at 45 degrees. (Keeping
-	# BOTH sides in view made zoom impossible on a portrait phone, where the whole track
-	# is already wider than the screen at the normal zoom: the limit was always 1.0.)
-	var needed := (SLIDE_RANGE + size.x + size.y) / sqrt(2.0) * ZOOM_MARGIN
-	return clampf(needed / base_width, ZOOM_MIN, 1.0)
+## Zoom block effect: grows every block in the tower (and its place in the tower) in x and z,
+## not in height, and updates the stored sizes and positions so later blocks and the overlap
+## math match.
+func _stretch_tower() -> void:
+	var factor := minf(ZOOM_STRETCH_STEP, ZOOM_STRETCH_MAX / z_stretch)
+	if factor <= 1.0001:
+		return  # Already at the cap.
+	z_stretch *= factor
+	for entry in tower:
+		var size: Vector2 = entry["size"]
+		size *= factor
+		entry["size"] = size
+		var pos: Vector3 = entry["pos"]
+		pos.x *= factor
+		pos.z *= factor
+		entry["pos"] = pos
+		var node = entry.get("node")
+		if is_instance_valid(node):
+			var tw: Tween = node.create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			var target_scale: Vector3 = node.scale
+			target_scale.x *= factor
+			target_scale.z *= factor
+			tw.tween_property(node, "scale", target_scale, ZOOM_STRETCH_TIME)
+			tw.tween_property(node, "position", pos, ZOOM_STRETCH_TIME)
+	for i in blackholes.size():
+		blackholes[i] = Vector3(blackholes[i].x * factor, blackholes[i].y, blackholes[i].z * factor)
 
 
 func _update_camera(delta: float) -> void:
@@ -1972,9 +1989,7 @@ func _update_camera(delta: float) -> void:
 	var aspect := vp.x / maxf(vp.y, 1.0)
 	var base_size := maxf(VIEW_HEIGHT, VIEW_WIDTH / aspect)
 	var target := _camera_target(0.0)
-	# Zoom as far as zoom blocks asked, but never so far that the sliding block's
-	# path no longer fits on screen (this limit depends on the current block size).
-	var zoom_goal := maxf(zoom_target, _playable_zoom_floor(base_size * aspect))
+	var zoom_goal := 1.0  # Zoom blocks stretch the tower instead, so the view only changes at game over.
 	if state == State.OVER and over_time >= 0.0:
 		# Glide from the top block down to the foundation, easing in and out.
 		over_time += delta

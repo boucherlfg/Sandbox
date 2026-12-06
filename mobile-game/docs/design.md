@@ -50,10 +50,9 @@ After 5 blocks, then after 6 more, then 7 more, and so on (gaps grow by 1), the 
 - **Perfect**: adds 1 perfect block (blue) to the bag (unlimited picks). Each one placed perfectly raises the
   perfect multiplier by 1x (2x, 3x, 4x, ...) and scores that many points. Imperfect placements score 1 and
   change nothing. Other blocks always score 1. Scores can be fractional.
-- **Zoom**: adds 1 zoom block (orange) to the bag (unlimited picks). When placed, the camera zooms in 10%
-  for the rest of the run (down to 60% of the default view), but never so far that the block and one side of its
-  sliding path no longer fit on screen. That limit follows the current block size, so smaller blocks allow more zoom.
-  (It used to require both sides, which blocked zoom completely on portrait phones.)
+- **Zoom**: adds 1 zoom block (orange) to the bag (unlimited picks). When placed, the whole tower grows 10% in length
+  and width (x and z) for the rest of the run, up to 1.6x in total. Block height does not change and the camera never
+  moves. Block sizes and positions grow together, later blocks follow the new size, and the slide track grows with it.
 - **Prism**: adds 1 prism block (pale white) to the bag (unlimited picks). Every placed prism block that is
   visible on camera adds +1x to a score multiplier applied to the base score of all blocks (0 visible = 1x,
   2 visible = 3x). A "PRISM xN" label shows it while any prism is on screen.
