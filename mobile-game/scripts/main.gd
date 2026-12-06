@@ -170,9 +170,9 @@ const DOCTOR_GROWTH_PER_LIFE := 0.10
 const DESTINY_COLOR := Color(0.45, 0.3, 0.8)
 
 # Reaper blocks: near black. Placed, it destroys one random block from your bag for good and
-# doubles your score for each block removed.
+# doubles the base score of every block, for good, for each block removed.
 const REAPER_COLOR := Color(0.1, 0.1, 0.14)
-const REAPER_SCORE_MULT := 2.0
+const REAPER_BASE_MULT := 2
 
 # Elite blocks: navy. Scores one point (times the multipliers) for every special block on
 # screen, itself included. A special block is any block that isn't a normal one.
@@ -2179,7 +2179,7 @@ func _upgrade_desc(id: String) -> String:
 		"destiny":
 			return "When placed perfectly, the next block is guaranteed to be special, + 1 per wish you have."
 		"reaper":
-			return "When placed, destroys one block from your bag and doubles your score for it."
+			return "When placed, destroys one block from your bag and doubles the base score forever."
 		"elite":
 			return "When placed, scores 1 point for every visible special block."
 		"socialist":
@@ -2635,8 +2635,8 @@ func _reap() -> void:
 	elif type != BlockType.NORMAL:
 		var id: String = BlockType.keys()[type].to_lower()
 		upgrade_levels[id] = maxi(int(upgrade_levels.get(id, 0)) - 1, 0)
-	score *= REAPER_SCORE_MULT
-	_show_toast("REAPED  %s    SCORE x%d" % [info[0], int(REAPER_SCORE_MULT)])
+	base_points *= REAPER_BASE_MULT  # Forever.
+	_show_toast("REAPED  %s    BASE SCORE x%d  (now %d)" % [info[0], REAPER_BASE_MULT, base_points])
 
 
 func _visible_prism_count() -> int:
