@@ -25,7 +25,7 @@ Every 10 blocks (then every 12, 14, ...) the game pauses and offers up to 3 rand
 - **Magnet Block**: adds 1 magnet block (pink) to the bag (unlimited picks). A magnet block snaps to the middle as a
   perfect placement (gliding there, not teleporting) if at least 50% of it lands on the tower.
 - **Perfect Block**: adds 1 perfect block (blue) to the bag (unlimited picks). Each one placed perfectly raises the
-  perfect multiplier by 0.5x (1.5x, 2x, 2.5x, ...) and scores that many points. Imperfect placements score 1 and
+  perfect multiplier by 1x (2x, 3x, 4x, ...) and scores that many points. Imperfect placements score 1 and
   change nothing. Other blocks always score 1. Scores can be fractional.
 - **Zoom Block**: adds 1 zoom block (orange) to the bag (unlimited picks). When placed, the camera zooms in 10%
   for the rest of the run (down to 60% of the default view), but never so far that the sliding block's path no
