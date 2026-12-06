@@ -110,7 +110,7 @@ const COMBO_COLOR := Color(1.0, 0.5, 0.4)
 # kept for the run and shown on screen while it is above 0. The payout is multiplied by the
 # number of misses since the last win (10 misses in a row = 10x the pot).
 const JACKPOT_COLOR := Color(0.7, 0.9, 0.2)
-const JACKPOT_CHANCE := 0.05
+const JACKPOT_CHANCE := 0.25
 
 # Treasure blocks: emerald. Placed perfectly, a treasure block gives you an upgrade
 # choice right away (on top of the regular scheduled ones).
