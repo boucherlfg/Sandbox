@@ -1,0 +1,12 @@
+node_modules/
+build/
+dist/
+.DS_Store
+*.log
+# Engine-specific (uncomment/add as needed)
+# .godot/
+# Library/
+# Temp/
+# *.apk
+# *.aab
+# *.ipa
