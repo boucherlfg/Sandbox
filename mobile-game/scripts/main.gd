@@ -2531,7 +2531,13 @@ func _draw_good_special() -> int:
 				picks.append(i)
 		if not picks.is_empty():
 			return int(bag.pop_at(picks.pick_random()))
-		_refill_bag()  # No specials left in this round: start a fresh one and look again.
+		# No specials left in this round: put the special blocks back in (without touching what
+		# is still in the bag) and look again.
+		for type in bag_template:
+			if type != BlockType.NORMAL and not _is_cursed_type(type):
+				for n in int(bag_template[type]):
+					bag.append(type)
+		bag.shuffle()
 	return -1
 
 
