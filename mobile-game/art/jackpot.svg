@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Coin with a 7 -->
+  <circle cx="128" cy="128" r="100" fill="#111820" stroke="#111820" stroke-width="24"/>
+  <circle cx="128" cy="128" r="100" fill="#e8f4f8"/>
+  <path d="M82 84 H176 L120 190" fill="none" stroke="#111820" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
