@@ -15,6 +15,10 @@ A perfect placement (within tolerance, or snapped by a magnet) flashes a soft pl
 face and pops a few sparkles. The effect objects are created once and reused, and drawn once at start to
 warm up the renderer, to avoid stutter.
 
+## Game over
+The camera zooms back to normal size and glides slowly from the top of the tower down to the foundation (2.5 to 9
+seconds, longer for taller towers) so you can admire it. Tapping restarts at any time.
+
 ## Controls
 Single tap anywhere (touch emulated as left mouse click). Space/Enter on desktop.
 

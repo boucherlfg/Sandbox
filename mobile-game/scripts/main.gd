@@ -11,6 +11,14 @@ const BASE_SPEED := 2.5       # Slide speed (units/sec) for the first block.
 const SPEED_GROWTH_FACTOR := 3.0  # The speed is multiplied by this...
 const SPEED_GROWTH_BLOCKS := 50   # ...every this many blocks.
 const MAX_SPEED := 20.0       # Cap on the slide speed (reached around block 95 with these values).
+# Game over fly-down: the camera glides from the top of the tower to the foundation.
+# Its duration grows with the tower's height (GAME_OVER_SECONDS_PER_UNIT per world unit,
+# kept between the min and max). GAME_OVER_ZOOM scales the view during the fly-down:
+# 1.0 is the normal size, larger zooms out.
+const GAME_OVER_SECONDS_PER_UNIT := 0.15
+const GAME_OVER_MIN_SECONDS := 2.5
+const GAME_OVER_MAX_SECONDS := 9.0
+const GAME_OVER_ZOOM := 1.0
 const VIEW_HEIGHT := 12.0  # World units visible vertically (minimum).
 const VIEW_WIDTH := 9.0   # World units visible horizontally (minimum).
 # Immortal blocks: golden, never cut, and easy to land. Gained through upgrades.
@@ -258,6 +266,10 @@ var pending_offers: Array[String] = []  # Titles of upgrade offers still to show
 var cold_count := 0  # Cold blocks placed this run.
 var magnet_label: Label
 var prism_label: Label
+var over_time := -1.0    # Seconds since game over (-1 = not over).
+var over_duration := 3.0
+var over_from_y := 0.0
+var view_scale := 1.0    # Camera view scale (1 = normal).
 var z_stretch := 1.0  # Total stretch applied to the tower so far.
 var upgrade_levels: Dictionary = {}  # upgrade id -> times taken
 var bag_template: Dictionary = {}    # BlockType -> how many are in a full bag
@@ -451,6 +463,8 @@ func _reset() -> void:
 	moving = null
 	moving_axis = 0
 	z_stretch = 1.0
+	over_time = -1.0
+	view_scale = 1.0
 	upgrade_levels.clear()
 	bag_template = { BlockType.NORMAL: BAG_START_NORMAL }
 	_refill_bag()
@@ -483,6 +497,10 @@ func _game_over() -> void:
 	if score > best:
 		best = score
 		_save_best()
+	# Start the slow fly-down the tower so you can admire it.
+	over_from_y = tower.back()["pos"].y
+	over_duration = clampf(over_from_y * GAME_OVER_SECONDS_PER_UNIT, GAME_OVER_MIN_SECONDS, GAME_OVER_MAX_SECONDS)
+	over_time = 0.0
 	_update_ui()
 
 
@@ -1271,8 +1289,17 @@ func _update_camera(delta: float) -> void:
 	var vp := get_viewport().get_visible_rect().size
 	var aspect := vp.x / maxf(vp.y, 1.0)
 	var base_size := maxf(VIEW_HEIGHT, VIEW_WIDTH / aspect)
-	camera.size = base_size
 	var target := _camera_target(0.0)
+	var zoom_goal := 1.0
+	if state == State.OVER and over_time >= 0.0:
+		# Glide from the top block down to the foundation, easing in and out.
+		over_time += delta
+		var k := clampf(over_time / over_duration, 0.0, 1.0)
+		k = k * k * (3.0 - 2.0 * k)
+		target.y = lerpf(over_from_y, float(tower[0]["pos"].y), k)
+		zoom_goal = GAME_OVER_ZOOM
+	view_scale = lerpf(view_scale, zoom_goal, clampf(delta * 2.0, 0.0, 1.0))
+	camera.size = base_size * view_scale
 	var desired := target + Vector3(10, 10, 10)
 	camera.position = camera.position.lerp(desired, clampf(delta * 4.0, 0.0, 1.0))
 	camera.rotation_degrees = Vector3(-35.264, 45, 0)  # True isometric angle.
