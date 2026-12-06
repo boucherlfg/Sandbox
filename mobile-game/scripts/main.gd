@@ -15,9 +15,10 @@ const VIEW_WIDTH := 9.0   # World units visible horizontally (minimum).
 const IMMORTAL_COLOR := Color(1.0, 0.82, 0.25)
 
 # Magnet blocks: pink. If at least MAGNET_MIN_OVERLAP of a magnet block's width
-# lands on the tower, it snaps to the middle and counts as a perfect placement.
+# lands on the tower, it glides to the middle and counts as a perfect placement.
 const MAGNET_COLOR := Color(0.95, 0.45, 0.8)
-const MAGNET_MIN_OVERLAP := 0.25
+const MAGNET_MIN_OVERLAP := 0.5
+const MAGNET_SNAP_TIME := 0.15  # Seconds for the block to glide into place.
 
 # Perfect blocks: blue. Place one perfectly (within PERFECT_TOLERANCE of the
 # middle) to score PERFECT_MULTIPLIER times the points.
@@ -383,6 +384,7 @@ func _place() -> void:
 		return
 
 	var new_pos := moving.position
+	var drop_pos := new_pos  # Where the block was when tapped.
 	var new_size := moving_size
 	var color: Color = moving.get_meta("color")
 	moving.queue_free()
@@ -415,7 +417,13 @@ func _place() -> void:
 
 	blocks += 1
 	score += points
-	_add_tower_block(new_pos, new_size, blocks, color)
+	var placed := _add_tower_block(new_pos, new_size, blocks, color)
+	if magnet_snap and not drop_pos.is_equal_approx(new_pos):
+		# Glide from where it was dropped to the middle instead of teleporting.
+		# (The tower data already holds the final position.)
+		placed.position = drop_pos
+		placed.create_tween().tween_property(placed, "position", new_pos, MAGNET_SNAP_TIME) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_set_background(blocks)
 	moving_axis = 1 - moving_axis
 	_after_place()
@@ -639,12 +647,13 @@ func _add_decal(block: MeshInstance3D, icon_path: String, size: Vector2) -> void
 	block.add_child(sprite)
 
 
-func _add_tower_block(pos: Vector3, size: Vector2, index: int, color: Color = Color.TRANSPARENT) -> void:
+func _add_tower_block(pos: Vector3, size: Vector2, index: int, color: Color = Color.TRANSPARENT) -> MeshInstance3D:
 	if color == Color.TRANSPARENT:
 		color = _block_color(index)
 	var mi := _make_block(pos, size, color)
 	tower_root.add_child(mi)
 	tower.append({ "pos": pos, "size": size })
+	return mi
 
 
 func _make_debris(pos: Vector3, size: Vector2, color: Color) -> void:
