@@ -15,10 +15,12 @@ const VIEW_WIDTH := 9.0   # World units visible horizontally (minimum).
 # Immortal blocks: golden, never cut, and easy to land. Gained through upgrades.
 const IMMORTAL_COLOR := Color(1.0, 0.82, 0.25)
 
-# Magnet blocks: pink. If at least MAGNET_MIN_OVERLAP of a magnet block's width
-# lands on the tower, it glides to the middle and counts as a perfect placement.
+# Magnet blocks: pink. A magnet block placed perfectly becomes a magnet: while it is
+# visible on camera, any block dropped within the snap range of the middle glides
+# to the middle and counts as a perfect placement. Each visible magnet adds
+# MAGNET_SNAP_PER_BLOCK to the range, so they stack.
 const MAGNET_COLOR := Color(0.95, 0.45, 0.8)
-const MAGNET_MIN_OVERLAP := 0.5
+const MAGNET_SNAP_PER_BLOCK := 0.4  # World units of snap range per visible magnet; block width is 3.
 const MAGNET_SNAP_TIME := 0.15  # Seconds for the block to glide into place.
 
 # Perfect blocks: blue. Place one perfectly (within PERFECT_TOLERANCE of the
@@ -135,6 +137,7 @@ var base_points := 1  # Points a normal block scores; Rock blocks raise it.
 var moving_prism := false
 var moving_cold := false
 var cold_label: Label
+var magnet_label: Label
 var prism_label: Label
 var zoom_target := 1.0  # Camera view scale we are heading to (1 = default; smaller = closer).
 var zoom_view := 1.0    # Current, smoothed camera view scale.
@@ -252,6 +255,17 @@ func _build_ui() -> void:
 	prism_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	prism_label.visible = false
 	root.add_child(prism_label)
+
+	magnet_label = Label.new()
+	magnet_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	magnet_label.offset_top = 405
+	magnet_label.offset_bottom = 445
+	magnet_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	magnet_label.add_theme_font_size_override("font_size", 28)
+	magnet_label.add_theme_color_override("font_color", MAGNET_COLOR)
+	magnet_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	magnet_label.visible = false
+	root.add_child(magnet_label)
 
 	cold_label = Label.new()
 	cold_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -506,8 +520,10 @@ func _place() -> void:
 	if moving_rock:
 		base_points += ROCK_BASE_STEP
 	var points := float(base_points * prism_mult)
-	var magnet_snap := moving_magnet and overlap >= MAGNET_MIN_OVERLAP * moving_size[moving_axis]
-	if absf(delta) <= PERFECT_TOLERANCE or magnet_snap:
+	# Visible magnets pull every block toward the middle (the range stacks).
+	var magnet_snap := absf(delta) <= _magnet_snap_range()
+	var perfect_placed := absf(delta) <= PERFECT_TOLERANCE or magnet_snap
+	if perfect_placed:
 		# Perfect: snap onto the tower and keep full size. Only a perfect block
 		# placed this way scores the multiplier; other blocks still give 1 point.
 		new_pos[vi] = top_pos[vi]
@@ -540,6 +556,8 @@ func _place() -> void:
 		tower.back()["prism"] = true
 	if moving_cold:
 		tower.back()["cold"] = true
+	if moving_magnet and perfect_placed:
+		tower.back()["magnet"] = true  # Now a magnet while it stays in view.
 	if magnet_snap and not drop_pos.is_equal_approx(new_pos):
 		# Glide from where it was dropped to the middle instead of teleporting.
 		# (The tower data already holds the final position.)
@@ -693,8 +711,8 @@ func _upgrade_desc(id: String) -> String:
 			return "Adds %d immortal block to the bag\n(%d -> %d)" % [
 				BAG_IMMORTAL_PER_UPGRADE, n, n + BAG_IMMORTAL_PER_UPGRADE]
 		"magnet":
-			return "Adds %d magnet block to the bag. It snaps to the middle if %d%% of it lands on the tower" % [
-				BAG_MAGNET_PER_UPGRADE, int(MAGNET_MIN_OVERLAP * 100.0)]
+			return "Adds %d magnet block to the bag. Placed perfectly, it makes all blocks snap to the middle (+%.1f range) while on screen. Stacks" % [
+				BAG_MAGNET_PER_UPGRADE, MAGNET_SNAP_PER_BLOCK]
 		"cold":
 			return "Adds %d cold block to the bag. While on screen, each cold block slows the sliding block by %d%%" % [
 				BAG_COLD_PER_UPGRADE, int(round((1.0 - COLD_SLOW_FACTOR) * 100.0))]
@@ -809,10 +827,19 @@ func _update_prism_hud() -> void:
 	prism_label.visible = count > 0
 	if count > 0:
 		prism_label.text = "PRISM  x%d" % (1 + PRISM_MULT_STEP * count)
+	var magnets := _visible_count("magnet")
+	magnet_label.visible = magnets > 0
+	if magnets > 0:
+		magnet_label.text = "MAGNET  snap %.1f" % _magnet_snap_range()
 	var cold := _visible_cold_count()
 	cold_label.visible = cold > 0
 	if cold > 0:
 		cold_label.text = "COLD  -%d%% speed" % int(round((1.0 - _cold_speed_scale()) * 100.0))
+
+
+## Snap range (world units) from all visible magnets; 0 when there are none.
+func _magnet_snap_range() -> float:
+	return MAGNET_SNAP_PER_BLOCK * _visible_count("magnet")
 
 
 func _visible_prism_count() -> int:

@@ -22,8 +22,10 @@ Every 10 blocks (then every 12, 14, ...) the game pauses and offers up to 3 rand
 - **Immortal Block**: adds 1 immortal block to the bag. Immortal blocks are
   golden and never cut: they keep the current tower width. They stop wherever you drop them as long as they touch the tower, with no slicing and no
   re-centering. The next block then slides centered on them.
-- **Magnet Block**: adds 1 magnet block (pink) to the bag (unlimited picks). A magnet block snaps to the middle as a
-  perfect placement (gliding there, not teleporting) if at least 50% of it lands on the tower.
+- **Magnet Block**: adds 1 magnet block (pink) to the bag (unlimited picks). Placed perfectly, it becomes a magnet:
+  while it is visible on camera, any block dropped within the snap range of the middle glides to the middle and
+  counts as a perfect placement. Each visible magnet adds 0.4 units of range, so they stack. A "MAGNET" label
+  shows the range. A magnet block placed imperfectly does nothing special.
 - **Perfect Block**: adds 1 perfect block (blue) to the bag (unlimited picks). Each one placed perfectly raises the
   perfect multiplier by 1x (2x, 3x, 4x, ...) and scores that many points. Imperfect placements score 1 and
   change nothing. Other blocks always score 1. Scores can be fractional.
