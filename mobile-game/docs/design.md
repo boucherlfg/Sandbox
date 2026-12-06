@@ -134,7 +134,7 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
 - **Extra Life**: adds 1 extra life block (pale pink) to the bag (unlimited picks). Placing it (perfect or not) gives
   you 1 extra life and uses the block up: it is removed from your bag for good, so the pick is spent (a "LIVES n" label shows them; they stack). The next time you would die (a
   block that misses the tower), that block just falls away and a new one starts, but using the life has a price: the
-  slide speed drops 25% for the rest of the run, and the whole tower grows 25% in length and width (not height).
+  slide speed drops 25% for the rest of the run, and the top block of the tower grows to at least 50% of the first block's size (per axis; it never shrinks).
 - **Dice**: adds 1 dice block (cream) to the bag (unlimited picks). Rolls 1 to 6 when placed and scores that many times
   the base points (times prism). Average 3.5x.
   Every dice block still visible on screen retriggers: each adds its own roll to the total, shown in the toast ("DICE 4 + 2").

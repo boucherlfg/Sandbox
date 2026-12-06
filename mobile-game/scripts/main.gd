@@ -205,10 +205,10 @@ const SPEED_BLOCK_STEP := 1.1
 const SPEED_BLOCK_MAX := 2.5
 
 # Using an extra life has a price: the game slows down by LIFE_SLOW (for the rest of the run)
-# and the tower grows by LIFE_GROWTH in length and width, like a zoom block. Extra lives are
+# and the top block becomes at least LIFE_MIN_SIZE_FRACTION of the first block's size (per axis). Extra lives are
 # only gained by placing an extra life block (perfect or not; the block is then used up).
 const LIFE_SLOW := 0.25
-const LIFE_GROWTH := 0.25
+const LIFE_MIN_SIZE_FRACTION := 0.5  # Using a life: the top block is at least this much of the first block.
 
 # Treasure blocks: emerald. Placed perfectly, a treasure block gives you an upgrade
 # choice right away (on top of the regular scheduled ones).
@@ -770,7 +770,7 @@ func _build_ui() -> void:
 	cursed_label = _hud_label(hud_box, CURSED_COUNT_COLOR)
 	lives_label = _hud_label(hud_box, EXTRALIFE_COLOR)
 	lives_label.mouse_filter = Control.MOUSE_FILTER_PASS  # So hovering shows the tooltip.
-	lives_label.tooltip_text = "An extra life saves you the next time you would die: the block that missed falls away and you carry on. Using it slows the game and grows the tower."
+	lives_label.tooltip_text = "An extra life saves you the next time you would die: the block that missed falls away and you carry on. Using it slows the game, and the top block grows to at least half the size of the first block."
 	speed_label = _hud_label(hud_box, SPEED_COLOR)
 	destiny_label = _hud_label(hud_box, DESTINY_COLOR.lightened(0.4))
 	snail_label = _hud_label(hud_box, COLD_COLOR)
@@ -944,7 +944,7 @@ func _game_over() -> void:
 		# An extra life: the block that missed just falls away, and you carry on.
 		lives -= 1
 		life_slow *= 1.0 - LIFE_SLOW
-		_stretch_tower(1.0 + LIFE_GROWTH)
+		_life_resize_top()
 		_perfect_vfx(moving.global_position, moving_size, EXTRALIFE_COLOR)  # Burst where the block was.
 		_flash(EXTRALIFE_COLOR, 0.35)
 		_make_debris(moving.global_position, moving_size, moving.get_meta("color"))
@@ -2778,6 +2778,26 @@ func _perfect_vfx(pos: Vector3, size: Vector2, color: Color, intensity := 1.0) -
 ## Zoom block effect: grows every block in the tower (and its place in the tower) in x and z,
 ## not in height, and updates the stored sizes and positions so later blocks and the overlap
 ## math match.
+## Using an extra life: the top block of the tower gets, per axis, the bigger of its current size
+## and LIFE_MIN_SIZE_FRACTION of the first block's size.
+func _life_resize_top() -> void:
+	var top: Dictionary = tower.back()
+	var size: Vector2 = top["size"]
+	var floor_size: Vector2 = (tower[0]["size"] as Vector2) * LIFE_MIN_SIZE_FRACTION
+	var new_size := Vector2(maxf(size.x, floor_size.x), maxf(size.y, floor_size.y))
+	if new_size.is_equal_approx(size):
+		return
+	top["size"] = new_size
+	var node = top.get("node")
+	if is_instance_valid(node):
+		var mesh_size: Vector3 = (node.mesh as BoxMesh).size
+		var target: Vector3 = node.scale
+		target.x = new_size.x / mesh_size.x
+		target.z = new_size.y / mesh_size.z
+		node.create_tween().tween_property(node, "scale", target, ZOOM_STRETCH_TIME) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
 func _stretch_tower(forced_factor := 0.0) -> void:
 	# Zoom blocks stop at ZOOM_STRETCH_MAX; a used extra life grows the tower regardless.
 	var factor := forced_factor if forced_factor > 0.0 else minf(ZOOM_STRETCH_STEP, ZOOM_STRETCH_MAX / z_stretch)
