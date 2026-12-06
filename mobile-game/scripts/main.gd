@@ -128,6 +128,11 @@ const BOMB_BLOCKS := 3
 # now into any other regular block type (cursed blocks and wish blocks are not on offer).
 const WISH_COLOR := Color(0.8, 0.62, 1.0)
 
+# Karma blocks: plum. Scores as many points as the number of cursed blocks you have placed
+# this run (times the prism multiplier). Shown on screen as CURSED n.
+const KARMA_COLOR := Color(0.62, 0.3, 0.55)
+const CURSED_COUNT_COLOR := Color(0.75, 0.6, 0.9)
+
 # Treasure blocks: emerald. Placed perfectly, a treasure block gives you an upgrade
 # choice right away (on top of the regular scheduled ones).
 const TREASURE_COLOR := Color(0.2, 0.8, 0.5)
@@ -140,7 +145,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA }
 const BAG_START_NORMAL := 10
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -161,6 +166,7 @@ const BAG_TREASURE_PER_UPGRADE := 1  # Added each time Treasure Block is taken.
 const BAG_TOWER_PER_UPGRADE := 1     # Added each time Tower Block is taken.
 const BAG_BOMB_PER_UPGRADE := 1      # Added each time Bomb is taken.
 const BAG_WISH_PER_UPGRADE := 1      # Added each time Wish is taken.
+const BAG_KARMA_PER_UPGRADE := 1     # Added each time Karma is taken.
 const BAG_COMBO_PER_UPGRADE := 1     # Added each time Combo Block is taken.
 const BAG_JACKPOT_PER_UPGRADE := 1   # Added each time Jackpot Block is taken.
 const BAG_BLACKHOLE_PER_UPGRADE := 1 # Added each time Black Hole Block is taken.
@@ -174,7 +180,7 @@ const GOOD_TYPES := [
 	BlockType.IMMORTAL, BlockType.MAGNET, BlockType.PERFECT, BlockType.ZOOM, BlockType.PRISM,
 	BlockType.ROCK, BlockType.COLD, BlockType.TREASURE, BlockType.BLACKHOLE, BlockType.SACRIFICE,
 	BlockType.COMBO, BlockType.JACKPOT, BlockType.TOWER,
-	BlockType.BOMB, BlockType.WISH,
+	BlockType.BOMB, BlockType.WISH, BlockType.KARMA,
 ]
 # What the curse can add. Each outcome puts `count` blocks of `type` in the bag.
 const BAD_OUTCOMES := [
@@ -186,7 +192,7 @@ const BAD_OUTCOMES := [
 const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
 	BlockType.ZOOM: "Zoom", BlockType.PRISM: "Prism", BlockType.ROCK: "Rock", BlockType.COLD: "Cold",
-	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish",
+	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish", BlockType.KARMA: "Karma",
 }
 const PRISM_MULT_STEP := 1           # Multiplier added per visible prism block.
 const UNLIMITED := -1  # max_level value for upgrades that can be taken forever.
@@ -229,6 +235,11 @@ const UPGRADES := {
 	"jackpot": {
 		"name": "Jackpot",
 		"icon": "res://art/jackpot.svg",
+		"max_level": UNLIMITED,
+	},
+	"karma": {
+		"name": "Karma",
+		"icon": "res://art/karma.svg",
 		"max_level": UNLIMITED,
 	},
 	"wish": {
@@ -302,6 +313,9 @@ var moving_combo := false
 var moving_tower := false
 var moving_bomb := false
 var moving_wish := false
+var moving_karma := false
+var cursed_placed := 0  # Cursed blocks placed this run.
+var cursed_label: Label
 var wish_points := 0
 var wish_button: Button
 var moving_jackpot := false
@@ -509,6 +523,7 @@ func _build_ui() -> void:
 	height_label = _hud_label(hud_box, Color(1, 1, 1, 0.9))
 	streak_label = _hud_label(hud_box, COMBO_COLOR)
 	pot_label = _hud_label(hud_box, JACKPOT_COLOR)
+	cursed_label = _hud_label(hud_box, CURSED_COUNT_COLOR)
 	prism_label = _hud_label(hud_box, PRISM_COLOR)
 	magnet_label = _hud_label(hud_box, MAGNET_COLOR)
 	hint_label = Label.new()
@@ -585,6 +600,7 @@ func _reset() -> void:
 	pending_offers.clear()
 	blocks = 0
 	wish_points = 0
+	cursed_placed = 0
 	moving = null
 	moving_axis = 0
 	zoom_target = 1.0
@@ -923,6 +939,7 @@ func _spawn_moving(forced_type := -1) -> void:
 	var top_pos: Vector3 = top["pos"]
 	var type := forced_type if forced_type >= 0 else _draw_block_type()
 	moving_wish = type == BlockType.WISH
+	moving_karma = type == BlockType.KARMA
 	moving_immortal = type == BlockType.IMMORTAL
 	moving_magnet = type == BlockType.MAGNET
 	moving_perfect = type == BlockType.PERFECT
@@ -976,6 +993,8 @@ func _spawn_moving(forced_type := -1) -> void:
 		block_color = BOMB_COLOR
 	elif moving_wish:
 		block_color = WISH_COLOR
+	elif moving_karma:
+		block_color = KARMA_COLOR
 	elif moving_jackpot:
 		block_color = JACKPOT_COLOR
 	elif moving_blackhole:
@@ -1104,6 +1123,8 @@ func _place() -> void:
 		new_pos.x = top_pos.x
 
 	blocks += 1
+	if moving_karma:
+		points = float(cursed_placed * prism_mult)
 	if moving_tower:
 		points = float(tower.size() * prism_mult)  # Tower height after this block (foundation not counted).
 	if moving_combo:
@@ -1136,6 +1157,8 @@ func _place() -> void:
 		lockdown_left = LOCKDOWN_BLOCKS  # Placing another one restarts the count, it doesn't add up.
 	if moving_blackhole:
 		blackholes.append(new_pos)  # Final position, after any snap.
+	if moving_negative or moving_lockdown or moving_small or moving_monster:
+		cursed_placed += 1
 	if moving_wish and perfect_placed:
 		wish_points += 1
 		_show_toast("+1 WISH")
@@ -1373,6 +1396,8 @@ func _upgrade_desc(id: String) -> String:
 			return "Once placed, later blocks slow down as they near its center."
 		"jackpot":
 			return "%d%% to win the pot, times every miss so far. Otherwise its points go into the pot." % int(JACKPOT_CHANCE * 100.0)
+		"karma":
+			return "Scores as many points as the cursed blocks you have placed."
 		"wish":
 			return "Placed perfectly, it gives you a wish: change the block that is sliding into another type."
 		"bomb":
@@ -1454,6 +1479,8 @@ func _on_upgrade_chosen(id: String) -> void:
 				_add_to_bag(BlockType.TREASURE, BAG_TREASURE_PER_UPGRADE)
 			"jackpot":
 				_add_to_bag(BlockType.JACKPOT, BAG_JACKPOT_PER_UPGRADE)
+			"karma":
+				_add_to_bag(BlockType.KARMA, BAG_KARMA_PER_UPGRADE)
 			"wish":
 				_add_to_bag(BlockType.WISH, BAG_WISH_PER_UPGRADE)
 			"bomb":
@@ -1489,7 +1516,7 @@ func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> Me
 	mat.roughness = 0.9
 	if color == IMMORTAL_COLOR or color == MAGNET_COLOR or color == PERFECT_COLOR \
 			or color == ZOOM_COLOR or color == PRISM_COLOR or color == COLD_COLOR \
-			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == WISH_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
+			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == WISH_COLOR or color == KARMA_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
 			or color == SACRIFICE_COLOR \
 			or color == ROCK_COLOR:
 		mat.emission_enabled = true
@@ -1525,6 +1552,8 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["cold"]["icon"]
 	if color == JACKPOT_COLOR:
 		return UPGRADES["jackpot"]["icon"]
+	if color == KARMA_COLOR:
+		return UPGRADES["karma"]["icon"]
 	if color == WISH_COLOR:
 		return UPGRADES["wish"]["icon"]
 	if color == BOMB_COLOR:
@@ -1582,6 +1611,8 @@ func _update_prism_hud() -> void:
 		lockdown_label.text = "LOCKDOWN  %d left" % lockdown_left
 	height_label.visible = tower.size() > 1
 	height_label.text = "HEIGHT  %d" % (tower.size() - 1)
+	cursed_label.visible = cursed_placed > 0
+	cursed_label.text = "CURSED  %d" % cursed_placed
 	streak_label.visible = perfect_streak > 0
 	if perfect_streak > 0:
 		streak_label.text = "STREAK  %d" % perfect_streak

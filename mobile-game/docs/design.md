@@ -28,7 +28,7 @@ their upgrade, cursed blocks on their own rows). Resume continues where you left
 
 ## Top left stats
 Stacked in the top left corner (a label only takes room while it applies): HEIGHT (blocks in the tower), the perfect
-STREAK, the JACKPOT POT, the PRISM multiplier and the MAGNET snap range.
+STREAK, the JACKPOT POT, the CURSED count, the PRISM multiplier and the MAGNET snap range.
 
 ## Controls
 Single tap anywhere (touch emulated as left mouse click). Space/Enter on desktop.
@@ -84,6 +84,8 @@ After 5 blocks, then after 6 more, then 7 more, and so on (gaps grow by 1), the 
   ("+1 WISH"). A "WISH n" button (top right, left of the pause button, shown while you have points) opens a list of block
   types (normal and every regular special block; cursed and wish blocks are not offered). Pick one to spend a point:
   the block sliding right now becomes that type, keeping its place on the track. Cancel keeps your point.
+- **Karma**: adds 1 karma block (plum) to the bag (unlimited picks). It scores as many points as the number of cursed
+  blocks you have placed this run (0 if none yet), times the prism multiplier. A "CURSED n" label in the top left counts them.
 - **Cursed Bargain** (a risky card, unlimited): adds 3 random special blocks to the bag, plus 1 random bad outcome,
   and flashes what you got. The bad outcome is either a **Negative** block (takes away 2x the normal points; the
   score never goes below 0), a **Small** block (arrives 10% smaller than the block behind it; one that lands fully
