@@ -148,7 +148,7 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
 - **Doctor**: adds 1 doctor block (rose) to the bag (unlimited picks). When placed it grows in length and width by
   10%, plus 10% for each extra life you have; placed perfectly, that growth is doubled (20% + 20% per life).
 - **Destiny**: adds 1 destiny block (violet) to the bag (unlimited picks). Placed perfectly, the next N blocks are
-  guaranteed to be good special blocks (never normal or cursed), where N is the number of
+  guaranteed to be good special blocks (never normal or cursed), where N is 1 plus the number of
   wishes you hold at that moment. Several add up. A "DESTINY n" label counts them down. These blocks do not come from the bag: each is picked at random with
   replacement among all the good special blocks you own, and the bag is left untouched.
 - **Reaper**: adds 1 reaper block (near black) to the bag (unlimited picks). Placed, it destroys one random block

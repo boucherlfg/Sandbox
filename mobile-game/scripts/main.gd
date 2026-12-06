@@ -1636,9 +1636,8 @@ func _place() -> void:
 		speed_boost = minf(speed_boost * SPEED_BLOCK_STEP, SPEED_BLOCK_MAX)
 		_show_toast("SPEED UP  scores x%d now" % int(ceilf(_slide_speed())))
 	if moving_destiny and perfect_placed:
-		destiny_left += wish_points
-		if wish_points > 0:
-			_show_toast("DESTINY  next %d blocks are special" % destiny_left)
+		destiny_left += 1 + wish_points  # The next block, plus one per wish you have.
+		_show_toast("DESTINY  next %d blocks are special" % destiny_left)
 	if moving_reaper:
 		_reap()
 	if moving_extralife:
@@ -1750,7 +1749,7 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 			midas_stack += 1
 		BlockType.DESTINY:
 			if perfect:
-				destiny_left += wish_points
+				destiny_left += 1 + wish_points
 		BlockType.WISH:
 			wish_points += 1
 		BlockType.EXTRALIFE:
@@ -2178,7 +2177,7 @@ func _upgrade_desc(id: String) -> String:
 		"doctor":
 			return "When placed, grows by %d%%, plus %d%% per extra life you have. Doubled when placed perfectly." % [int(DOCTOR_GROWTH * 100.0), int(DOCTOR_GROWTH_PER_LIFE * 100.0)]
 		"destiny":
-			return "When placed perfectly, the next blocks are guaranteed special for the amount of wishes you have."
+			return "When placed perfectly, the next block is guaranteed to be special, + 1 per wish you have."
 		"reaper":
 			return "When placed, destroys one block from your bag and doubles your score for it."
 		"elite":
