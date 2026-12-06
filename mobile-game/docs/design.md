@@ -106,6 +106,8 @@ After 5 blocks, then after 6 more, then 7 more, and so on (gaps grow by 1), the 
   The **Monster** block (green) always takes exactly 3 taps, hit or miss. Every tap makes it 1.25x faster. A missed
   (non-perfect) tap costs the base points (times prism) right away; every perfect tap pays 2x the base points when it
   is slain. The third tap places it like a normal block (cut if needed, snapped if perfect).
+  The **Clutter** block (brown) is another bad outcome: when placed, it adds 1 normal block to your bag for good, so
+  special blocks come up a little less often. It counts as a cursed block.
 Upgrades are offered by blocks placed, not by score. New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
 
 ## Monetization

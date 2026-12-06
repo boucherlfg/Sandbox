@@ -64,6 +64,7 @@ const COLD_MIN_SPEED_SCALE := 0.4
 #   Monster:  takes exactly MONSTER_TAPS taps. Every tap speeds it up, a missed tap costs points,
 #             and every perfect tap is paid out when it is slain. The last tap places it
 #             like a normal block.
+#   Clutter:  when placed, adds CLUTTER_ADD normal block(s) to the bag for good.
 #   Lockdown: for the next LOCKDOWN_BLOCKS blocks, only normal blocks arrive (the bag
 #             is left untouched, so your special blocks are delayed, not lost).
 const NEGATIVE_COLOR := Color(0.24, 0.26, 0.34)
@@ -78,6 +79,9 @@ const MONSTER_TAPS := 3  # It always takes exactly this many taps, hit or miss.
 const MONSTER_SPEED_STEP := 1.25  # Speed multiplier added by every tap.
 const MONSTER_MISS_PENALTY := 1  # Missed tap: lose this many times the base points (prism applies).
 const MONSTER_HIT_REWARD := 2    # Paid when it is slain, per perfect tap: this many times the base points.
+const CLUTTER_COLOR := Color(0.5, 0.42, 0.35)
+const CLUTTER_ICON := "res://art/clutter.svg"
+const CLUTTER_ADD := 1
 const LOCKDOWN_COLOR := Color(0.82, 0.78, 0.62)
 const LOCKDOWN_ICON := "res://art/lockdown.svg"
 const LOCKDOWN_BLOCKS := 5
@@ -164,7 +168,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA, EXTRALIFE, DICE, MIDAS, ERASER }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA, EXTRALIFE, DICE, MIDAS, ERASER, CLUTTER }
 const BAG_START_NORMAL := 10
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -212,6 +216,7 @@ const BAD_OUTCOMES := [
 	{ "type": BlockType.LOCKDOWN, "count": 1, "name": "Lockdown", "icon": LOCKDOWN_ICON },
 	{ "type": BlockType.SMALL, "count": 1, "name": "Small", "icon": SMALL_ICON },
 	{ "type": BlockType.MONSTER, "count": 1, "name": "Monster", "icon": MONSTER_ICON },
+	{ "type": BlockType.CLUTTER, "count": 1, "name": "Clutter", "icon": CLUTTER_ICON },
 ]
 const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
@@ -362,6 +367,7 @@ var moving_extralife := false
 var moving_dice := false
 var moving_midas := false
 var moving_eraser := false
+var moving_clutter := false
 var lives := 0  # Extra lives: each saves you from one death.
 var midas_pending := false  # The next placed block scores double.
 var lives_label: Label
@@ -1019,6 +1025,7 @@ func _spawn_moving(forced_type := -1) -> void:
 	moving_dice = type == BlockType.DICE
 	moving_midas = type == BlockType.MIDAS
 	moving_eraser = type == BlockType.ERASER
+	moving_clutter = type == BlockType.CLUTTER
 	moving_immortal = type == BlockType.IMMORTAL
 	moving_magnet = type == BlockType.MAGNET
 	moving_perfect = type == BlockType.PERFECT
@@ -1083,6 +1090,8 @@ func _spawn_moving(forced_type := -1) -> void:
 		block_color = MIDAS_COLOR
 	elif moving_eraser:
 		block_color = ERASER_COLOR
+	elif moving_clutter:
+		block_color = CLUTTER_COLOR
 	elif moving_jackpot:
 		block_color = JACKPOT_COLOR
 	elif moving_blackhole:
@@ -1260,8 +1269,11 @@ func _place() -> void:
 		lockdown_left = LOCKDOWN_BLOCKS  # Placing another one restarts the count, it doesn't add up.
 	if moving_blackhole:
 		blackholes.append(new_pos)  # Final position, after any snap.
-	if moving_negative or moving_lockdown or moving_small or moving_monster:
+	if moving_negative or moving_lockdown or moving_small or moving_monster or moving_clutter:
 		cursed_placed += 1
+	if moving_clutter:
+		_add_to_bag(BlockType.NORMAL, CLUTTER_ADD)
+		_show_toast("CLUTTER  +%d normal block%s in your bag" % [CLUTTER_ADD, "" if CLUTTER_ADD == 1 else "s"])
 	midas_pending = moving_midas  # The touch is used up, unless this block is a Midas too.
 	if moving_extralife:
 		lives += 1
@@ -1738,6 +1750,8 @@ func _icon_for_color(color: Color) -> String:
 		return LOCKDOWN_ICON
 	if color == SMALL_COLOR:
 		return SMALL_ICON
+	if color == CLUTTER_COLOR:
+		return CLUTTER_ICON
 	if color == MONSTER_COLOR:
 		return MONSTER_ICON
 	return ""

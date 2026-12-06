@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Pile of plain blocks -->
+  <g fill="#111820" stroke="#111820" stroke-width="20" stroke-linejoin="round">
+    <rect x="30" y="150" width="90" height="70" rx="8"/><rect x="136" y="150" width="90" height="70" rx="8"/>
+    <rect x="80" y="76" width="90" height="70" rx="8" transform="rotate(-8 125 111)"/>
+  </g>
+  <g fill="#e8f4f8">
+    <rect x="30" y="150" width="90" height="70" rx="8"/><rect x="136" y="150" width="90" height="70" rx="8"/>
+    <rect x="80" y="76" width="90" height="70" rx="8" transform="rotate(-8 125 111)"/>
+  </g>
+  <path d="M200 40 V90 M175 65 H225" stroke="#111820" stroke-width="16" stroke-linecap="round"/>
+</svg>
