@@ -146,7 +146,7 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   from your bag (and from the pause list), or does nothing if there is none. It scores 1 point (times multipliers) for every cursed block eraser blocks have
   removed this run, counting this one.
 - **Doctor**: adds 1 doctor block (rose) to the bag (unlimited picks). When placed it grows in length and width by
-  5%, plus 5% for each extra life you have.
+  10%, plus 10% for each extra life you have; placed perfectly, that growth is doubled (20% + 20% per life).
 - **Destiny**: adds 1 destiny block (violet) to the bag (unlimited picks). Placed perfectly, the next N blocks are
   guaranteed to be good special blocks (never normal or cursed, while the bag has some), where N is the number of
   wishes you hold at that moment. Several add up. A "DESTINY n" label counts them down.
