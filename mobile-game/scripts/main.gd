@@ -61,9 +61,9 @@ const COLD_MIN_SPEED_SCALE := 0.4
 # card. A cursed block is a block with a nasty twist, shown with an icon:
 #   Negative: scores NEGATIVE_MULT times the normal points, but as a loss.
 #   Small:    arrives SMALL_SHRINK smaller than the block behind it.
-#   Monster:  has MONSTER_HP hit points. Every tap speeds it up; a perfect tap also costs
-#             it 1 HP, while a missed tap costs points. It only lands (perfectly) once its
-#             HP reaches 0.
+#   Monster:  takes exactly MONSTER_TAPS taps. Every tap speeds it up, a missed tap costs points,
+#             and every perfect tap is paid out when it is slain. The last tap places it
+#             like a normal block.
 #   Lockdown: for the next LOCKDOWN_BLOCKS blocks, only normal blocks arrive (the bag
 #             is left untouched, so your special blocks are delayed, not lost).
 const NEGATIVE_COLOR := Color(0.24, 0.26, 0.34)
@@ -74,10 +74,10 @@ const SMALL_ICON := "res://art/small.svg"
 const SMALL_SHRINK := 0.1  # A small block is this much smaller than the one behind it.
 const MONSTER_COLOR := Color(0.45, 0.72, 0.3)
 const MONSTER_ICON := "res://art/monster.svg"
-const MONSTER_HP := 3
+const MONSTER_TAPS := 3  # It always takes exactly this many taps, hit or miss.
 const MONSTER_SPEED_STEP := 1.25  # Speed multiplier added by every tap.
-const MONSTER_MAX_SPEED_MULT := 4.0
 const MONSTER_MISS_PENALTY := 1  # Missed tap: lose this many times the base points (prism applies).
+const MONSTER_HIT_REWARD := 2    # Paid when it is slain, per perfect tap: this many times the base points.
 const LOCKDOWN_COLOR := Color(0.82, 0.78, 0.62)
 const LOCKDOWN_ICON := "res://art/lockdown.svg"
 const LOCKDOWN_BLOCKS := 5
@@ -331,7 +331,8 @@ var moving_negative := false
 var moving_lockdown := false
 var moving_small := false
 var moving_monster := false
-var monster_hp := 0
+var monster_hp := 0  # Taps left.
+var monster_hits := 0  # Perfect taps so far.
 var monster_speed_mult := 1.0
 var lockdown_left := 0  # Blocks left that can only be normal.
 var lockdown_label: Label
@@ -967,10 +968,11 @@ func _spawn_moving(forced_type := -1) -> void:
 	moving_lockdown = type == BlockType.LOCKDOWN
 	moving_small = type == BlockType.SMALL
 	moving_monster = type == BlockType.MONSTER
-	monster_hp = MONSTER_HP
+	monster_hp = MONSTER_TAPS
+	monster_hits = 0
 	monster_speed_mult = 1.0
 	if moving_monster:
-		hint_label.text = "MONSTER HP %d" % monster_hp
+		hint_label.text = "MONSTER  %d TAPS LEFT" % monster_hp
 	moving_size = top["size"]
 	if moving_small:
 		moving_size *= 1.0 - SMALL_SHRINK
@@ -1022,26 +1024,33 @@ func _spawn_moving(forced_type := -1) -> void:
 	tower_root.add_child(moving)
 
 
-## A tap on a monster block: it speeds up, and a perfect tap costs it 1 HP. The block
-## only lands when its HP reaches 0 (that last tap is perfect, so it snaps onto the tower).
+## A tap on a monster block. It always takes exactly MONSTER_TAPS taps, hit or miss: every
+## tap speeds it up, a miss costs points right away, and every perfect tap is paid out when
+## it is slain. The last tap places it like a normal block.
 func _monster_tap() -> void:
 	var top_pos: Vector3 = tower.back()["pos"]
 	var delta: float = moving.position[_vi()] - top_pos[_vi()]
 	var perfect := absf(delta) <= PERFECT_TOLERANCE or absf(delta) <= _magnet_snap_range()
-	monster_speed_mult = minf(monster_speed_mult * MONSTER_SPEED_STEP, MONSTER_MAX_SPEED_MULT)
-	if not perfect:
-		var penalty := float(base_points * (1 + PRISM_MULT_STEP * _visible_prism_count()) * MONSTER_MISS_PENALTY)
-		score = maxf(score - penalty, 0.0)  # The score never drops below zero.
-		hint_label.text = "MONSTER HP %d\nMISS -%s" % [monster_hp, str(penalty)]
-		_update_ui()
-		return
+	var unit := float(base_points * (1 + PRISM_MULT_STEP * _visible_prism_count()))
+	monster_speed_mult *= MONSTER_SPEED_STEP
 	monster_hp -= 1
+	var line := ""
+	if perfect:
+		monster_hits += 1
+		_perfect_vfx(moving.position, moving_size, MONSTER_COLOR)
+	else:
+		score = maxf(score - unit * MONSTER_MISS_PENALTY, 0.0)  # Never below zero.
+		line = "MISS  -%s" % _fmt_points(unit * MONSTER_MISS_PENALTY)
 	if monster_hp <= 0:
+		var bonus := unit * MONSTER_HIT_REWARD * monster_hits
+		score += bonus
 		hint_label.text = ""
+		if monster_hits > 0:
+			_show_toast("MONSTER SLAIN  +%s" % _fmt_points(bonus))
 		_place()
 		return
-	_perfect_vfx(moving.position, moving_size, MONSTER_COLOR)
-	hint_label.text = "MONSTER HP %d" % monster_hp
+	hint_label.text = ("MONSTER  %d TAP%s LEFT" % [monster_hp, "" if monster_hp == 1 else "S"]) + ("\n" + line if line != "" else "")
+	_update_ui()
 
 
 func _place() -> void:

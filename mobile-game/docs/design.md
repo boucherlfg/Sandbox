@@ -92,9 +92,9 @@ After 5 blocks, then after 6 more, then 7 more, and so on (gaps grow by 1), the 
   score never goes below 0), a **Small** block (arrives 10% smaller than the block behind it; one that lands fully
   on the tower is not cut), or a **Lockdown** block: once placed, the next 5 blocks can only be normal (the bag is untouched, so your
   special blocks are delayed, not lost). A "LOCKDOWN N left" label counts it down.
-  The **Monster** block (green) is the fourth bad outcome: it has 3 HP. Every tap makes it 1.25x faster (up to 4x), and a
-  perfect tap also costs it 1 HP. It lands only when its HP reaches 0, with that last perfect tap. A missed tap speeds it up and also costs points (the base points, times the prism multiplier; the score never goes below 0). It can
-  never end your run.
+  The **Monster** block (green) always takes exactly 3 taps, hit or miss. Every tap makes it 1.25x faster. A missed
+  (non-perfect) tap costs the base points (times prism) right away; every perfect tap pays 2x the base points when it
+  is slain. The third tap places it like a normal block (cut if needed, snapped if perfect).
 Upgrades are offered by blocks placed, not by score. New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
 
 ## Monetization
