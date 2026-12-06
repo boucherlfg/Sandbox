@@ -38,13 +38,13 @@ const MAGNET_SNAP_TIME := 0.15  # Seconds for the block to glide into place.
 const PERFECT_COLOR := Color(0.35, 0.8, 1.0)
 
 # Zoom blocks: orange. When one is placed, the whole tower grows in length and width (x and
-# z) by ZOOM_STRETCH_STEP for the rest of the run, like a zoom that leaves block height
+# z) for the rest of the run, by ZOOM_STRETCH_STEP of the INITIAL size each time (additive: 15%, 30%, 45%...), like a zoom that leaves block height
 # alone, so the camera never moves. Positions grow with the sizes, later blocks follow the
 # new size, and the slide track grows too. There is no cap. A zoom block
 # scores points equal to the girth of the tower after it grows (times the multipliers).
 const ZOOM_COLOR := Color(1.0, 0.6, 0.25)
 const BuildInfo := preload("res://scripts/build_info.gd")
-const ZOOM_STRETCH_STEP := 1.2
+const ZOOM_STRETCH_STEP := 0.15  # Of the initial size, added by each zoom block.
 const ZOOM_STRETCH_TIME := 0.25  # Seconds for existing blocks to grow.
 
 # Rock blocks: gray. When one is placed, the base score of every block goes up by
@@ -1565,7 +1565,7 @@ func _place() -> void:
 		points = float((1 + perfect_streak) * prism_mult)  # 1 + the streak; other amplifiers apply.
 	if moving_zoom:
 		# Girth of the tower after this zoom: the top block's average width and length.
-		var girth := (new_size.x + new_size.y) / 2.0 * ZOOM_STRETCH_STEP
+		var girth := (new_size.x + new_size.y) / 2.0 * _zoom_factor()
 		points = girth * prism_mult
 	if moving_elite:
 		points = float((_visible_special_blocks(true) + 1) * prism_mult)  # +1 for itself.
@@ -2219,7 +2219,7 @@ func _upgrade_desc(id: String) -> String:
 		"rock":
 			return "When placed, raises the base score of every block by +%d for the rest of the run." % ROCK_BASE_STEP
 		"zoom":
-			return "When placed, grows the tower by %d%%." % int(round((ZOOM_STRETCH_STEP - 1.0) * 100.0))
+			return "When placed, grows the tower by %d%%." % int(round(ZOOM_STRETCH_STEP * 100.0))
 		"perfect":
 			return "When placed perfectly, raises the multiplier on all your points by +%dx for good (now %dx)." % [int(PERFECT_MULT_STEP), int(perfect_mult)]
 	return ""
@@ -2797,9 +2797,15 @@ func _life_resize_top() -> void:
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
+## The factor a zoom block applies to the current tower so that its total size grows by
+## ZOOM_STRETCH_STEP of the initial size (z_stretch is the total so far: 1.0, 1.15, 1.3...).
+func _zoom_factor() -> float:
+	return (z_stretch + ZOOM_STRETCH_STEP) / z_stretch
+
+
 func _stretch_tower(forced_factor := 0.0) -> void:
-	# Zoom blocks have no limit: every one grows the tower by ZOOM_STRETCH_STEP.
-	var factor := forced_factor if forced_factor > 0.0 else ZOOM_STRETCH_STEP
+	# Zoom blocks have no limit: every one adds ZOOM_STRETCH_STEP of the initial size.
+	var factor := forced_factor if forced_factor > 0.0 else _zoom_factor()
 	if factor <= 1.0001:
 		return  # Already at the cap.
 	z_stretch *= factor
