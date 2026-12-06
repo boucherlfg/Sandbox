@@ -1795,8 +1795,10 @@ func _perfect_vfx(pos: Vector3, size: Vector2, color: Color, intensity := 1.0) -
 ## more zoom. `base_width` is the visible width (world units) at scale 1.
 func _playable_zoom_floor(base_width: float) -> float:
 	var size: Vector2 = tower.back()["size"]
-	# Slide range on both sides plus the block's footprint, seen at 45 degrees.
-	var needed := (SLIDE_RANGE * 2.0 + size.x + size.y) / sqrt(2.0) * ZOOM_MARGIN
+	# One side of the slide range plus the block's footprint, seen at 45 degrees. (Keeping
+	# BOTH sides in view made zoom impossible on a portrait phone, where the whole track
+	# is already wider than the screen at the normal zoom: the limit was always 1.0.)
+	var needed := (SLIDE_RANGE + size.x + size.y) / sqrt(2.0) * ZOOM_MARGIN
 	return clampf(needed / base_width, ZOOM_MIN, 1.0)
 
 
