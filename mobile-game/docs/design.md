@@ -62,7 +62,7 @@ After 5 blocks, then after 6 more, then 7 more, and so on (gaps grow by 1), the 
   numbers). The bonus counts as base points (prism multiplier applies). No cut, no bonus.
 - **Combo Block**: adds 1 combo block (coral) to the bag (unlimited picks). It scores the base points plus your
   current perfect streak (blocks in a row placed perfectly, counting itself if it lands perfectly), times the prism
-  multiplier. A "PERFECT STREAK n" label shows the streak whenever it is above 0; any non-perfect placement resets it.
+  multiplier. A "STREAK n" label (top left) shows the streak whenever it is above 0; any non-perfect placement resets it.
 - **Jackpot Block**: adds 1 jackpot block (lime) to the bag (unlimited picks). Each one placed has a 25% chance to
   pay out the pot (plus its own points), multiplied by the number of misses since the last win (10 misses = 10x the pot).
   Otherwise its points go into the pot instead of your score. The pot lasts for the run and a "JACKPOT POT n xM" label

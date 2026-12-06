@@ -454,10 +454,12 @@ func _build_ui() -> void:
 	root.add_child(lockdown_label)
 
 	streak_label = Label.new()
-	streak_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	streak_label.offset_top = 495
-	streak_label.offset_bottom = 535
-	streak_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	streak_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	streak_label.offset_left = 24
+	streak_label.offset_top = 24
+	streak_label.offset_right = 324
+	streak_label.offset_bottom = 64
+	streak_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	streak_label.add_theme_font_size_override("font_size", 28)
 	streak_label.add_theme_color_override("font_color", COMBO_COLOR)
 	streak_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1343,7 +1345,7 @@ func _update_prism_hud() -> void:
 		lockdown_label.text = "LOCKDOWN  %d left" % lockdown_left
 	streak_label.visible = perfect_streak > 0
 	if perfect_streak > 0:
-		streak_label.text = "PERFECT STREAK  %d" % perfect_streak
+		streak_label.text = "STREAK  %d" % perfect_streak
 	pot_label.visible = jackpot_pot > 0.0
 	if jackpot_pot > 0.0:
 		pot_label.text = "JACKPOT POT  %s  x%d" % [str(jackpot_pot), maxi(jackpot_misses, 1)]
