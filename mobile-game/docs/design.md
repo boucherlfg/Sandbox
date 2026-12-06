@@ -24,7 +24,8 @@ Every 10 blocks (then every 12, 14, ...) the game pauses and offers up to 3 rand
   The next block then slides centered on them.
 - **Magnet Block**: each time, adds 5 magnet blocks (pink) to the bag (max 3 levels). Drop one within the snap
   range of the middle and it snaps there as a perfect placement. Each level grows the range: 0.3, 0.5, 0.8 units.
-- **Perfect Bonus**: perfect blocks score 2x, then 3x, then 5x points (3 levels).
+- **Perfect Block**: each time, adds 3 perfect blocks (blue) to the bag (max 3 levels). Place one perfectly
+  and it scores 2x, then 3x, then 5x points. Other blocks always score 1.
 Upgrades are offered by blocks placed, not by score. New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
 
 ## Monetization

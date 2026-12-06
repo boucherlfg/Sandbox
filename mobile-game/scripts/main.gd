@@ -18,12 +18,16 @@ const IMMORTAL_COLOR := Color(1.0, 0.82, 0.25)
 # it snaps there and counts as a perfect placement. The range grows with each
 # Magnet upgrade level (index 0 = not taken).
 const MAGNET_COLOR := Color(0.95, 0.45, 0.8)
+
+# Perfect blocks: blue. Place one perfectly (within PERFECT_TOLERANCE of the
+# middle) to score a points multiplier that grows with each Perfect upgrade level.
+const PERFECT_COLOR := Color(0.35, 0.8, 1.0)
 const MAGNET_RANGES := [0.0, 0.3, 0.5, 0.8]  # World units; block width is 3.
 
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT }
 const BAG_START_NORMAL := 20
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 5    # Added each time Magnet Block is taken.
@@ -36,6 +40,7 @@ const UPGRADE_GAP_GROWTH := 2
 const CHOICES_PER_OFFER := 3
 # Points for a perfect block, indexed by Perfect Bonus level (0 = not taken): 1x, 2x, 3x, 5x.
 const PERFECT_MULTIPLIERS := [1, 2, 3, 5]
+const BAG_PERFECT_PER_UPGRADE := 3   # Added each time Perfect Block is taken.
 const UPGRADES := {
 	"immortal": {
 		"name": "Immortal Block",
@@ -48,7 +53,7 @@ const UPGRADES := {
 		"max_level": 3,  # See MAGNET_RANGES.
 	},
 	"perfect": {
-		"name": "Perfect Bonus",
+		"name": "Perfect Block",
 		"icon": "res://art/perfect.svg",
 		"max_level": 3,  # See PERFECT_MULTIPLIERS: double, triple, quintuple.
 	},
@@ -71,6 +76,7 @@ var moving_size := START_SIZE
 var debris: Array[Dictionary] = []
 var moving_immortal := false
 var moving_magnet := false
+var moving_perfect := false
 var upgrade_levels: Dictionary = {}  # upgrade id -> times taken
 var bag_template: Dictionary = {}    # BlockType -> how many are in a full bag
 var bag: Array[int] = []             # Block types still to be drawn this round
@@ -330,6 +336,7 @@ func _spawn_moving() -> void:
 	var type := _draw_block_type()
 	moving_immortal = type == BlockType.IMMORTAL
 	moving_magnet = type == BlockType.MAGNET
+	moving_perfect = type == BlockType.PERFECT
 	moving_size = START_SIZE if moving_immortal else top["size"]
 	moving_dir = 1.0
 	var pos := Vector3(top_pos.x, top_pos.y + BLOCK_HEIGHT, top_pos.z)
@@ -339,6 +346,8 @@ func _spawn_moving() -> void:
 		block_color = IMMORTAL_COLOR
 	elif moving_magnet:
 		block_color = MAGNET_COLOR
+	elif moving_perfect:
+		block_color = PERFECT_COLOR
 	moving = _make_block(pos, moving_size, block_color)
 	tower_root.add_child(moving)
 
@@ -385,10 +394,11 @@ func _place() -> void:
 	if moving_magnet:
 		snap_range = maxf(snap_range, MAGNET_RANGES[_magnet_level()])
 	if absf(delta) <= snap_range:
-		# Perfect: snap onto the tower, keep full size, and score the
-		# Perfect Bonus multiplier (1x without the upgrade).
+		# Perfect: snap onto the tower and keep full size. Only a perfect block
+		# placed this way scores the multiplier; other blocks still give 1 point.
 		new_pos[vi] = top_pos[vi]
-		points = PERFECT_MULTIPLIERS[int(upgrade_levels.get("perfect", 0))]
+		if moving_perfect:
+			points = PERFECT_MULTIPLIERS[int(upgrade_levels.get("perfect", 0))]
 	else:
 		# Slice: keep the overlapping part, drop the overhang.
 		new_size[moving_axis] = overlap
@@ -562,8 +572,8 @@ func _upgrade_desc(id: String) -> String:
 				extra += " (range %.1f)" % MAGNET_RANGES[1]
 			return "Adds %d magnet blocks to the bag\n%s" % [BAG_MAGNET_PER_UPGRADE, extra]
 		"perfect":
-			return "Perfect blocks give %dx points\n(now %dx)" % [
-				PERFECT_MULTIPLIERS[level + 1], PERFECT_MULTIPLIERS[level]]
+			return "Adds %d perfect blocks to the bag. Placed perfectly, they give %dx points\n(now %dx)" % [
+				BAG_PERFECT_PER_UPGRADE, PERFECT_MULTIPLIERS[level + 1], PERFECT_MULTIPLIERS[level]]
 	return ""
 
 
@@ -576,6 +586,8 @@ func _on_upgrade_chosen(id: String) -> void:
 				_add_to_bag(BlockType.IMMORTAL, BAG_IMMORTAL_PER_UPGRADE)
 			"magnet":
 				_add_to_bag(BlockType.MAGNET, BAG_MAGNET_PER_UPGRADE)
+			"perfect":
+				_add_to_bag(BlockType.PERFECT, BAG_PERFECT_PER_UPGRADE)
 	upgrade_root.visible = false
 	state = State.PLAYING
 	_spawn_moving()
@@ -590,7 +602,7 @@ func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> Me
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
 	mat.roughness = 0.9
-	if color == IMMORTAL_COLOR or color == MAGNET_COLOR:
+	if color == IMMORTAL_COLOR or color == MAGNET_COLOR or color == PERFECT_COLOR:
 		mat.emission_enabled = true
 		mat.emission = color
 		mat.emission_energy_multiplier = 0.4
@@ -612,6 +624,8 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["immortal"]["icon"]
 	if color == MAGNET_COLOR:
 		return UPGRADES["magnet"]["icon"]
+	if color == PERFECT_COLOR:
+		return UPGRADES["perfect"]["icon"]
 	return ""
 
 
