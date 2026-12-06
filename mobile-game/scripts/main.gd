@@ -1646,10 +1646,10 @@ func _place() -> void:
 		placed.create_tween().tween_property(placed, "position", new_pos, MAGNET_SNAP_TIME) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_effect_vfx(new_pos, new_size, color, perfect_placed, midas_active, jackpot_won)
-	if moving_lightning:
+	if moving_lightning and perfect_placed:
 		_lightning(special_history.size(), 0, [LIGHTNING_MAX_STRIKES])  # Not awaited: strikes play out over time.
 	if moving_type in LIGHTNING_REPLAYABLE:
-		special_history.append({ "type": moving_type, "perfect": perfect_placed, "points": points })
+		special_history.append({ "type": moving_type, "perfect": perfect_placed, "points": points, "node": placed })
 	_set_background(blocks)
 	moving_axis = 1 - moving_axis
 	_after_place()
@@ -1668,18 +1668,26 @@ const LIGHTNING_REPLAYABLE := [
 ## `upto`, one after the other. `budget` is a one-item array counting strikes left.
 func _lightning(upto: int, depth: int, budget: Array) -> void:
 	var gen := run_gen
-	var targets: Array = special_history.slice(maxi(upto - LIGHTNING_STRIKES, 0), upto)
+	# The last LIGHTNING_STRIKES special blocks placed before `upto` that are still visible.
+	var targets: Array = []
+	var indices: Array[int] = []
+	var k := upto - 1
+	while k >= 0 and targets.size() < LIGHTNING_STRIKES:
+		var node = special_history[k].get("node")
+		if is_instance_valid(node) and camera.is_position_in_frustum(node.global_position):
+			targets.push_front(special_history[k])
+			indices.push_front(k)
+		k -= 1
 	if targets.is_empty():
 		if depth == 0:
-			_show_toast("LIGHTNING  nothing to strike", LIGHTNING_COLOR)
+			_show_toast("LIGHTNING  nothing visible to strike", LIGHTNING_COLOR)
 		return
 	for i in targets.size():
 		await get_tree().create_timer(LIGHTNING_DELAY, false).timeout
 		if gen != run_gen or state == State.OVER or budget[0] <= 0:
 			return
 		budget[0] -= 1
-		var at := maxi(upto - targets.size() + i, 0)
-		await _reactivate(targets[i], at, depth, budget)
+		await _reactivate(targets[i], indices[i], depth, budget)
 
 
 ## Repeats the effect of one earlier special block (`entry` sits at `index` in the history).
@@ -1744,7 +1752,7 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 				jackpot_pot += float(base_points) * mult
 				jackpot_misses += 1
 		BlockType.LIGHTNING:
-			if depth < LIGHTNING_MAX_DEPTH:
+			if perfect and depth < LIGHTNING_MAX_DEPTH:
 				await _lightning(index, depth + 1, budget)  # It strikes the blocks before it.
 	score = maxf(score + pts, 0.0)
 	var tt: Dictionary = tower.back()
@@ -2105,7 +2113,7 @@ func _upgrade_desc(id: String) -> String:
 		"jackpot":
 			return "When placed, you have %d%% to win the pot. Otherwise, the score is added to the pot. The pot is worth +1x per miss." % int(JACKPOT_CHANCE * 100.0)
 		"lightning":
-			return "When placed, it strikes the last three special blocks you placed again, one after the other. Lightning blocks compound."
+			return "When placed perfectly, retrigger up to the last three visible special blocks you placed, including lightning blocks."
 		"speed":
 			return "When placed, speeds the game up a little and multiplies every block's score by the current speed (rounded up)."
 		"doctor":
@@ -2202,6 +2210,7 @@ func _effect_vfx(pos: Vector3, size: Vector2, color: Color, perfect: bool, midas
 		BlockType.SPEED, BlockType.ZOOM, BlockType.MIDAS:
 			alpha = 0.25
 		BlockType.LIGHTNING:
+			fired = perfect
 			alpha = 0.4
 			big = 0.3
 		BlockType.DICE, BlockType.ERASER, BlockType.DOCTOR, BlockType.BLACKHOLE:
