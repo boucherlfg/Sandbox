@@ -47,6 +47,10 @@ jobs:
             } > ~/.config/godot/$f
           done
 
+      - name: Stamp build time
+        run: |
+          printf 'extends RefCounted\nconst STAMP := "%s"\n' "$(date -u '+%Y-%m-%d %H:%M UTC')" > mobile-game/scripts/build_info.gd
+
       - name: Export Android debug APK
         working-directory: mobile-game
         run: |

@@ -51,6 +51,10 @@ is not shown itself: the cards show the blocks it gave you instead (good blocks 
 as their own CURSED cards). Resume continues where you left off.
 Upgrade cards are colored with their block's color (dark text on light colors, white on dark).
 
+## Build stamp
+A tiny "build YYYY-MM-DD HH:MM UTC" label sits in the very top left. CI writes the time into `scripts/build_info.gd`
+before exporting (both the web and Android workflows); in the editor it reads "build dev".
+
 ## Top left stats
 Stacked in the top left corner (a label only takes room while it applies): HEIGHT (blocks in the tower), the perfect
 STREAK, the JACKPOT POT, the CURSED count, the PRISM multiplier and the MAGNET snap range.

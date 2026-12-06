@@ -33,6 +33,10 @@ jobs:
           mkdir -v -p ~/.local/share/godot/export_templates/
           mv /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
 
+      - name: Stamp build time
+        run: |
+          printf 'extends RefCounted\nconst STAMP := "%s"\n' "$(date -u '+%Y-%m-%d %H:%M UTC')" > mobile-game/scripts/build_info.gd
+
       - name: Export web build
         working-directory: mobile-game
         run: |

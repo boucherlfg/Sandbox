@@ -43,6 +43,7 @@ const PERFECT_COLOR := Color(0.35, 0.8, 1.0)
 # new size, and the slide track grows too. The total is capped at ZOOM_STRETCH_MAX. A zoom block
 # scores points equal to the girth of the tower after it grows (times the multipliers).
 const ZOOM_COLOR := Color(1.0, 0.6, 0.25)
+const BuildInfo := preload("res://scripts/build_info.gd")
 const ZOOM_STRETCH_STEP := 1.2
 const ZOOM_STRETCH_MAX := 2.2
 const ZOOM_STRETCH_TIME := 0.25  # Seconds for existing blocks to grow.
@@ -741,6 +742,15 @@ func _build_ui() -> void:
 	lockdown_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lockdown_label.visible = false
 	root.add_child(lockdown_label)
+
+	# When this build was made (stamped by CI), tiny, in the very top left corner.
+	var build_label := Label.new()
+	build_label.text = "build " + BuildInfo.STAMP
+	build_label.position = Vector2(24, 2)
+	build_label.add_theme_font_size_override("font_size", 16)
+	build_label.modulate = Color(1, 1, 1, 0.55)
+	build_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(build_label)
 
 	# Stats in the top left corner, stacked. Hidden labels take no room.
 	var hud_box := VBoxContainer.new()
