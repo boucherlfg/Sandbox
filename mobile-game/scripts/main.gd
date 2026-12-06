@@ -988,12 +988,16 @@ func _pause() -> void:
 	else:
 		# The cards scroll sideways (swipe or drag).
 		var scroll := ScrollContainer.new()
-		scroll.custom_minimum_size = Vector2(560, 540)
+		# As wide as the cards need, up to the width of the screen: a big screen shows them all.
+		var content_w := owned * 216.0 + (owned - 1) * 14.0
+		var avail_w := get_viewport().get_visible_rect().size.x - 60.0
+		var shown_w := maxf(minf(content_w, avail_w), 560.0)
+		scroll.custom_minimum_size = Vector2(shown_w, 540)
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		scroll.add_child(cards)
 		pause_box.add_child(scroll)
-		if owned > 2:
+		if content_w > shown_w:
 			var hint := Label.new()
 			hint.text = "<  swipe to see all %d  >" % owned
 			hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1051,7 +1055,6 @@ func _show_bag() -> void:
 		return
 	bag_open = true
 	bag_button.visible = false
-	pause_dim.color.a = 0.0  # The bag viewer has no dark mask behind it.
 	for c in pause_box.get_children():
 		c.queue_free()
 	var title := Label.new()
@@ -1085,7 +1088,6 @@ func _show_bag() -> void:
 
 func _close_bag() -> void:
 	bag_open = false
-	pause_dim.color.a = 0.65
 	pause_root.visible = false
 	_update_ui()
 

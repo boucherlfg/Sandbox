@@ -36,14 +36,13 @@ counts) and closes again; tapping the button does not restart the game.
 Descriptions stay simple: multipliers and extra points may be mentioned (e.g. +1x, +1 point), but no tables or long lists of numbers. Every block description says when it takes effect: "When placed...", "When placed perfectly...", "While on screen..." or
 "When taken/arrives" for cursed bargains and cursed blocks.
 
-The bag viewer on the game over screen has no dark mask behind it.
-
 ## Tooltips
 Hovering the WISH button explains what a wish is; hovering the LIVES label explains what an extra life is.
 
 ## Pause
 A II button (top right, while playing) pauses everything and shows the blocks you own as the same cards as the upgrade
-menu (colored like the block, with "xN" for how many you took), in a row you swipe/scroll left and right. A Cursed Bargain
+menu (colored like the block, with "xN" for how many you took), in a row you swipe/scroll left and right. The row is as wide as the cards need, up to the screen width, so a large
+screen shows all the cards at once. A Cursed Bargain
 is not shown itself: the cards show the blocks it gave you instead (good blocks counted with their upgrade, cursed blocks
 as their own CURSED cards). Resume continues where you left off.
 Upgrade cards are colored with their block's color (dark text on light colors, white on dark).
