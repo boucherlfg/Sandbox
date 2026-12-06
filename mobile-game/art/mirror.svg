@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Reversing arrows -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M52 92 H196 M160 56 L196 92 L160 128" stroke="#10222a" stroke-width="40"/>
+    <path d="M204 164 H60 M96 128 L60 164 L96 200" stroke="#10222a" stroke-width="40"/>
+    <path d="M52 92 H196 M160 56 L196 92 L160 128" stroke="#cfe9f0" stroke-width="20"/>
+    <path d="M204 164 H60 M96 128 L60 164 L96 200" stroke="#7fc4d6" stroke-width="20"/>
+  </g>
+</svg>

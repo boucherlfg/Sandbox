@@ -46,6 +46,9 @@ Every 10 blocks (then every 12, 14, ...) the game pauses and offers up to 3 rand
 - **Sacrifice Block**: adds 1 sacrifice block (crimson) to the bag (unlimited picks). The more of it you cut off,
   the more it pays, in steps of 5% of its width: 5% -> +1 point, 10% -> +3, 15% -> +6, 20% -> +10 (triangular
   numbers). The bonus counts as base points (prism multiplier applies). No cut, no bonus.
+- **Cursed Bargain** (a risky card, unlimited): adds 3 random special blocks and 1 random cursed block to the bag,
+  and flashes what you got. Cursed blocks are normal blocks with a twist: **Hot** (1.8x slide speed),
+  **Crumble** (loses an extra 10% width after landing), **Mirror** (reverses direction at random moments).
 Upgrades are offered by blocks placed, not by score. New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
 
 ## Monetization

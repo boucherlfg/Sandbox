@@ -49,6 +49,23 @@ const COLD_COLOR := Color(0.45, 0.55, 1.0)
 const COLD_SLOW_FACTOR := 0.85
 const COLD_MIN_SPEED_SCALE := 0.4
 
+# Cursed blocks (the "bad" blocks). They arrive in the bag through the Cursed Bargain
+# card. Each is a normal block with a nasty twist, shown with an icon:
+#   Hot:     slides HOT_SPEED_MULT times faster.
+#   Crumble: loses an extra CRUMBLE_EXTRA_FRACTION of its width after it lands.
+#   Mirror:  keeps reversing direction at random moments while sliding.
+const HOT_COLOR := Color(0.9, 0.35, 0.0)
+const CRUMBLE_COLOR := Color(0.55, 0.5, 0.3)
+const MIRROR_COLOR := Color(0.62, 0.72, 0.78)
+const HOT_ICON := "res://art/hot.svg"
+const CRUMBLE_ICON := "res://art/crumble.svg"
+const MIRROR_ICON := "res://art/mirror.svg"
+const HOT_SPEED_MULT := 1.8
+const CRUMBLE_EXTRA_FRACTION := 0.1
+const CRUMBLE_MIN_WIDTH := 0.1
+const MIRROR_FLIP_MIN := 0.4  # Seconds between direction flips (random in this range).
+const MIRROR_FLIP_MAX := 1.0
+
 # Sacrifice blocks: crimson. The more of the block you cut off, the more points it
 # scores. Every SACRIFICE_STEP_PERCENT of the block's width that is cut off is one
 # more "step", and n steps are worth 1 + 2 + ... + n points: 5% -> +1, 10% -> +3,
@@ -78,7 +95,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, HOT, CRUMBLE, MIRROR }
 const BAG_START_NORMAL := 10
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -98,6 +115,22 @@ const BAG_COLD_PER_UPGRADE := 1      # Added each time Cold Block is taken.
 const BAG_TREASURE_PER_UPGRADE := 1  # Added each time Treasure Block is taken.
 const BAG_BLACKHOLE_PER_UPGRADE := 1 # Added each time Black Hole Block is taken.
 const BAG_SACRIFICE_PER_UPGRADE := 1 # Added each time Sacrifice Block is taken.
+
+# Cursed Bargain card: adds CURSE_GOOD_COUNT random special blocks and
+# CURSE_BAD_COUNT random cursed blocks to the bag.
+const CURSE_GOOD_COUNT := 3
+const CURSE_BAD_COUNT := 1
+const GOOD_TYPES := [
+	BlockType.IMMORTAL, BlockType.MAGNET, BlockType.PERFECT, BlockType.ZOOM, BlockType.PRISM,
+	BlockType.ROCK, BlockType.COLD, BlockType.TREASURE, BlockType.BLACKHOLE, BlockType.SACRIFICE,
+]
+const BAD_TYPES := [BlockType.HOT, BlockType.CRUMBLE, BlockType.MIRROR]
+const BLOCK_NAMES := {
+	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
+	BlockType.ZOOM: "Zoom", BlockType.PRISM: "Prism", BlockType.ROCK: "Rock", BlockType.COLD: "Cold",
+	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice",
+	BlockType.HOT: "Hot", BlockType.CRUMBLE: "Crumble", BlockType.MIRROR: "Mirror",
+}
 const PRISM_MULT_STEP := 1           # Multiplier added per visible prism block.
 const UNLIMITED := -1  # max_level value for upgrades that can be taken forever.
 const UPGRADES := {
@@ -119,6 +152,11 @@ const UPGRADES := {
 	"zoom": {
 		"name": "Zoom Block",
 		"icon": "res://art/zoom.svg",
+		"max_level": UNLIMITED,
+	},
+	"curse": {
+		"name": "Cursed Bargain",
+		"icon": "res://art/curse.svg",
 		"max_level": UNLIMITED,
 	},
 	"sacrifice": {
@@ -180,6 +218,11 @@ var moving_cold := false
 var moving_treasure := false
 var moving_blackhole := false
 var moving_sacrifice := false
+var moving_hot := false
+var moving_crumble := false
+var moving_mirror := false
+var mirror_timer := 0.0
+var toast_text := ""  # Message to flash when play resumes after an upgrade choice.
 var blackholes: Array[Vector3] = []  # World positions of placed black holes.
 var treasure_pending := false      # A treasure block was just placed perfectly.
 var pending_offers: Array[String] = []  # Titles of upgrade offers still to show.
@@ -456,6 +499,13 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if state == State.PLAYING and moving:
 		var speed := minf(BASE_SPEED * pow(SPEED_GROWTH_FACTOR, blocks / float(SPEED_GROWTH_BLOCKS)), MAX_SPEED) * _cold_speed_scale() * _blackhole_speed_scale(moving.position)
+		if moving_hot:
+			speed *= HOT_SPEED_MULT
+		if moving_mirror:
+			mirror_timer -= delta
+			if mirror_timer <= 0.0:
+				moving_dir = -moving_dir
+				mirror_timer = randf_range(MIRROR_FLIP_MIN, MIRROR_FLIP_MAX)
 		var p := moving.position
 		var top_pos: Vector3 = tower.back()["pos"]
 		var center_axis: float = top_pos[_vi()]
@@ -493,6 +543,10 @@ func _spawn_moving() -> void:
 	moving_treasure = type == BlockType.TREASURE
 	moving_blackhole = type == BlockType.BLACKHOLE
 	moving_sacrifice = type == BlockType.SACRIFICE
+	moving_hot = type == BlockType.HOT
+	moving_crumble = type == BlockType.CRUMBLE
+	moving_mirror = type == BlockType.MIRROR
+	mirror_timer = randf_range(MIRROR_FLIP_MIN, MIRROR_FLIP_MAX)
 	moving_size = top["size"]
 	moving_dir = 1.0
 	var pos := Vector3(top_pos.x, top_pos.y + BLOCK_HEIGHT, top_pos.z)
@@ -518,6 +572,12 @@ func _spawn_moving() -> void:
 		block_color = BLACKHOLE_COLOR
 	elif moving_sacrifice:
 		block_color = SACRIFICE_COLOR
+	elif moving_hot:
+		block_color = HOT_COLOR
+	elif moving_crumble:
+		block_color = CRUMBLE_COLOR
+	elif moving_mirror:
+		block_color = MIRROR_COLOR
 	moving = _make_block(pos, moving_size, block_color)
 	tower_root.add_child(moving)
 
@@ -594,6 +654,10 @@ func _place() -> void:
 		var sign_d := signf(delta)
 		cut_pos[vi] = top_pos[vi] + sign_d * (top_len / 2.0 + absf(delta) / 2.0)
 		_make_debris(cut_pos, cut_size, color)
+
+	if moving_crumble:
+		# Cursed: loses a bit more of its width after landing.
+		new_size[moving_axis] = maxf(new_size[moving_axis] * (1.0 - CRUMBLE_EXTRA_FRACTION), CRUMBLE_MIN_WIDTH)
 
 	# Keep the other axis aligned with the tower so it never drifts.
 	if moving_axis == 0:
@@ -785,6 +849,9 @@ func _upgrade_desc(id: String) -> String:
 		"magnet":
 			return "Adds %d magnet block to the bag. Placed perfectly, it makes all blocks snap to the middle (+%.1f range) while on screen. Stacks" % [
 				BAG_MAGNET_PER_UPGRADE, MAGNET_SNAP_PER_BLOCK]
+		"curse":
+			return "Adds %d random special blocks to the bag... and %d random cursed block" % [
+				CURSE_GOOD_COUNT, CURSE_BAD_COUNT]
 		"sacrifice":
 			return "Adds %d sacrifice block to the bag. Bonus points for what you cut off: +1 per 5%%, +3 per 10%%, +6 per 15%%, +10 per 20%%..." % BAG_SACRIFICE_PER_UPGRADE
 		"blackhole":
@@ -809,6 +876,30 @@ func _upgrade_desc(id: String) -> String:
 
 
 ## id == "" means the player skipped.
+## Cursed Bargain: random special blocks plus random cursed ones go into the bag.
+## Returns a short message listing what was added.
+func _apply_curse() -> String:
+	var good: Array[String] = []
+	for n in CURSE_GOOD_COUNT:
+		var type: int = GOOD_TYPES.pick_random()
+		_add_to_bag(type, 1)
+		good.append(BLOCK_NAMES[type])
+	var bad: Array[String] = []
+	for n in CURSE_BAD_COUNT:
+		var type: int = BAD_TYPES.pick_random()
+		_add_to_bag(type, 1)
+		bad.append(BLOCK_NAMES[type])
+	return "+ %s\nCURSED: %s" % [", ".join(good), ", ".join(bad)]
+
+
+## Flashes a message on the hint label for a couple of seconds while playing.
+func _show_toast(text: String) -> void:
+	hint_label.text = text
+	get_tree().create_timer(3.0).timeout.connect(func() -> void:
+		if state == State.PLAYING and hint_label.text == text:
+			hint_label.text = "")
+
+
 func _on_upgrade_chosen(id: String) -> void:
 	if id != "":
 		upgrade_levels[id] = int(upgrade_levels.get(id, 0)) + 1
@@ -833,12 +924,17 @@ func _on_upgrade_chosen(id: String) -> void:
 				_add_to_bag(BlockType.BLACKHOLE, BAG_BLACKHOLE_PER_UPGRADE)
 			"sacrifice":
 				_add_to_bag(BlockType.SACRIFICE, BAG_SACRIFICE_PER_UPGRADE)
+			"curse":
+				toast_text = _apply_curse()
 	upgrade_root.visible = false
 	if _show_next_offer():
 		return  # Another offer is queued (e.g. scheduled one plus a treasure).
 	state = State.PLAYING
 	_spawn_moving()
 	_update_ui()
+	if toast_text != "":
+		_show_toast(toast_text)
+		toast_text = ""
 
 
 # --------------------------------------------------------------- blocks ----
@@ -891,6 +987,12 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["blackhole"]["icon"]
 	if color == SACRIFICE_COLOR:
 		return UPGRADES["sacrifice"]["icon"]
+	if color == HOT_COLOR:
+		return HOT_ICON
+	if color == CRUMBLE_COLOR:
+		return CRUMBLE_ICON
+	if color == MIRROR_COLOR:
+		return MIRROR_ICON
 	return ""
 
 

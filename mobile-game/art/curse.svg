@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Skull -->
+  <path d="M128 28 C70 28 38 70 38 118 C38 150 54 168 74 180 L74 214 L182 214 L182 180 C202 168 218 150 218 118 C218 70 186 28 128 28 Z"
+        fill="#1a0f1f" stroke="#1a0f1f" stroke-width="22" stroke-linejoin="round"/>
+  <path d="M128 28 C70 28 38 70 38 118 C38 150 54 168 74 180 L74 214 L182 214 L182 180 C202 168 218 150 218 118 C218 70 186 28 128 28 Z" fill="#efe8f5"/>
+  <circle cx="92" cy="122" r="26" fill="#1a0f1f"/>
+  <circle cx="164" cy="122" r="26" fill="#1a0f1f"/>
+  <circle cx="92" cy="122" r="9" fill="#b04aff"/>
+  <circle cx="164" cy="122" r="9" fill="#b04aff"/>
+  <polygon points="128,150 114,178 142,178" fill="#1a0f1f"/>
+  <path d="M100 214 V184 M128 214 V184 M156 214 V184" stroke="#1a0f1f" stroke-width="8"/>
+</svg>
