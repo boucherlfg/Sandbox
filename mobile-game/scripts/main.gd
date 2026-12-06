@@ -823,11 +823,13 @@ func _game_over() -> void:
 		lives -= 1
 		life_slow *= 1.0 - LIFE_SLOW
 		_stretch_tower(1.0 + LIFE_GROWTH)
+		_perfect_vfx(moving.global_position, moving_size, EXTRALIFE_COLOR)  # Burst where the block was.
+		_flash(EXTRALIFE_COLOR, 0.35)
 		_make_debris(moving.global_position, moving_size, moving.get_meta("color"))
 		moving.queue_free()
 		moving = null
 		_spawn_moving()
-		_show_toast("EXTRA LIFE USED\nslower, and the tower grows", Color(1.0, 0.7, 0.78))
+		_show_toast("EXTRA LIFE USED", Color(1.0, 0.7, 0.78))
 		return
 	state = State.OVER
 	# The block you missed with just falls away.
@@ -1788,10 +1790,16 @@ func _apply_curse() -> String:
 	return "+ %s\nCURSED: %s" % [", ".join(good), ", ".join(bad)]
 
 
+## Full screen color flash that fades out.
+func _flash(color: Color, alpha: float) -> void:
+	curse_flash.color = color
+	curse_flash.modulate.a = alpha
+	curse_flash.create_tween().tween_property(curse_flash, "modulate:a", 0.0, 0.7)
+
+
 ## Loud feedback for a cursed chest: red screen flash, a short camera shake and a red message.
 func _curse_feedback(text: String) -> void:
-	curse_flash.modulate.a = 0.45
-	curse_flash.create_tween().tween_property(curse_flash, "modulate:a", 0.0, 0.7)
+	_flash(Color(0.7, 0.0, 0.15), 0.45)
 	shake = 0.35
 	_show_toast(text, Color(1.0, 0.35, 0.4))
 
