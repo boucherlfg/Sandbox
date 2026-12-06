@@ -34,6 +34,11 @@ const ZOOM_STEP := 0.9
 const ZOOM_MIN := 0.6
 const ZOOM_MARGIN := 1.1  # Extra room kept around the slide path when zoomed in.
 
+# Rock blocks: gray. When one is placed, the base score of every block goes up by
+# ROCK_BASE_STEP for the rest of the run (the rock block itself scores the new base).
+const ROCK_COLOR := Color(0.62, 0.57, 0.52)
+const ROCK_BASE_STEP := 1
+
 # Prism blocks: pale white. Once placed, while a prism block is visible on camera,
 # every normal block that arrives gains the abilities of all the special blocks you
 # have unlocked (each applies once; they don't stack). Boosted blocks keep their
@@ -43,7 +48,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK }
 const BAG_START_NORMAL := 20
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -57,6 +62,7 @@ const CHOICES_PER_OFFER := 3
 const PERFECT_MULT_STEP := 0.5       # Added to the multiplier per perfect block placed perfectly.
 const BAG_PERFECT_PER_UPGRADE := 1   # Added each time Perfect Block is taken.
 const BAG_ZOOM_PER_UPGRADE := 1      # Added each time Zoom Block is taken.
+const BAG_ROCK_PER_UPGRADE := 1      # Added each time Rock Block is taken.
 const BAG_PRISM_PER_UPGRADE := 1     # Added each time Prism Block is taken.
 const UNLIMITED := -1  # max_level value for upgrades that can be taken forever.
 const UPGRADES := {
@@ -68,6 +74,11 @@ const UPGRADES := {
 	"magnet": {
 		"name": "Magnet Block",
 		"icon": "res://art/magnet.svg",
+		"max_level": 3,
+	},
+	"rock": {
+		"name": "Rock Block",
+		"icon": "res://art/rock.svg",
 		"max_level": 3,
 	},
 	"zoom": {
@@ -107,6 +118,8 @@ var moving_immortal := false
 var moving_magnet := false
 var moving_perfect := false
 var moving_zoom := false
+var moving_rock := false
+var base_points := 1  # Points a normal block scores; Rock blocks raise it.
 var moving_prism := false
 var prism_boosted := false  # A normal block currently boosted by a visible prism.
 var zoom_target := 1.0  # Camera view scale we are heading to (1 = default; smaller = closer).
@@ -256,6 +269,7 @@ func _reset() -> void:
 	debris.clear()
 	score = 0.0
 	perfect_mult = 1.0
+	base_points = 1
 	blocks = 0
 	moving = null
 	moving_axis = 0
@@ -382,6 +396,7 @@ func _spawn_moving() -> void:
 	moving_magnet = type == BlockType.MAGNET
 	moving_perfect = type == BlockType.PERFECT
 	moving_zoom = type == BlockType.ZOOM
+	moving_rock = type == BlockType.ROCK
 	moving_prism = type == BlockType.PRISM
 	prism_boosted = type == BlockType.NORMAL and _prism_visible()
 	if prism_boosted:
@@ -389,6 +404,7 @@ func _spawn_moving() -> void:
 		moving_magnet = _has_upgrade("magnet")
 		moving_perfect = _has_upgrade("perfect")
 		moving_zoom = _has_upgrade("zoom")
+		moving_rock = _has_upgrade("rock")
 	moving_size = top["size"]
 	moving_dir = 1.0
 	var pos := Vector3(top_pos.x, top_pos.y + BLOCK_HEIGHT, top_pos.z)
@@ -404,6 +420,8 @@ func _spawn_moving() -> void:
 		block_color = PERFECT_COLOR
 	elif moving_zoom:
 		block_color = ZOOM_COLOR
+	elif moving_rock:
+		block_color = ROCK_COLOR
 	elif moving_prism:
 		block_color = PRISM_COLOR
 	moving = _make_block(pos, moving_size, block_color)
@@ -433,7 +451,9 @@ func _place() -> void:
 		moving.queue_free()
 		moving = null
 		blocks += 1
-		score += 1
+		if moving_rock:
+			base_points += ROCK_BASE_STEP
+		score += base_points
 		if moving_zoom:  # Only boosted blocks can be both; zoom still applies.
 			zoom_target = maxf(zoom_target * ZOOM_STEP, ZOOM_MIN)
 		_add_tower_block(sp_pos, moving_size, blocks, sp_color)
@@ -453,7 +473,9 @@ func _place() -> void:
 	moving.queue_free()
 	moving = null
 
-	var points := 1.0
+	if moving_rock:
+		base_points += ROCK_BASE_STEP
+	var points := float(base_points)
 	var magnet_snap := moving_magnet and overlap >= MAGNET_MIN_OVERLAP * moving_size[moving_axis]
 	if absf(delta) <= PERFECT_TOLERANCE or magnet_snap:
 		# Perfect: snap onto the tower and keep full size. Only a perfect block
@@ -461,7 +483,7 @@ func _place() -> void:
 		new_pos[vi] = top_pos[vi]
 		if moving_perfect:
 			perfect_mult += PERFECT_MULT_STEP
-			points = perfect_mult
+			points = base_points * perfect_mult
 	else:
 		# Slice: keep the overlapping part, drop the overhang.
 		new_size[moving_axis] = overlap
@@ -643,6 +665,9 @@ func _upgrade_desc(id: String) -> String:
 				BAG_MAGNET_PER_UPGRADE, int(MAGNET_MIN_OVERLAP * 100.0)]
 		"prism":
 			return "Adds %d prism block to the bag. While it is on screen, normal blocks gain the powers of your special blocks" % BAG_PRISM_PER_UPGRADE
+		"rock":
+			return "Adds %d rock block to the bag. When placed, every block scores +%d more for the rest of the run" % [
+				BAG_ROCK_PER_UPGRADE, ROCK_BASE_STEP]
 		"zoom":
 			return "Adds %d zoom block to the bag. When placed, the camera zooms in a bit" % BAG_ZOOM_PER_UPGRADE
 		"perfect":
@@ -664,6 +689,8 @@ func _on_upgrade_chosen(id: String) -> void:
 				_add_to_bag(BlockType.PERFECT, BAG_PERFECT_PER_UPGRADE)
 			"zoom":
 				_add_to_bag(BlockType.ZOOM, BAG_ZOOM_PER_UPGRADE)
+			"rock":
+				_add_to_bag(BlockType.ROCK, BAG_ROCK_PER_UPGRADE)
 			"prism":
 				_add_to_bag(BlockType.PRISM, BAG_PRISM_PER_UPGRADE)
 	upgrade_root.visible = false
@@ -681,7 +708,8 @@ func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> Me
 	mat.albedo_color = color
 	mat.roughness = 0.9
 	if color == IMMORTAL_COLOR or color == MAGNET_COLOR or color == PERFECT_COLOR \
-			or color == ZOOM_COLOR or color == PRISM_COLOR:
+			or color == ZOOM_COLOR or color == PRISM_COLOR \
+			or color == ROCK_COLOR:
 		mat.emission_enabled = true
 		mat.emission = color
 		mat.emission_energy_multiplier = 0.4
@@ -707,6 +735,8 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["perfect"]["icon"]
 	if color == ZOOM_COLOR:
 		return UPGRADES["zoom"]["icon"]
+	if color == ROCK_COLOR:
+		return UPGRADES["rock"]["icon"]
 	if color == PRISM_COLOR:
 		return UPGRADES["prism"]["icon"]
 	return ""

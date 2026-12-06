@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Boulder -->
+  <polygon points="60,200 34,132 78,64 150,44 214,86 226,160 182,208" fill="#3a3330" stroke="#3a3330" stroke-width="24" stroke-linejoin="round"/>
+  <polygon points="60,200 34,132 78,64 150,44 214,86 226,160 182,208" fill="#9a8f86"/>
+  <polygon points="78,64 150,44 214,86 140,104" fill="#c4bbb2"/>
+  <polygon points="34,132 78,64 140,104 120,176 60,200" fill="#b0a69c"/>
+  <polyline points="140,104 120,176 182,208" fill="none" stroke="#5e5650" stroke-width="8" stroke-linejoin="round"/>
+</svg>

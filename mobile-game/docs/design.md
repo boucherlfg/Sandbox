@@ -33,6 +33,8 @@ Every 10 blocks (then every 12, 14, ...) the game pauses and offers up to 3 rand
 - **Prism Block**: adds 1 prism block (pale white) to the bag (max 3 levels). While a placed prism block is
   visible on camera, normal blocks that arrive gain the abilities of every special block type you have unlocked
   (immortal, magnet, perfect, zoom). Each applies once, no stacking. Boosted blocks show the prism icon.
+- **Rock Block**: adds 1 rock block (gray) to the bag (max 3 levels). When placed, the base score of every block
+  rises by 1 for the rest of the run (the rock itself scores the new base). Perfect multipliers apply on top.
 Upgrades are offered by blocks placed, not by score. New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
 
 ## Monetization
