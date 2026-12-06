@@ -36,7 +36,7 @@ Every 10 blocks (then every 12, 14, ...) the game pauses and offers up to 3 rand
   visible on camera adds +1x to a score multiplier applied to the base score of all blocks (0 visible = 1x,
   2 visible = 3x). A "PRISM xN" label shows it while any prism is on screen.
 - **Cold Block**: adds 1 cold block (indigo) to the bag (unlimited picks). Every cold block placed slows the sliding
-  block by 15% for the rest of the run (multiplicatively, never below 40% speed). A "COLD" label shows it.
+  block by 15% for the rest of the run (multiplicatively, never below 40% speed).
 Upgrades are offered by blocks placed, not by score. New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
 
 ## Monetization

@@ -137,7 +137,6 @@ var base_points := 1  # Points a normal block scores; Rock blocks raise it.
 var moving_prism := false
 var moving_cold := false
 var cold_count := 0  # Cold blocks placed this run.
-var cold_label: Label
 var magnet_label: Label
 var prism_label: Label
 var zoom_target := 1.0  # Camera view scale we are heading to (1 = default; smaller = closer).
@@ -267,17 +266,6 @@ func _build_ui() -> void:
 	magnet_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	magnet_label.visible = false
 	root.add_child(magnet_label)
-
-	cold_label = Label.new()
-	cold_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	cold_label.offset_top = 360
-	cold_label.offset_bottom = 400
-	cold_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cold_label.add_theme_font_size_override("font_size", 28)
-	cold_label.add_theme_color_override("font_color", COLD_COLOR.lightened(0.3))
-	cold_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cold_label.visible = false
-	root.add_child(cold_label)
 
 	hint_label = Label.new()
 	hint_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -833,10 +821,6 @@ func _update_prism_hud() -> void:
 	magnet_label.visible = magnets > 0
 	if magnets > 0:
 		magnet_label.text = "MAGNET  snap %.1f" % _magnet_snap_range()
-	var cold := cold_count
-	cold_label.visible = cold > 0
-	if cold > 0:
-		cold_label.text = "COLD  -%d%% speed" % int(round((1.0 - _cold_speed_scale()) * 100.0))
 
 
 ## Snap range (world units) from all visible magnets; 0 when there are none.
