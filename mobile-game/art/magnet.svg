@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Horseshoe magnet -->
+  <path d="M64 220 V122 A64 64 0 0 1 192 122 V220" fill="none" stroke="#4a1030" stroke-width="64"/>
+  <path d="M64 220 V122 A64 64 0 0 1 192 122 V220" fill="none" stroke="#e53935" stroke-width="44"/>
+  <path d="M64 220 V176" fill="none" stroke="#f4f4f4" stroke-width="44"/>
+  <path d="M192 220 V176" fill="none" stroke="#f4f4f4" stroke-width="44"/>
+</svg>

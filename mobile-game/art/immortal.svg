@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Infinity symbol: immortal -->
+  <path d="M60 128 C60 80 112 80 128 128 C144 176 196 176 196 128 C196 80 144 80 128 128 C112 176 60 176 60 128 Z"
+        fill="none" stroke="#8a5a00" stroke-width="44" stroke-linejoin="round"/>
+  <path d="M60 128 C60 80 112 80 128 128 C144 176 196 176 196 128 C196 80 144 80 128 128 C112 176 60 176 60 128 Z"
+        fill="none" stroke="#fff6cf" stroke-width="24" stroke-linejoin="round"/>
+</svg>

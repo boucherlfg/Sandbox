@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Bullseye: perfect placement -->
+  <circle cx="128" cy="128" r="112" fill="#2b2b3a"/>
+  <circle cx="128" cy="128" r="100" fill="#f4f4f4"/>
+  <circle cx="128" cy="128" r="76" fill="#e53935"/>
+  <circle cx="128" cy="128" r="52" fill="#f4f4f4"/>
+  <circle cx="128" cy="128" r="28" fill="#e53935"/>
+  <circle cx="128" cy="128" r="9" fill="#ffd54a"/>
+</svg>

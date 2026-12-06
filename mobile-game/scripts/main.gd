@@ -39,14 +39,17 @@ const PERFECT_MULTIPLIERS := [1, 2, 3, 5]
 const UPGRADES := {
 	"immortal": {
 		"name": "Immortal Block",
+		"icon": "res://art/immortal.svg",
 		"max_level": 3,
 	},
 	"magnet": {
 		"name": "Magnet Block",
+		"icon": "res://art/magnet.svg",
 		"max_level": 3,  # See MAGNET_RANGES.
 	},
 	"perfect": {
 		"name": "Perfect Bonus",
+		"icon": "res://art/perfect.svg",
 		"max_level": 3,  # See PERFECT_MULTIPLIERS: double, triple, quintuple.
 	},
 }
@@ -199,7 +202,7 @@ func _build_ui() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	upgrade_root.add_child(center)
 	upgrade_box = VBoxContainer.new()
-	upgrade_box.custom_minimum_size = Vector2(560, 0)
+	upgrade_box.custom_minimum_size = Vector2(680, 0)
 	upgrade_box.add_theme_constant_override("separation", 24)
 	center.add_child(upgrade_box)
 
@@ -481,16 +484,20 @@ func _offer_upgrades() -> bool:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 44)
 	upgrade_box.add_child(title)
+
+	# Cards side by side...
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	upgrade_box.add_child(row)
 	for id in available:
-		var b := Button.new()
-		b.text = _upgrade_text(id)
-		b.custom_minimum_size = Vector2(560, 150)
-		b.add_theme_font_size_override("font_size", 30)
-		b.pressed.connect(_on_upgrade_chosen.bind(id))
-		upgrade_box.add_child(b)
+		row.add_child(_make_upgrade_card(id))
+
+	# ...with Skip underneath.
 	var skip := Button.new()
 	skip.text = "Skip"
-	skip.custom_minimum_size = Vector2(560, 90)
+	skip.custom_minimum_size = Vector2(300, 80)
+	skip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	skip.add_theme_font_size_override("font_size", 30)
 	skip.pressed.connect(_on_upgrade_chosen.bind(""))
 	upgrade_box.add_child(skip)
@@ -501,25 +508,63 @@ func _offer_upgrades() -> bool:
 	return true
 
 
-func _upgrade_text(id: String) -> String:
+func _make_upgrade_card(id: String) -> Button:
 	var def: Dictionary = UPGRADES[id]
 	var level := int(upgrade_levels.get(id, 0))
-	var header := "%s  (%d/%d)" % [def["name"], level + 1, def["max_level"]]
+	var card := Button.new()
+	card.custom_minimum_size = Vector2(216, 400)
+	card.pressed.connect(_on_upgrade_chosen.bind(id))
+
+	var box := VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
+	box.add_theme_constant_override("separation", 8)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(box)
+
+	var tex := load(def["icon"]) as Texture2D
+	if tex:
+		var icon := TextureRect.new()
+		icon.texture = tex
+		icon.custom_minimum_size = Vector2(0, 150)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(icon)
+
+	box.add_child(_card_label(str(def["name"]).to_upper(), 24, 1.0))
+	box.add_child(_card_label("LEVEL %d/%d" % [level + 1, def["max_level"]], 18, 0.6))
+	box.add_child(_card_label(_upgrade_desc(id), 20, 0.9))
+	return card
+
+
+func _card_label(text: String, font_size: int, alpha: float) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", Color(1, 1, 1, alpha))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+func _upgrade_desc(id: String) -> String:
+	var level := int(upgrade_levels.get(id, 0))
 	match id:
 		"immortal":
 			var n := _bag_count(BlockType.IMMORTAL)
-			return "%s\nAdds %d immortal block to the bag\n(%d -> %d in the bag)" % [
-				header, BAG_IMMORTAL_PER_UPGRADE, n, n + BAG_IMMORTAL_PER_UPGRADE]
+			return "Adds %d immortal block to the bag\n(%d -> %d)" % [
+				BAG_IMMORTAL_PER_UPGRADE, n, n + BAG_IMMORTAL_PER_UPGRADE]
 		"magnet":
 			if level == 0:
-				return "%s\nAdds %d magnet blocks to the bag; they snap to the middle\n(snap range %.1f)" % [
-					header, BAG_MAGNET_ON_FIRST, MAGNET_RANGES[1]]
-			return "%s\nMagnet blocks snap from further away\n(snap range %.1f -> %.1f)" % [
-				header, MAGNET_RANGES[level], MAGNET_RANGES[level + 1]]
+				return "Adds %d magnet blocks to the bag. They snap to the middle (range %.1f)" % [
+					BAG_MAGNET_ON_FIRST, MAGNET_RANGES[1]]
+			return "Magnets snap from further away\n(range %.1f -> %.1f)" % [
+				MAGNET_RANGES[level], MAGNET_RANGES[level + 1]]
 		"perfect":
-			return "%s\nPerfect blocks give %dx points\n(now %dx -> %dx)" % [
-				header, PERFECT_MULTIPLIERS[level + 1], PERFECT_MULTIPLIERS[level], PERFECT_MULTIPLIERS[level + 1]]
-	return header
+			return "Perfect blocks give %dx points\n(now %dx)" % [
+				PERFECT_MULTIPLIERS[level + 1], PERFECT_MULTIPLIERS[level]]
+	return ""
 
 
 ## id == "" means the player skipped.
@@ -540,7 +585,7 @@ func _on_upgrade_chosen(id: String) -> void:
 
 # --------------------------------------------------------------- blocks ----
 
-func _make_block(pos: Vector3, size: Vector2, color: Color) -> MeshInstance3D:
+func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> MeshInstance3D:
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(size.x, BLOCK_HEIGHT, size.y)
 	var mat := StandardMaterial3D.new()
@@ -555,7 +600,36 @@ func _make_block(pos: Vector3, size: Vector2, color: Color) -> MeshInstance3D:
 	mi.mesh = mesh
 	mi.position = pos
 	mi.set_meta("color", color)
+	if decal:
+		var icon_path := _icon_for_color(color)
+		if icon_path != "":
+			_add_decal(mi, icon_path, size)
 	return mi
+
+
+## Special blocks are tinted; the tint tells us which icon belongs on top.
+func _icon_for_color(color: Color) -> String:
+	if color == IMMORTAL_COLOR:
+		return UPGRADES["immortal"]["icon"]
+	if color == MAGNET_COLOR:
+		return UPGRADES["magnet"]["icon"]
+	return ""
+
+
+## Lays the upgrade's icon flat on the block's top face, turned 45 degrees so it
+## reads upright from the isometric camera.
+func _add_decal(block: MeshInstance3D, icon_path: String, size: Vector2) -> void:
+	var tex := load(icon_path) as Texture2D
+	if tex == null:
+		return
+	var sprite := Sprite3D.new()
+	sprite.texture = tex
+	sprite.axis = Vector3.AXIS_Y
+	sprite.shaded = false
+	sprite.rotation_degrees.y = 45.0
+	sprite.position.y = BLOCK_HEIGHT / 2.0 + 0.01
+	sprite.pixel_size = minf(size.x, size.y) * 0.7 / float(tex.get_width())
+	block.add_child(sprite)
 
 
 func _add_tower_block(pos: Vector3, size: Vector2, index: int, color: Color = Color.TRANSPARENT) -> void:
@@ -567,7 +641,7 @@ func _add_tower_block(pos: Vector3, size: Vector2, index: int, color: Color = Co
 
 
 func _make_debris(pos: Vector3, size: Vector2, color: Color) -> void:
-	var mi := _make_block(pos, size, color)
+	var mi := _make_block(pos, size, color, false)
 	tower_root.add_child(mi)
 	debris.append({ "node": mi, "vel": 0.0 })
 

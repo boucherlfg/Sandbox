@@ -19,6 +19,7 @@ placement that keeps full size. Miss entirely and it's game over.
 | `scenes/main.tscn` | Single scene; just attaches the script |
 | `scripts/main.gd` | All game logic: sliding block, slicing, debris, camera, UI, saved best score |
 | `icon.svg` | App icon |
+| `art/` | SVG icons for upgrades (shown on upgrade cards and on top of special blocks) |
 | `docs/design.md` | Design notes |
 
 ## Tuning
