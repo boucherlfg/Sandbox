@@ -36,6 +36,9 @@ counts) and closes again; tapping the button does not restart the game.
 Descriptions stay simple: multipliers and extra points may be mentioned (e.g. +1x, +1 point), but no tables or long lists of numbers. Every block description says when it takes effect: "When placed...", "When placed perfectly...", "While on screen..." or
 "When taken/arrives" for cursed bargains and cursed blocks.
 
+## Tooltips
+Hovering the WISH button explains what a wish is; hovering the LIVES label explains what an extra life is.
+
 ## Pause
 A II button (top right, while playing) pauses everything and shows the blocks you own as the same cards as the upgrade
 menu (colored like the block, with "xN" for how many you took), in a row you swipe/scroll left and right. A Cursed Bargain
@@ -120,6 +123,7 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   slide speed drops 25% for the rest of the run, and the whole tower grows 25% in length and width (not height).
 - **Dice**: adds 1 dice block (cream) to the bag (unlimited picks). Rolls 1 to 6 when placed and scores that many times
   the base points (times prism). Average 3.5x.
+  Every dice block still visible on screen retriggers: each adds its own roll to the total, shown in the toast ("DICE 4 + 2").
 - **Midas**: adds 1 Midas block (bronze gold) to the bag (unlimited picks). The next block you place after it scores
   double, special blocks too (their own score is doubled). A "MIDAS" label shows while the touch is waiting. A Midas
   placed right after another Midas is doubled and passes the touch on.

@@ -680,6 +680,7 @@ func _build_ui() -> void:
 	wish_button.add_theme_font_size_override("font_size", 32)
 	wish_button.visible = false
 	wish_button.pressed.connect(_open_wish)
+	wish_button.tooltip_text = "A wish lets you change the block that is sliding into any other regular block type. Each use costs one wish."
 	root.add_child(wish_button)
 
 	bag_button = Button.new()
@@ -739,6 +740,8 @@ func _build_ui() -> void:
 	perfect_label = _hud_label(hud_box, PERFECT_COLOR)
 	cursed_label = _hud_label(hud_box, CURSED_COUNT_COLOR)
 	lives_label = _hud_label(hud_box, EXTRALIFE_COLOR)
+	lives_label.mouse_filter = Control.MOUSE_FILTER_PASS  # So hovering shows the tooltip.
+	lives_label.tooltip_text = "An extra life saves you the next time you would die: the block that missed falls away and you carry on. Using it slows the game and grows the tower."
 	speed_label = _hud_label(hud_box, SPEED_COLOR)
 	destiny_label = _hud_label(hud_box, DESTINY_COLOR.lightened(0.4))
 	snail_label = _hud_label(hud_box, COLD_COLOR)
@@ -1533,9 +1536,15 @@ func _place() -> void:
 	if moving_socialist:
 		points = float(_visible_special_blocks(false) * prism_mult)
 	if moving_dice:
-		var roll := randi_range(1, DICE_SIDES)
-		points = float(roll * base_points * prism_mult)
-		_show_toast("DICE  %d" % roll)
+		# Rolls once, plus once more for every dice block still visible (they retrigger).
+		var rolls: Array[int] = []
+		for r in 1 + _visible_count("dice"):
+			rolls.append(randi_range(1, DICE_SIDES))
+		var roll_sum := 0
+		for r in rolls:
+			roll_sum += r
+		points = float(roll_sum * base_points * prism_mult)
+		_show_toast("DICE  %s" % " + ".join(rolls.map(func(r): return str(r))))
 	if midas_active:
 		points *= MIDAS_MULT
 	var jackpot_won := false
@@ -1563,6 +1572,8 @@ func _place() -> void:
 		_perfect_vfx(new_pos, new_size, color)
 	if moving_prism:
 		tower.back()["prism"] = true
+	if moving_dice:
+		tower.back()["dice"] = true  # Retriggers whenever a new dice block is placed while this one is visible.
 	if moving_cold:
 		cold_count += 1
 		tower.back()["snail"] = true  # While on screen, a cold block adds to the multiplier (see _snail_bonus).
@@ -2100,9 +2111,9 @@ func _upgrade_desc(id: String) -> String:
 		"socialist":
 			return "When placed, scores 1 point for every normal block on screen."
 		"extralife":
-			return "When placed, it is used up and gives you an extra life. Using that life saves you, but slows the game and grows the tower."
+			return "When placed, the block is removed from your bag. You get an extra life."
 		"dice":
-			return "When placed, rolls a die and scores that many times the base points."
+			return "When placed, roll a dice and score that many times the base points. Retriggers every visible dice."
 		"midas":
 			return "When placed, the next block you place scores double, special blocks included."
 		"eraser":
@@ -2110,7 +2121,7 @@ func _upgrade_desc(id: String) -> String:
 		"karma":
 			return "When placed, scores as many points as the cursed blocks you have placed."
 		"wish":
-			return "When placed, it is used up and gives you a wish: change the sliding block into another type."
+			return "When placed, the block is removed from your bag. You get a wish."
 		"bomb":
 			return "When placed perfectly, blows up %d blocks under it, except the foundation. They score again." % BOMB_BLOCKS
 		"tower":
