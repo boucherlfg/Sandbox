@@ -19,18 +19,18 @@ Orthographic isometric camera, flat-shaded pastel blocks, hue shifts as the towe
 ## Upgrades
 Block types are drawn from a shuffled bag (no replacement, refilled when empty) that starts with 20 normal blocks.
 Every 10 blocks (then every 12, 14, ...) the game pauses and offers up to 3 random upgrades, or Skip.
-- **Immortal Block**: adds 1 immortal block to the bag. Can be taken any number of times. Immortal blocks are
+- **Immortal Block**: adds 1 immortal block to the bag. Immortal blocks are
   golden and never cut: they keep the current tower width. They stop wherever you drop them as long as they touch the tower, with no slicing and no
   re-centering. The next block then slides centered on them.
-- **Magnet Block**: adds 1 magnet block (pink) to the bag (max 3 levels). A magnet block snaps to the middle as a
+- **Magnet Block**: adds 1 magnet block (pink) to the bag (unlimited picks). A magnet block snaps to the middle as a
   perfect placement (gliding there, not teleporting) if at least 50% of it lands on the tower.
-- **Perfect Block**: adds 1 perfect block (blue) to the bag (max 3 levels). Each one placed perfectly raises the
+- **Perfect Block**: adds 1 perfect block (blue) to the bag (unlimited picks). Each one placed perfectly raises the
   perfect multiplier by 0.5x (1.5x, 2x, 2.5x, ...) and scores that many points. Imperfect placements score 1 and
   change nothing. Other blocks always score 1. Scores can be fractional.
-- **Zoom Block**: adds 1 zoom block (orange) to the bag (max 3 levels). When placed, the camera zooms in 10%
+- **Zoom Block**: adds 1 zoom block (orange) to the bag (unlimited picks). When placed, the camera zooms in 10%
   for the rest of the run (down to 60% of the default view), but never so far that the sliding block's path no
   longer fits on screen. That limit follows the current block size, so smaller blocks allow more zoom.
-- **Prism Block**: adds 1 prism block (pale white) to the bag (max 3 levels). Every placed prism block that is
+- **Prism Block**: adds 1 prism block (pale white) to the bag (unlimited picks). Every placed prism block that is
   visible on camera adds +1x to a score multiplier applied to the base score of all blocks (0 visible = 1x,
   2 visible = 3x). A "PRISM xN" label shows it while any prism is on screen.
 Upgrades are offered by blocks placed, not by score. New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.

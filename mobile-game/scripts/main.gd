@@ -73,27 +73,27 @@ const UPGRADES := {
 	"magnet": {
 		"name": "Magnet Block",
 		"icon": "res://art/magnet.svg",
-		"max_level": 3,
+		"max_level": UNLIMITED,
 	},
 	"rock": {
 		"name": "Rock Block",
 		"icon": "res://art/rock.svg",
-		"max_level": 3,
+		"max_level": UNLIMITED,
 	},
 	"zoom": {
 		"name": "Zoom Block",
 		"icon": "res://art/zoom.svg",
-		"max_level": 3,
+		"max_level": UNLIMITED,
 	},
 	"prism": {
 		"name": "Prism Block",
 		"icon": "res://art/prism.svg",
-		"max_level": 3,
+		"max_level": UNLIMITED,
 	},
 	"perfect": {
 		"name": "Perfect Block",
 		"icon": "res://art/perfect.svg",
-		"max_level": 3,
+		"max_level": UNLIMITED,
 	},
 }
 const SAVE_PATH := "user://save.cfg"
