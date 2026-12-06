@@ -112,6 +112,10 @@ const COMBO_COLOR := Color(1.0, 0.5, 0.4)
 const JACKPOT_COLOR := Color(0.7, 0.9, 0.2)
 const JACKPOT_CHANCE := 0.25
 
+# Tower blocks: teal. Scores as many points as there are blocks in the tower (counting
+# itself), times the prism multiplier.
+const TOWER_COLOR := Color(0.2, 0.7, 0.75)
+
 # Treasure blocks: emerald. Placed perfectly, a treasure block gives you an upgrade
 # choice right away (on top of the regular scheduled ones).
 const TREASURE_COLOR := Color(0.2, 0.8, 0.5)
@@ -123,7 +127,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER }
 const BAG_START_NORMAL := 10
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -141,6 +145,7 @@ const BAG_ROCK_PER_UPGRADE := 1      # Added each time Rock Block is taken.
 const BAG_PRISM_PER_UPGRADE := 1     # Added each time Prism Block is taken.
 const BAG_COLD_PER_UPGRADE := 1      # Added each time Cold Block is taken.
 const BAG_TREASURE_PER_UPGRADE := 1  # Added each time Treasure Block is taken.
+const BAG_TOWER_PER_UPGRADE := 1     # Added each time Tower Block is taken.
 const BAG_COMBO_PER_UPGRADE := 1     # Added each time Combo Block is taken.
 const BAG_JACKPOT_PER_UPGRADE := 1   # Added each time Jackpot Block is taken.
 const BAG_BLACKHOLE_PER_UPGRADE := 1 # Added each time Black Hole Block is taken.
@@ -153,7 +158,7 @@ const CURSE_BAD_COUNT := 1
 const GOOD_TYPES := [
 	BlockType.IMMORTAL, BlockType.MAGNET, BlockType.PERFECT, BlockType.ZOOM, BlockType.PRISM,
 	BlockType.ROCK, BlockType.COLD, BlockType.TREASURE, BlockType.BLACKHOLE, BlockType.SACRIFICE,
-	BlockType.COMBO, BlockType.JACKPOT,
+	BlockType.COMBO, BlockType.JACKPOT, BlockType.TOWER,
 ]
 # What the curse can add. Each outcome puts `count` blocks of `type` in the bag.
 const BAD_OUTCOMES := [
@@ -165,7 +170,7 @@ const BAD_OUTCOMES := [
 const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
 	BlockType.ZOOM: "Zoom", BlockType.PRISM: "Prism", BlockType.ROCK: "Rock", BlockType.COLD: "Cold",
-	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot",
+	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower",
 }
 const PRISM_MULT_STEP := 1           # Multiplier added per visible prism block.
 const UNLIMITED := -1  # max_level value for upgrades that can be taken forever.
@@ -208,6 +213,11 @@ const UPGRADES := {
 	"jackpot": {
 		"name": "Jackpot Block",
 		"icon": "res://art/jackpot.svg",
+		"max_level": UNLIMITED,
+	},
+	"tower": {
+		"name": "Tower Block",
+		"icon": "res://art/tower.svg",
 		"max_level": UNLIMITED,
 	},
 	"combo": {
@@ -263,6 +273,7 @@ var moving_prism := false
 var moving_cold := false
 var moving_treasure := false
 var moving_combo := false
+var moving_tower := false
 var moving_jackpot := false
 var jackpot_pot := 0.0  # Points stored by jackpot blocks that missed.
 var jackpot_misses := 0  # Misses since the last win; multiplies the payout.
@@ -760,6 +771,7 @@ func _spawn_moving() -> void:
 	moving_cold = type == BlockType.COLD
 	moving_treasure = type == BlockType.TREASURE
 	moving_combo = type == BlockType.COMBO
+	moving_tower = type == BlockType.TOWER
 	moving_jackpot = type == BlockType.JACKPOT
 	moving_blackhole = type == BlockType.BLACKHOLE
 	moving_sacrifice = type == BlockType.SACRIFICE
@@ -796,6 +808,8 @@ func _spawn_moving() -> void:
 		block_color = TREASURE_COLOR
 	elif moving_combo:
 		block_color = COMBO_COLOR
+	elif moving_tower:
+		block_color = TOWER_COLOR
 	elif moving_jackpot:
 		block_color = JACKPOT_COLOR
 	elif moving_blackhole:
@@ -923,6 +937,8 @@ func _place() -> void:
 		new_pos.x = top_pos.x
 
 	blocks += 1
+	if moving_tower:
+		points = float(blocks * prism_mult)
 	if moving_combo:
 		points = float((base_points + perfect_streak) * prism_mult)
 	if moving_jackpot:
@@ -1135,6 +1151,8 @@ func _upgrade_desc(id: String) -> String:
 			return "Once placed, later blocks slow down as they near its center."
 		"jackpot":
 			return "%d%% to win the pot, times every miss so far. Otherwise its points go into the pot." % int(JACKPOT_CHANCE * 100.0)
+		"tower":
+			return "Scores as many points as there are blocks in the tower."
 		"combo":
 			return "Scores the base points plus your current perfect streak."
 		"treasure":
@@ -1205,6 +1223,8 @@ func _on_upgrade_chosen(id: String) -> void:
 				_add_to_bag(BlockType.TREASURE, BAG_TREASURE_PER_UPGRADE)
 			"jackpot":
 				_add_to_bag(BlockType.JACKPOT, BAG_JACKPOT_PER_UPGRADE)
+			"tower":
+				_add_to_bag(BlockType.TOWER, BAG_TOWER_PER_UPGRADE)
 			"combo":
 				_add_to_bag(BlockType.COMBO, BAG_COMBO_PER_UPGRADE)
 			"blackhole":
@@ -1234,7 +1254,7 @@ func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> Me
 	mat.roughness = 0.9
 	if color == IMMORTAL_COLOR or color == MAGNET_COLOR or color == PERFECT_COLOR \
 			or color == ZOOM_COLOR or color == PRISM_COLOR or color == COLD_COLOR \
-			or color == TREASURE_COLOR or color == COMBO_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
+			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
 			or color == SACRIFICE_COLOR \
 			or color == ROCK_COLOR:
 		mat.emission_enabled = true
@@ -1270,6 +1290,8 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["cold"]["icon"]
 	if color == JACKPOT_COLOR:
 		return UPGRADES["jackpot"]["icon"]
+	if color == TOWER_COLOR:
+		return UPGRADES["tower"]["icon"]
 	if color == COMBO_COLOR:
 		return UPGRADES["combo"]["icon"]
 	if color == TREASURE_COLOR:

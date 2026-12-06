@@ -67,6 +67,8 @@ After 5 blocks, then after 6 more, then 7 more, and so on (gaps grow by 1), the 
   pay out the pot (plus its own points), multiplied by the number of misses since the last win (10 misses = 10x the pot).
   Otherwise its points go into the pot instead of your score. The pot lasts for the run and a "JACKPOT POT n xM" label
   shows the pot and the multiplier while the pot is above 0.
+- **Tower Block**: adds 1 tower block (teal) to the bag (unlimited picks). It scores as many points as there are
+  blocks in the tower (counting itself), times the prism multiplier.
 - **Cursed Bargain** (a risky card, unlimited): adds 3 random special blocks to the bag, plus 1 random bad outcome,
   and flashes what you got. The bad outcome is either a **Negative** block (takes away 2x the normal points; the
   score never goes below 0), a **Small** block (arrives 5% smaller than the block behind it; one that lands fully
