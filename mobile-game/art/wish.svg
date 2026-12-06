@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Star -->
+  <path d="M128 22 L158 94 L236 100 L176 150 L196 226 L128 184 L60 226 L80 150 L20 100 L98 94 Z" fill="#111820" stroke="#111820" stroke-width="26" stroke-linejoin="round"/>
+  <path d="M128 22 L158 94 L236 100 L176 150 L196 226 L128 184 L60 226 L80 150 L20 100 L98 94 Z" fill="#e8f4f8" stroke="#e8f4f8" stroke-width="4" stroke-linejoin="round"/>
+</svg>

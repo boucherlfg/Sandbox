@@ -123,6 +123,11 @@ const TOWER_COLOR := Color(0.2, 0.7, 0.75)
 const BOMB_COLOR := Color(0.6, 0.18, 0.12)
 const BOMB_BLOCKS := 3
 
+# Wish blocks: lavender. Placed perfectly, a wish block gives you 1 wish point. The WISH
+# button (top right, left of pause) spends a point to change the block that is sliding right
+# now into any other regular block type (cursed blocks and wish blocks are not on offer).
+const WISH_COLOR := Color(0.8, 0.62, 1.0)
+
 # Treasure blocks: emerald. Placed perfectly, a treasure block gives you an upgrade
 # choice right away (on top of the regular scheduled ones).
 const TREASURE_COLOR := Color(0.2, 0.8, 0.5)
@@ -135,7 +140,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH }
 const BAG_START_NORMAL := 10
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -155,6 +160,7 @@ const BAG_COLD_PER_UPGRADE := 1      # Added each time Cold Block is taken.
 const BAG_TREASURE_PER_UPGRADE := 1  # Added each time Treasure Block is taken.
 const BAG_TOWER_PER_UPGRADE := 1     # Added each time Tower Block is taken.
 const BAG_BOMB_PER_UPGRADE := 1      # Added each time Bomb is taken.
+const BAG_WISH_PER_UPGRADE := 1      # Added each time Wish is taken.
 const BAG_COMBO_PER_UPGRADE := 1     # Added each time Combo Block is taken.
 const BAG_JACKPOT_PER_UPGRADE := 1   # Added each time Jackpot Block is taken.
 const BAG_BLACKHOLE_PER_UPGRADE := 1 # Added each time Black Hole Block is taken.
@@ -168,7 +174,7 @@ const GOOD_TYPES := [
 	BlockType.IMMORTAL, BlockType.MAGNET, BlockType.PERFECT, BlockType.ZOOM, BlockType.PRISM,
 	BlockType.ROCK, BlockType.COLD, BlockType.TREASURE, BlockType.BLACKHOLE, BlockType.SACRIFICE,
 	BlockType.COMBO, BlockType.JACKPOT, BlockType.TOWER,
-	BlockType.BOMB,
+	BlockType.BOMB, BlockType.WISH,
 ]
 # What the curse can add. Each outcome puts `count` blocks of `type` in the bag.
 const BAD_OUTCOMES := [
@@ -180,7 +186,7 @@ const BAD_OUTCOMES := [
 const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
 	BlockType.ZOOM: "Zoom", BlockType.PRISM: "Prism", BlockType.ROCK: "Rock", BlockType.COLD: "Cold",
-	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb",
+	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish",
 }
 const PRISM_MULT_STEP := 1           # Multiplier added per visible prism block.
 const UNLIMITED := -1  # max_level value for upgrades that can be taken forever.
@@ -223,6 +229,11 @@ const UPGRADES := {
 	"jackpot": {
 		"name": "Jackpot",
 		"icon": "res://art/jackpot.svg",
+		"max_level": UNLIMITED,
+	},
+	"wish": {
+		"name": "Wish",
+		"icon": "res://art/wish.svg",
 		"max_level": UNLIMITED,
 	},
 	"bomb": {
@@ -290,6 +301,9 @@ var moving_treasure := false
 var moving_combo := false
 var moving_tower := false
 var moving_bomb := false
+var moving_wish := false
+var wish_points := 0
+var wish_button: Button
 var moving_jackpot := false
 var jackpot_pot := 0.0  # Points stored by jackpot blocks that missed.
 var jackpot_misses := 0  # Misses since the last win; multiplies the payout.
@@ -430,6 +444,17 @@ func _build_ui() -> void:
 	pause_button.pressed.connect(_pause)
 	root.add_child(pause_button)
 
+	wish_button = Button.new()
+	wish_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	wish_button.offset_left = -296
+	wish_button.offset_right = -112
+	wish_button.offset_top = 16
+	wish_button.offset_bottom = 96
+	wish_button.add_theme_font_size_override("font_size", 32)
+	wish_button.visible = false
+	wish_button.pressed.connect(_open_wish)
+	root.add_child(wish_button)
+
 	bag_button = Button.new()
 	bag_button.text = "See my bag"
 	bag_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -559,6 +584,7 @@ func _reset() -> void:
 	treasure_pending = false
 	pending_offers.clear()
 	blocks = 0
+	wish_points = 0
 	moving = null
 	moving_axis = 0
 	zoom_target = 1.0
@@ -731,6 +757,68 @@ func _bag_row_info(type: int) -> Array:
 	return [str(BLOCK_NAMES.get(type, id.capitalize())), icon]
 
 
+## Wish: pick the type the sliding block turns into. Costs 1 wish point once you choose.
+func _open_wish() -> void:
+	if state != State.PLAYING or wish_points <= 0 or moving == null:
+		return
+	state = State.PAUSED
+	get_tree().paused = true
+	pause_button.visible = false
+	wish_button.visible = false
+	for c in pause_box.get_children():
+		c.queue_free()
+	var title := Label.new()
+	title.text = "MAKE A WISH"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 52)
+	pause_box.add_child(title)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	pause_box.add_child(grid)
+	var types: Array = [BlockType.NORMAL]
+	for t in GOOD_TYPES:
+		if t != BlockType.WISH:
+			types.append(t)
+	for t in types:
+		var info := _bag_row_info(t)
+		var b := Button.new()
+		b.text = str(info[0])
+		b.custom_minimum_size = Vector2(270, 72)
+		b.add_theme_font_size_override("font_size", 28)
+		b.expand_icon = true
+		b.add_theme_constant_override("icon_max_width", 48)
+		if str(info[1]) != "":
+			b.icon = load(str(info[1])) as Texture2D
+		b.pressed.connect(_wish_to.bind(t))
+		grid.add_child(b)
+	var cancel := Button.new()
+	cancel.text = "Cancel"
+	cancel.custom_minimum_size = Vector2(300, 80)
+	cancel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	cancel.add_theme_font_size_override("font_size", 32)
+	cancel.pressed.connect(_resume)
+	pause_box.add_child(cancel)
+	pause_root.visible = true
+
+
+## Spends a wish point: the sliding block becomes `type`, keeping its place on the track.
+func _wish_to(type: int) -> void:
+	wish_points -= 1
+	var along: float = moving.position[_vi()]
+	var dir := moving_dir
+	moving.queue_free()
+	moving = null
+	hint_label.text = ""
+	_spawn_moving(type)
+	var p := moving.position
+	p[_vi()] = along
+	moving.position = p
+	moving_dir = dir
+	_resume()
+
+
 func _resume() -> void:
 	pause_root.visible = false
 	get_tree().paused = false
@@ -762,6 +850,8 @@ func _update_ui() -> void:
 		upgrade_bar.value = blocks - last_upgrade
 	pause_button.visible = state == State.PLAYING
 	bag_button.visible = state == State.OVER and not bag_open
+	wish_button.visible = state == State.PLAYING and wish_points > 0
+	wish_button.text = "WISH  %d" % wish_points
 	match state:
 		State.READY:
 			hint_label.text = "TAP TO START"
@@ -828,10 +918,11 @@ func _vi() -> int:
 	return 0 if moving_axis == 0 else 2
 
 
-func _spawn_moving() -> void:
+func _spawn_moving(forced_type := -1) -> void:
 	var top: Dictionary = tower.back()
 	var top_pos: Vector3 = top["pos"]
-	var type := _draw_block_type()
+	var type := forced_type if forced_type >= 0 else _draw_block_type()
+	moving_wish = type == BlockType.WISH
 	moving_immortal = type == BlockType.IMMORTAL
 	moving_magnet = type == BlockType.MAGNET
 	moving_perfect = type == BlockType.PERFECT
@@ -883,6 +974,8 @@ func _spawn_moving() -> void:
 		block_color = TOWER_COLOR
 	elif moving_bomb:
 		block_color = BOMB_COLOR
+	elif moving_wish:
+		block_color = WISH_COLOR
 	elif moving_jackpot:
 		block_color = JACKPOT_COLOR
 	elif moving_blackhole:
@@ -1043,6 +1136,9 @@ func _place() -> void:
 		lockdown_left = LOCKDOWN_BLOCKS  # Placing another one restarts the count, it doesn't add up.
 	if moving_blackhole:
 		blackholes.append(new_pos)  # Final position, after any snap.
+	if moving_wish and perfect_placed:
+		wish_points += 1
+		_show_toast("+1 WISH")
 	if moving_treasure and perfect_placed:
 		if randf() < TREASURE_CURSE_CHANCE:
 			# Cursed chest: a cursed block instead of the reward.
@@ -1277,6 +1373,8 @@ func _upgrade_desc(id: String) -> String:
 			return "Once placed, later blocks slow down as they near its center."
 		"jackpot":
 			return "%d%% to win the pot, times every miss so far. Otherwise its points go into the pot." % int(JACKPOT_CHANCE * 100.0)
+		"wish":
+			return "Placed perfectly, it gives you a wish: change the block that is sliding into another type."
 		"bomb":
 			return "Placed perfectly, it blows up the %d blocks under it: they score again, then disappear." % BOMB_BLOCKS
 		"tower":
@@ -1356,6 +1454,8 @@ func _on_upgrade_chosen(id: String) -> void:
 				_add_to_bag(BlockType.TREASURE, BAG_TREASURE_PER_UPGRADE)
 			"jackpot":
 				_add_to_bag(BlockType.JACKPOT, BAG_JACKPOT_PER_UPGRADE)
+			"wish":
+				_add_to_bag(BlockType.WISH, BAG_WISH_PER_UPGRADE)
 			"bomb":
 				_add_to_bag(BlockType.BOMB, BAG_BOMB_PER_UPGRADE)
 			"tower":
@@ -1389,7 +1489,7 @@ func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> Me
 	mat.roughness = 0.9
 	if color == IMMORTAL_COLOR or color == MAGNET_COLOR or color == PERFECT_COLOR \
 			or color == ZOOM_COLOR or color == PRISM_COLOR or color == COLD_COLOR \
-			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
+			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == WISH_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
 			or color == SACRIFICE_COLOR \
 			or color == ROCK_COLOR:
 		mat.emission_enabled = true
@@ -1425,6 +1525,8 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["cold"]["icon"]
 	if color == JACKPOT_COLOR:
 		return UPGRADES["jackpot"]["icon"]
+	if color == WISH_COLOR:
+		return UPGRADES["wish"]["icon"]
 	if color == BOMB_COLOR:
 		return UPGRADES["bomb"]["icon"]
 	if color == TOWER_COLOR:

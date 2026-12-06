@@ -80,6 +80,10 @@ After 5 blocks, then after 6 more, then 7 more, and so on (gaps grow by 1), the 
   and the bomb drops onto what is left, trimmed to fit (or disappears if it misses the new top completely). Prisms,
   magnets and black holes among the demolished blocks stop working. Placed imperfectly it is a normal block. HEIGHT,
   the Tower block and prism/magnet visibility follow the shorter tower; speed and upgrade timing still follow blocks placed.
+- **Wish**: adds 1 wish block (lavender) to the bag (unlimited picks). Placed perfectly, it gives you 1 wish point
+  ("+1 WISH"). A "WISH n" button (top right, left of the pause button, shown while you have points) opens a list of block
+  types (normal and every regular special block; cursed and wish blocks are not offered). Pick one to spend a point:
+  the block sliding right now becomes that type, keeping its place on the track. Cancel keeps your point.
 - **Cursed Bargain** (a risky card, unlimited): adds 3 random special blocks to the bag, plus 1 random bad outcome,
   and flashes what you got. The bad outcome is either a **Negative** block (takes away 2x the normal points; the
   score never goes below 0), a **Small** block (arrives 10% smaller than the block behind it; one that lands fully
