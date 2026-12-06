@@ -28,8 +28,9 @@ jobs:
         run: |
           mkdir -v -p ~/.local/share/godot/export_templates/ ~/.config/godot
           mv /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
-          # Debug keystore used to sign the APK.
-          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore /root/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
+          # Debug keystore used to sign the APK (the image may already ship one).
+          [ -f /root/debug.keystore ] || keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore /root/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
+          ls -la /root/debug.keystore /usr/lib/android-sdk /root/.config/godot 2>&1 | head -20 || true
           # Tell Godot where the Android SDK and the keystore are (the image ships the SDK).
           for f in editor_settings-4.tres editor_settings-4.3.tres; do
             {
