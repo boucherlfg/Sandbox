@@ -48,8 +48,9 @@ After 5 blocks, then after 6 more, then 7 more, and so on (gaps grow by 1), the 
   counts as a perfect placement. Each visible magnet adds 0.4 units of range, so they stack. A "MAGNET" label
   shows the range. A magnet block placed imperfectly does nothing special.
 - **Perfect**: adds 1 perfect block (blue) to the bag (unlimited picks). Each one placed perfectly raises the
-  perfect multiplier by 1x (2x, 3x, 4x, ...) and scores that many points. Imperfect placements score 1 and
-  change nothing. Other blocks always score 1. Scores can be fractional.
+  perfect multiplier by 1x (2x, 3x, 4x, ...) for the rest of the run. The multiplier applies to every block's points
+  from then on (together with prisms), not just to perfect blocks. Imperfect perfect blocks change nothing. A
+  "PERFECT xN" label in the top left shows it once it is above 1x.
 - **Zoom**: adds 1 zoom block (orange) to the bag (unlimited picks). When placed, the whole tower grows 10% in length
   and width (x and z) for the rest of the run, up to 1.6x in total. Block height does not change and the camera never
   moves. Block sizes and positions grow together, later blocks follow the new size, and the slide track grows with it.

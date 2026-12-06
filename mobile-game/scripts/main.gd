@@ -341,7 +341,7 @@ var state: State = State.READY
 var score := 0.0 # Points shown to the player (and saved as the best). Can be fractional.
 var blocks := 0  # Blocks placed; drives speed, colors and when upgrades are offered.
 var best := 0.0
-var perfect_mult := 1.0  # Points multiplier for perfectly placed perfect blocks.
+var perfect_mult := 1.0  # Multiplier on every block's points; perfect blocks placed perfectly raise it for the rest of the run.
 
 # Tower bookkeeping: each entry is { "pos": Vector3 (center), "size": Vector2 (x, z) }.
 var tower: Array[Dictionary] = []
@@ -372,6 +372,7 @@ var moving_clutter := false
 var lives := 0  # Extra lives: each saves you from one death.
 var midas_pending := false  # The next placed block scores double.
 var lives_label: Label
+var perfect_label: Label
 var midas_label: Label
 var cursed_placed := 0  # Cursed blocks placed this run.
 var cursed_label: Label
@@ -585,6 +586,7 @@ func _build_ui() -> void:
 	height_label = _hud_label(hud_box, Color(1, 1, 1, 0.9))
 	streak_label = _hud_label(hud_box, COMBO_COLOR)
 	pot_label = _hud_label(hud_box, JACKPOT_COLOR)
+	perfect_label = _hud_label(hud_box, PERFECT_COLOR)
 	cursed_label = _hud_label(hud_box, CURSED_COUNT_COLOR)
 	lives_label = _hud_label(hud_box, EXTRALIFE_COLOR)
 	midas_label = _hud_label(hud_box, MIDAS_COLOR)
@@ -1118,7 +1120,7 @@ func _monster_tap() -> void:
 	var top_pos: Vector3 = tower.back()["pos"]
 	var delta: float = moving.position[_vi()] - top_pos[_vi()]
 	var perfect := absf(delta) <= PERFECT_TOLERANCE or absf(delta) <= _magnet_snap_range()
-	var unit := float(base_points * (1 + PRISM_MULT_STEP * _visible_prism_count()))
+	var unit := float(base_points * (1 + PRISM_MULT_STEP * _visible_prism_count())) * perfect_mult
 	monster_speed_mult *= MONSTER_SPEED_STEP
 	monster_hp -= 1
 	var line := ""
@@ -1153,7 +1155,7 @@ func _place() -> void:
 	var lo := maxf(top_pos[vi] - top_len / 2.0, moving.position[vi] - move_len / 2.0)
 	var hi := minf(top_pos[vi] + top_len / 2.0, moving.position[vi] + move_len / 2.0)
 	var overlap := hi - lo
-	var prism_mult := 1 + PRISM_MULT_STEP * _visible_prism_count()  # Applies to the base score.
+	var prism_mult := (1 + PRISM_MULT_STEP * _visible_prism_count()) * perfect_mult  # Prisms in view times the perfect multiplier; applies to every block.
 	var midas_active := midas_pending  # A Midas before this block doubles its score.
 
 	if moving_immortal:
@@ -1204,7 +1206,7 @@ func _place() -> void:
 		new_pos[vi] = top_pos[vi]
 		if moving_perfect:
 			perfect_mult += PERFECT_MULT_STEP
-			points = base_points * prism_mult * perfect_mult
+			points = base_points * (1 + PRISM_MULT_STEP * _visible_prism_count()) * perfect_mult  # This block counts the new multiplier.
 	else:
 		# Slice: keep the overlapping part, drop the overhang (if any hangs off).
 		var cut_len := move_len - overlap
@@ -1570,7 +1572,7 @@ func _upgrade_desc(id: String) -> String:
 		"zoom":
 			return "When placed, every block grows in length and width, but not height."
 		"perfect":
-			return "Placed perfectly, it raises your perfect multiplier by %.0fx and scores it (now %.0fx)." % [
+			return "Placed perfectly, it raises the multiplier on all your points by %.0fx, for good (now %.0fx)." % [
 				PERFECT_MULT_STEP, perfect_mult]
 	return ""
 
@@ -1790,6 +1792,8 @@ func _update_prism_hud() -> void:
 		lockdown_label.text = "LOCKDOWN  %d left" % lockdown_left
 	height_label.visible = tower.size() > 1
 	height_label.text = "HEIGHT  %d" % (tower.size() - 1)
+	perfect_label.visible = perfect_mult > 1.0
+	perfect_label.text = "PERFECT  x%s" % _fmt_points(perfect_mult)
 	lives_label.visible = lives > 0
 	lives_label.text = "LIVES  %d" % lives
 	midas_label.visible = midas_pending
