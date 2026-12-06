@@ -2591,20 +2591,21 @@ func _is_cursed_type(type: int) -> bool:
 
 ## Destiny: a good special block from the bag, or -1 if the bag has none.
 func _draw_good_special() -> int:
-	for attempt in 2:
-		var picks: Array[int] = []
-		for i in bag.size():
-			if bag[i] != BlockType.NORMAL and not _is_cursed_type(bag[i]):
-				picks.append(i)
-		if not picks.is_empty():
-			return int(bag.pop_at(picks.pick_random()))
-		# No specials left in this round: put the special blocks back in (without touching what
-		# is still in the bag) and look again.
-		for type in bag_template:
-			if type != BlockType.NORMAL and not _is_cursed_type(type):
-				for n in int(bag_template[type]):
-					bag.append(type)
-		bag.shuffle()
+	# Destiny draws on its own, independent of the bag: a random good special block among all
+	# you own, with replacement. The bag is not touched. Returns -1 if you own none.
+	var total := 0
+	for t in bag_template:
+		if t != BlockType.NORMAL and not _is_cursed_type(t):
+			total += int(bag_template[t])
+	if total <= 0:
+		return -1
+	var roll := randi_range(1, total)
+	for t in bag_template:
+		if t == BlockType.NORMAL or _is_cursed_type(t):
+			continue
+		roll -= int(bag_template[t])
+		if roll <= 0:
+			return t
 	return -1
 
 

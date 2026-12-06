@@ -66,7 +66,7 @@ Single tap anywhere (touch emulated as left mouse click). Space/Enter on desktop
 Orthographic isometric camera, flat-shaded pastel blocks, hue shifts as the tower grows, background color follows.
 
 ## Upgrades
-Block types are drawn from a shuffled bag without replacement: a drawn block is out of the bag until it is empty, then every block you own goes back in and is reshuffled. The bag starts with 5 normal blocks.
+Block types are drawn from a shuffled bag without replacement (except Destiny draws, which are independent of the bag, see Destiny): a drawn block is out of the bag until it is empty, then every block you own goes back in and is reshuffled. The bag starts with 5 normal blocks.
 At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap before offer n is 5 + sum(x + 5 for x = 1..n), so the gaps themselves keep growing and the curve is steep), the game pauses (when the next block is placed) and offers up to 3 random blocks, or Skip. A bar and "UPGRADE IN N POINTS" show the way.
 - **Immortal**: adds 1 immortal block to the bag. Immortal blocks are
   golden and never cut: they keep the current tower width. They stop wherever you drop them as long as they touch the tower, with no slicing and no
@@ -148,8 +148,9 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
 - **Doctor**: adds 1 doctor block (rose) to the bag (unlimited picks). When placed it grows in length and width by
   10%, plus 10% for each extra life you have; placed perfectly, that growth is doubled (20% + 20% per life).
 - **Destiny**: adds 1 destiny block (violet) to the bag (unlimited picks). Placed perfectly, the next N blocks are
-  guaranteed to be good special blocks (never normal or cursed, while the bag has some), where N is the number of
-  wishes you hold at that moment. Several add up. A "DESTINY n" label counts them down.
+  guaranteed to be good special blocks (never normal or cursed), where N is the number of
+  wishes you hold at that moment. Several add up. A "DESTINY n" label counts them down. These blocks do not come from the bag: each is picked at random with
+  replacement among all the good special blocks you own, and the bag is left untouched.
 - **Reaper**: adds 1 reaper block (near black) to the bag (unlimited picks). Placed, it destroys one random block
   from your bag for good (also from the pause list) and doubles your score for each block removed.
 - **Elite**: adds 1 elite block (navy) to the bag (unlimited picks). Scores 1 point (times the multipliers) for every
