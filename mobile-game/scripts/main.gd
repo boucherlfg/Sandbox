@@ -14,15 +14,14 @@ const VIEW_WIDTH := 9.0   # World units visible horizontally (minimum).
 # Immortal blocks: golden, full-size, and easy to land. Gained through upgrades.
 const IMMORTAL_COLOR := Color(1.0, 0.82, 0.25)
 
-# Magnet blocks: pink. If one is dropped within the snap range of the middle,
-# it snaps there and counts as a perfect placement. The range grows with each
-# Magnet upgrade level (index 0 = not taken).
+# Magnet blocks: pink. If at least MAGNET_MIN_OVERLAP of a magnet block's width
+# lands on the tower, it snaps to the middle and counts as a perfect placement.
 const MAGNET_COLOR := Color(0.95, 0.45, 0.8)
+const MAGNET_MIN_OVERLAP := 0.25
 
 # Perfect blocks: blue. Place one perfectly (within PERFECT_TOLERANCE of the
 # middle) to score a points multiplier that grows with each Perfect upgrade level.
 const PERFECT_COLOR := Color(0.35, 0.8, 1.0)
-const MAGNET_RANGES := [0.0, 0.3, 0.5, 0.8]  # World units; block width is 3.
 
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
@@ -30,7 +29,7 @@ const MAGNET_RANGES := [0.0, 0.3, 0.5, 0.8]  # World units; block width is 3.
 enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT }
 const BAG_START_NORMAL := 20
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
-const BAG_MAGNET_PER_UPGRADE := 5    # Added each time Magnet Block is taken.
+const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
 
 # An upgrade choice is offered every UPGRADE_FIRST_GAP blocks, and each following
 # gap is UPGRADE_GAP_GROWTH blocks longer. Add new upgrades to this table
@@ -41,16 +40,17 @@ const CHOICES_PER_OFFER := 3
 # Points for a perfect block, indexed by Perfect Bonus level (0 = not taken): 1x, 2x, 3x, 5x.
 const PERFECT_MULTIPLIERS := [1, 2, 3, 5]
 const BAG_PERFECT_PER_UPGRADE := 3   # Added each time Perfect Block is taken.
+const UNLIMITED := -1  # max_level value for upgrades that can be taken forever.
 const UPGRADES := {
 	"immortal": {
 		"name": "Immortal Block",
 		"icon": "res://art/immortal.svg",
-		"max_level": 3,
+		"max_level": UNLIMITED,
 	},
 	"magnet": {
 		"name": "Magnet Block",
 		"icon": "res://art/magnet.svg",
-		"max_level": 3,  # See MAGNET_RANGES.
+		"max_level": 3,
 	},
 	"perfect": {
 		"name": "Perfect Block",
@@ -390,10 +390,8 @@ func _place() -> void:
 	moving = null
 
 	var points := 1
-	var snap_range := PERFECT_TOLERANCE
-	if moving_magnet:
-		snap_range = maxf(snap_range, MAGNET_RANGES[_magnet_level()])
-	if absf(delta) <= snap_range:
+	var magnet_snap := moving_magnet and overlap >= MAGNET_MIN_OVERLAP * moving_size[moving_axis]
+	if absf(delta) <= PERFECT_TOLERANCE or magnet_snap:
 		# Perfect: snap onto the tower and keep full size. Only a perfect block
 		# placed this way scores the multiplier; other blocks still give 1 point.
 		new_pos[vi] = top_pos[vi]
@@ -452,10 +450,6 @@ func _bag_count(type: int) -> int:
 	return int(bag_template.get(type, 0))
 
 
-func _magnet_level() -> int:
-	return int(upgrade_levels.get("magnet", 0))
-
-
 ## Called after every placed block: offer an upgrade choice when one is due,
 ## otherwise just send in the next block.
 func _after_place() -> void:
@@ -473,7 +467,8 @@ func _after_place() -> void:
 func _available_upgrades() -> Array:
 	var available: Array = []
 	for id in UPGRADES:
-		if int(upgrade_levels.get(id, 0)) < int(UPGRADES[id]["max_level"]):
+		var max_level := int(UPGRADES[id]["max_level"])
+		if max_level == UNLIMITED or int(upgrade_levels.get(id, 0)) < max_level:
 			available.append(id)
 	return available
 
@@ -542,7 +537,10 @@ func _make_upgrade_card(id: String) -> Button:
 		box.add_child(icon)
 
 	box.add_child(_card_label(str(def["name"]).to_upper(), 24, 1.0))
-	box.add_child(_card_label("LEVEL %d/%d" % [level + 1, def["max_level"]], 18, 0.6))
+	var level_text := "LEVEL %d" % (level + 1)
+	if int(def["max_level"]) != UNLIMITED:
+		level_text += "/%d" % def["max_level"]
+	box.add_child(_card_label(level_text, 18, 0.6))
 	box.add_child(_card_label(_upgrade_desc(id), 20, 0.9))
 	return card
 
@@ -566,11 +564,8 @@ func _upgrade_desc(id: String) -> String:
 			return "Adds %d immortal block to the bag\n(%d -> %d)" % [
 				BAG_IMMORTAL_PER_UPGRADE, n, n + BAG_IMMORTAL_PER_UPGRADE]
 		"magnet":
-			var extra := "They snap to the middle" if level == 0 else "Snap range %.1f -> %.1f" % [
-				MAGNET_RANGES[level], MAGNET_RANGES[level + 1]]
-			if level == 0:
-				extra += " (range %.1f)" % MAGNET_RANGES[1]
-			return "Adds %d magnet blocks to the bag\n%s" % [BAG_MAGNET_PER_UPGRADE, extra]
+			return "Adds %d magnet block to the bag. It snaps to the middle if %d%% of it lands on the tower" % [
+				BAG_MAGNET_PER_UPGRADE, int(MAGNET_MIN_OVERLAP * 100.0)]
 		"perfect":
 			return "Adds %d perfect blocks to the bag. Placed perfectly, they give %dx points\n(now %dx)" % [
 				BAG_PERFECT_PER_UPGRADE, PERFECT_MULTIPLIERS[level + 1], PERFECT_MULTIPLIERS[level]]

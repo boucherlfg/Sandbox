@@ -19,11 +19,11 @@ Orthographic isometric camera, flat-shaded pastel blocks, hue shifts as the towe
 ## Upgrades
 Block types are drawn from a shuffled bag (no replacement, refilled when empty) that starts with 20 normal blocks.
 Every 10 blocks (then every 12, 14, ...) the game pauses and offers up to 3 random upgrades, or Skip.
-- **Immortal Block**: adds 1 immortal block to the bag (max 3 levels). Immortal blocks are golden and full-size.
-  They stop wherever you drop them as long as they touch the tower, with no slicing and no re-centering.
-  The next block then slides centered on them.
-- **Magnet Block**: each time, adds 5 magnet blocks (pink) to the bag (max 3 levels). Drop one within the snap
-  range of the middle and it snaps there as a perfect placement. Each level grows the range: 0.3, 0.5, 0.8 units.
+- **Immortal Block**: adds 1 immortal block to the bag. Can be taken any number of times. Immortal blocks are
+  golden and full-size. They stop wherever you drop them as long as they touch the tower, with no slicing and no
+  re-centering. The next block then slides centered on them.
+- **Magnet Block**: adds 1 magnet block (pink) to the bag (max 3 levels). A magnet block snaps to the middle as a
+  perfect placement if at least 25% of it lands on the tower.
 - **Perfect Block**: each time, adds 3 perfect blocks (blue) to the bag (max 3 levels). Place one perfectly
   and it scores 2x, then 3x, then 5x points. Other blocks always score 1.
 Upgrades are offered by blocks placed, not by score. New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
