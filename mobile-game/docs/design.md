@@ -17,7 +17,7 @@ Single tap anywhere (touch emulated as left mouse click). Space/Enter on desktop
 Orthographic isometric camera, flat-shaded pastel blocks, hue shifts as the tower grows, background color follows.
 
 ## Upgrades
-Block types are drawn from a shuffled bag (no replacement, refilled when empty) that starts with 20 normal blocks.
+Block types are drawn from a shuffled bag (no replacement, refilled when empty) that starts with 10 normal blocks.
 Every 10 blocks (then every 12, 14, ...) the game pauses and offers up to 3 random upgrades, or Skip.
 - **Immortal Block**: adds 1 immortal block to the bag. Immortal blocks are
   golden and never cut: they keep the current tower width. They stop wherever you drop them as long as they touch the tower, with no slicing and no
