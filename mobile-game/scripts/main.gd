@@ -11,6 +11,11 @@ const BASE_SPEED := 4.0
 const MAX_SPEED := 9.0
 const VIEW_HEIGHT := 12.0  # World units visible vertically (minimum).
 const VIEW_WIDTH := 9.0   # World units visible horizontally (minimum).
+# Special blocks: golden, full-size, easy to land. First one comes after
+# SPECIAL_FIRST_GAP normal blocks; each following gap is SPECIAL_GAP_GROWTH longer.
+const SPECIAL_FIRST_GAP := 10
+const SPECIAL_GAP_GROWTH := 2
+const SPECIAL_COLOR := Color(1.0, 0.82, 0.25)
 const SAVE_PATH := "user://save.cfg"
 
 enum State { READY, PLAYING, OVER }
@@ -26,6 +31,9 @@ var moving_axis := 0          # 0 = slides along X, 1 = slides along Z
 var moving_dir := 1.0
 var moving_size := START_SIZE
 var debris: Array[Dictionary] = []
+var special_gap := SPECIAL_FIRST_GAP
+var next_special := SPECIAL_FIRST_GAP  # Score at which the next special block appears.
+var moving_special := false
 
 var camera: Camera3D
 var env: Environment
@@ -122,6 +130,8 @@ func _reset() -> void:
 	score = 0
 	moving = null
 	moving_axis = 0
+	special_gap = SPECIAL_FIRST_GAP
+	next_special = SPECIAL_FIRST_GAP
 	state = State.READY
 
 	# Foundation block.
@@ -213,11 +223,13 @@ func _vi() -> int:
 func _spawn_moving() -> void:
 	var top: Dictionary = tower.back()
 	var top_pos: Vector3 = top["pos"]
-	moving_size = top["size"]
+	moving_special = score == next_special
+	moving_size = START_SIZE if moving_special else top["size"]
 	moving_dir = 1.0
 	var pos := Vector3(top_pos.x, top_pos.y + BLOCK_HEIGHT, top_pos.z)
 	pos[_vi()] -= SLIDE_RANGE
-	moving = _make_block(pos, moving_size, _block_color(tower.size()))
+	var block_color := SPECIAL_COLOR if moving_special else _block_color(tower.size())
+	moving = _make_block(pos, moving_size, block_color)
 	tower_root.add_child(moving)
 
 
@@ -229,6 +241,26 @@ func _place() -> void:
 	var delta: float = moving.position[vi] - top_pos[vi]
 	var top_len: float = top_size[moving_axis]
 	var overlap := top_len - absf(delta)
+
+	if moving_special:
+		# Special block: lands if it touches the tower at all, then the tower
+		# regrows to full size, centered on the block below. No slicing.
+		if absf(delta) >= (top_len + moving_size[moving_axis]) / 2.0:
+			_game_over()
+			return
+		var sp_pos := top_pos
+		sp_pos.y = moving.position.y
+		moving.queue_free()
+		moving = null
+		score += 1
+		special_gap += SPECIAL_GAP_GROWTH
+		next_special = score + special_gap
+		_add_tower_block(sp_pos, START_SIZE, score, SPECIAL_COLOR)
+		_set_background(score)
+		moving_axis = 1 - moving_axis
+		_spawn_moving()
+		_update_ui()
+		return
 
 	if overlap <= 0.0:
 		_game_over()
@@ -276,6 +308,10 @@ func _make_block(pos: Vector3, size: Vector2, color: Color) -> MeshInstance3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
 	mat.roughness = 0.9
+	if color == SPECIAL_COLOR:
+		mat.emission_enabled = true
+		mat.emission = SPECIAL_COLOR
+		mat.emission_energy_multiplier = 0.4
 	mesh.material = mat
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
