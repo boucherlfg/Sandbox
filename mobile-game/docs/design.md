@@ -66,7 +66,7 @@ Single tap anywhere (touch emulated as left mouse click). Space/Enter on desktop
 Orthographic isometric camera, flat-shaded pastel blocks, hue shifts as the tower grows, background color follows.
 
 ## Upgrades
-Block types are drawn at random from your bag with replacement: each draw picks any block you own (weighted by how many of each), and nothing is ever used up by being drawn. The bag starts with 10 normal blocks.
+Block types are drawn at random from your bag with replacement: each draw picks any block you own (weighted by how many of each), and nothing is ever used up by being drawn. The bag starts with 5 normal blocks.
 At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap before offer n is 5 + sum(x + 5 for x = 1..n), so the gaps themselves keep growing and the curve is steep), the game pauses (when the next block is placed) and offers up to 3 random blocks, or Skip. A bar and "UPGRADE IN N POINTS" show the way.
 - **Immortal**: adds 1 immortal block to the bag. Immortal blocks are
   golden and never cut: they keep the current tower width. They stop wherever you drop them as long as they touch the tower, with no slicing and no
