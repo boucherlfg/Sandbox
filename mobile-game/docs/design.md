@@ -16,6 +16,11 @@ A perfect placement (within tolerance, or snapped by a magnet) flashes a soft pl
 face and pops a few sparkles. The effect objects are created once and reused, and drawn once at start to
 warm up the renderer, to avoid stutter.
 
+Blocks with an effect also show it: a burst in the block's color where it lands, and a screen flash in that color for
+the bigger effects (bomb and reaper also shake the camera; jackpot only when it pays out; speed, zoom, midas, dice,
+eraser, doctor, black hole, wish, destiny, extra life and a good treasure chest). Effects that need a perfect placement
+only show when it was one. A used wish and a used extra life flash too, and Midas flashes gold when its double pays out.
+
 ## Game over
 The camera zooms back to normal size and glides slowly from the top of the tower down to the foundation (2.5 to 9
 seconds, longer for taller towers) so you can admire it. Tapping restarts at any time.

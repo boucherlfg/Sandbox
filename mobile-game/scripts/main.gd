@@ -1029,6 +1029,8 @@ func _wish_to(type: int) -> void:
 	moving = null
 	hint_label.text = ""
 	_spawn_moving(type)
+	_perfect_vfx(moving.global_position, moving_size, WISH_COLOR)
+	_flash(WISH_COLOR, 0.3)
 	var p := moving.position
 	p[_vi()] = along
 	moving.position = p
@@ -1392,8 +1394,10 @@ func _place() -> void:
 		_show_toast("DICE  %d" % roll)
 	if midas_active:
 		points *= MIDAS_MULT
+	var jackpot_won := false
 	if moving_jackpot:
 		if randf() < JACKPOT_CHANCE:
+			jackpot_won = true
 			points += jackpot_pot * maxi(jackpot_misses, 1)
 			_show_toast("JACKPOT!  +%s" % str(points))
 			jackpot_pot = 0.0
@@ -1464,6 +1468,7 @@ func _place() -> void:
 		placed.position = drop_pos
 		placed.create_tween().tween_property(placed, "position", new_pos, MAGNET_SNAP_TIME) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_effect_vfx(new_pos, new_size, color, perfect_placed, midas_active, jackpot_won)
 	_set_background(blocks)
 	moving_axis = 1 - moving_axis
 	_after_place()
@@ -1788,6 +1793,42 @@ func _apply_curse() -> String:
 	for n in CURSE_BAD_COUNT:
 		bad.append(_add_bad_outcome())
 	return "+ %s\nCURSED: %s" % [", ".join(good), ", ".join(bad)]
+
+
+## Feedback for what a block just did: a burst in its color where it landed, plus a screen flash
+## (and sometimes a shake) for the bigger effects. Blocks whose effect needs a perfect placement
+## only fire when it was one. Normal blocks have no effect, so nothing happens.
+func _effect_vfx(pos: Vector3, size: Vector2, color: Color, perfect: bool, midas_applied: bool, jackpot_won: bool) -> void:
+	var fired := moving_type != BlockType.NORMAL
+	var alpha := 0.0
+	var big := 0.0
+	match moving_type:
+		BlockType.BOMB:
+			fired = perfect
+			alpha = 0.4
+			big = 0.5
+		BlockType.REAPER:
+			alpha = 0.45
+			big = 0.4
+		BlockType.WISH, BlockType.DESTINY, BlockType.EXTRALIFE, BlockType.MAGNET:
+			fired = perfect
+			alpha = 0.0 if moving_type == BlockType.MAGNET else 0.3
+		BlockType.TREASURE:
+			fired = treasure_pending  # Only a good chest (not a cursed one).
+			alpha = 0.3
+		BlockType.JACKPOT:
+			alpha = 0.45 if jackpot_won else 0.0
+		BlockType.SPEED, BlockType.ZOOM, BlockType.MIDAS:
+			alpha = 0.25
+		BlockType.DICE, BlockType.ERASER, BlockType.DOCTOR, BlockType.BLACKHOLE:
+			alpha = 0.15
+	if fired:
+		_perfect_vfx(pos, size, color, 0.9)
+		if alpha > 0.0:
+			_flash(color, alpha)
+		shake = maxf(shake, big)
+	if midas_applied:
+		_flash(MIDAS_COLOR, 0.25)  # The golden touch just paid out.
 
 
 ## Full screen color flash that fades out.
