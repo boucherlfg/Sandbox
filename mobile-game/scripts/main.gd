@@ -997,13 +997,6 @@ func _pause() -> void:
 		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		scroll.add_child(cards)
 		pause_box.add_child(scroll)
-		if content_w > shown_w:
-			var hint := Label.new()
-			hint.text = "<  swipe to see all %d  >" % owned
-			hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			hint.add_theme_font_size_override("font_size", 22)
-			hint.modulate = Color(1, 1, 1, 0.7)
-			pause_box.add_child(hint)
 	var resume := Button.new()
 	resume.text = "Resume"
 	resume.custom_minimum_size = Vector2(300, 90)

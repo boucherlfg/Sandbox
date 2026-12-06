@@ -41,7 +41,7 @@ Hovering the WISH button explains what a wish is; hovering the LIVES label expla
 
 ## Pause
 A II button (top right, while playing) pauses everything and shows the blocks you own as the same cards as the upgrade
-menu (colored like the block, with "xN" for how many you took), in a row you swipe/scroll left and right. The row is as wide as the cards need, up to the screen width, so a large
+menu (colored like the block, with "xN" for how many you took), in a row you swipe/scroll left and right (no hint text). The row is as wide as the cards need, up to the screen width, so a large
 screen shows all the cards at once. A Cursed Bargain
 is not shown itself: the cards show the blocks it gave you instead (good blocks counted with their upgrade, cursed blocks
 as their own CURSED cards). Resume continues where you left off.
