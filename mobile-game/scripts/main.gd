@@ -2063,7 +2063,7 @@ func _card_ink(bg: Color) -> Color:
 func _cursed_desc(card_name: String) -> String:
 	match card_name:
 		"Negative":
-			return "When placed, takes away points instead of giving them."
+			return "When placed, takes away %dx the normal points instead of giving them." % NEGATIVE_MULT
 		"Small":
 			return "When it arrives, it is smaller than the block behind it."
 		"Lockdown":
@@ -2096,7 +2096,7 @@ func _upgrade_desc(id: String) -> String:
 		"curse":
 			return "When taken, random special blocks and a random cursed block go into your bag."
 		"sacrifice":
-			return "When placed, you get bonus points for what it cuts off. The more it cuts, the more it pays."
+			return "When placed, you get extra points for what it cuts off. The more it cuts, the more it pays."
 		"blackhole":
 			return "When placed, later blocks slow down as they near its center."
 		"jackpot":
@@ -2140,13 +2140,13 @@ func _upgrade_desc(id: String) -> String:
 		"cold":
 			return "When placed, slows the sliding block for the rest of the run."
 		"prism":
-			return "While on screen, each prism adds to the base score of all blocks."
+			return "While on screen, each prism adds +%dx to the multiplier on all blocks." % PRISM_MULT_STEP
 		"rock":
-			return "When placed, every block scores more for the rest of the run."
+			return "When placed, every block scores +%d point more for the rest of the run." % ROCK_BASE_STEP
 		"zoom":
 			return "When placed, every block in the tower grows in length and width (not height), and it scores points equal to the tower's girth."
 		"perfect":
-			return "When placed perfectly, it raises the multiplier on all your points for good."
+			return "When placed perfectly, it adds +%dx to the multiplier on all your points for good (now %dx)." % [int(PERFECT_MULT_STEP), int(perfect_mult)]
 	return ""
 
 
