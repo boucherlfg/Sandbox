@@ -88,6 +88,16 @@ After 5 blocks, then after 6 more, then 7 more, and so on (gaps grow by 1), the 
   the block sliding right now becomes that type, keeping its place on the track. Cancel keeps your point.
 - **Karma**: adds 1 karma block (plum) to the bag (unlimited picks). It scores as many points as the number of cursed
   blocks you have placed this run (0 if none yet), times the prism multiplier. A "CURSED n" label in the top left counts them.
+- **Extra Life**: adds 1 extra life block (pale pink) to the bag (unlimited picks). Placed, it gives you 1 extra life
+  (a "LIVES n" label shows them; they stack). The next time you would die (a block that misses the tower), that block
+  just falls away and a new one starts, with no other penalty.
+- **Dice**: adds 1 dice block (cream) to the bag (unlimited picks). Rolls 1 to 6 when placed and scores that many times
+  the base points (times prism). Average 3.5x.
+- **Midas**: adds 1 Midas block (bronze gold) to the bag (unlimited picks). The next block you place after it scores
+  double, special blocks too (their own score is doubled). A "MIDAS" label shows while the touch is waiting. A Midas
+  placed right after another Midas is doubled and passes the touch on.
+- **Eraser**: adds 1 eraser block (pale teal) to the bag (unlimited picks). Placed, it removes one random cursed block
+  from your bag (and from the pause list), or does nothing if there is none.
 - **Cursed Bargain** (a risky card, unlimited): adds 3 random special blocks to the bag, plus 1 random bad outcome,
   and flashes what you got. The bad outcome is either a **Negative** block (takes away 2x the normal points; the
   score never goes below 0), a **Small** block (arrives 10% smaller than the block behind it; one that lands fully

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Heart -->
+  <path d="M128 224 C20 150 30 60 84 52 C108 49 124 64 128 78 C132 64 148 49 172 52 C226 60 236 150 128 224 Z" fill="#111820" stroke="#111820" stroke-width="26" stroke-linejoin="round"/>
+  <path d="M128 224 C20 150 30 60 84 52 C108 49 124 64 128 78 C132 64 148 49 172 52 C226 60 236 150 128 224 Z" fill="#e8f4f8"/>
+</svg>

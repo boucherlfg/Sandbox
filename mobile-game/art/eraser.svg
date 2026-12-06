@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Eraser -->
+  <g transform="rotate(-35 128 128)">
+    <rect x="30" y="86" width="196" height="84" rx="16" fill="#111820" stroke="#111820" stroke-width="22"/>
+    <rect x="30" y="86" width="196" height="84" rx="16" fill="#e8f4f8"/>
+    <rect x="30" y="86" width="84" height="84" rx="16" fill="#111820"/>
+  </g>
+  <path d="M40 226 H216" stroke="#111820" stroke-width="16" stroke-linecap="round"/>
+</svg>

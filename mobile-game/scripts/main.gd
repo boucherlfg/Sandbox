@@ -133,6 +133,25 @@ const WISH_COLOR := Color(0.8, 0.62, 1.0)
 const KARMA_COLOR := Color(0.62, 0.3, 0.55)
 const CURSED_COUNT_COLOR := Color(0.75, 0.6, 0.9)
 
+# Extra life blocks: pale pink. Placed, one gives you an extra life: the next time you would
+# die (a block that misses the tower), that block just falls away and you carry on. Lives
+# stack and are shown on screen.
+const EXTRALIFE_COLOR := Color(1.0, 0.7, 0.78)
+
+# Dice blocks: cream. Roll 1 to 6 when placed and score that many times the base points
+# (times prism). The average is 3.5x, so better than a normal block, with some variance.
+const DICE_COLOR := Color(0.95, 0.95, 0.78)
+const DICE_SIDES := 6
+
+# Midas blocks: bronze gold. The next block you place after a Midas scores double. That
+# applies to any block, special ones included (their own score is doubled), and a Midas
+# placed right after another Midas is doubled too and passes the touch on.
+const MIDAS_COLOR := Color(0.85, 0.65, 0.15)
+const MIDAS_MULT := 2.0
+
+# Eraser blocks: pale teal. Placed, it removes one random cursed block from your bag.
+const ERASER_COLOR := Color(0.6, 0.85, 0.85)
+
 # Treasure blocks: emerald. Placed perfectly, a treasure block gives you an upgrade
 # choice right away (on top of the regular scheduled ones).
 const TREASURE_COLOR := Color(0.2, 0.8, 0.5)
@@ -145,7 +164,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA, EXTRALIFE, DICE, MIDAS, ERASER }
 const BAG_START_NORMAL := 10
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -167,6 +186,10 @@ const BAG_TOWER_PER_UPGRADE := 1     # Added each time Tower Block is taken.
 const BAG_BOMB_PER_UPGRADE := 1      # Added each time Bomb is taken.
 const BAG_WISH_PER_UPGRADE := 1      # Added each time Wish is taken.
 const BAG_KARMA_PER_UPGRADE := 1     # Added each time Karma is taken.
+const BAG_EXTRALIFE_PER_UPGRADE := 1
+const BAG_DICE_PER_UPGRADE := 1
+const BAG_MIDAS_PER_UPGRADE := 1
+const BAG_ERASER_PER_UPGRADE := 1
 const BAG_COMBO_PER_UPGRADE := 1     # Added each time Combo Block is taken.
 const BAG_JACKPOT_PER_UPGRADE := 1   # Added each time Jackpot Block is taken.
 const BAG_BLACKHOLE_PER_UPGRADE := 1 # Added each time Black Hole Block is taken.
@@ -181,6 +204,7 @@ const GOOD_TYPES := [
 	BlockType.ROCK, BlockType.COLD, BlockType.TREASURE, BlockType.BLACKHOLE, BlockType.SACRIFICE,
 	BlockType.COMBO, BlockType.JACKPOT, BlockType.TOWER,
 	BlockType.BOMB, BlockType.WISH, BlockType.KARMA,
+	BlockType.EXTRALIFE, BlockType.DICE, BlockType.MIDAS, BlockType.ERASER,
 ]
 # What the curse can add. Each outcome puts `count` blocks of `type` in the bag.
 const BAD_OUTCOMES := [
@@ -192,7 +216,7 @@ const BAD_OUTCOMES := [
 const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
 	BlockType.ZOOM: "Zoom", BlockType.PRISM: "Prism", BlockType.ROCK: "Rock", BlockType.COLD: "Cold",
-	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish", BlockType.KARMA: "Karma",
+	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish", BlockType.KARMA: "Karma", BlockType.EXTRALIFE: "Extra Life", BlockType.DICE: "Dice", BlockType.MIDAS: "Midas", BlockType.ERASER: "Eraser",
 }
 const PRISM_MULT_STEP := 1           # Multiplier added per visible prism block.
 const UNLIMITED := -1  # max_level value for upgrades that can be taken forever.
@@ -235,6 +259,26 @@ const UPGRADES := {
 	"jackpot": {
 		"name": "Jackpot",
 		"icon": "res://art/jackpot.svg",
+		"max_level": UNLIMITED,
+	},
+	"extralife": {
+		"name": "Extra Life",
+		"icon": "res://art/extralife.svg",
+		"max_level": UNLIMITED,
+	},
+	"dice": {
+		"name": "Dice",
+		"icon": "res://art/dice.svg",
+		"max_level": UNLIMITED,
+	},
+	"midas": {
+		"name": "Midas",
+		"icon": "res://art/midas.svg",
+		"max_level": UNLIMITED,
+	},
+	"eraser": {
+		"name": "Eraser",
+		"icon": "res://art/eraser.svg",
 		"max_level": UNLIMITED,
 	},
 	"karma": {
@@ -314,6 +358,14 @@ var moving_tower := false
 var moving_bomb := false
 var moving_wish := false
 var moving_karma := false
+var moving_extralife := false
+var moving_dice := false
+var moving_midas := false
+var moving_eraser := false
+var lives := 0  # Extra lives: each saves you from one death.
+var midas_pending := false  # The next placed block scores double.
+var lives_label: Label
+var midas_label: Label
 var cursed_placed := 0  # Cursed blocks placed this run.
 var cursed_label: Label
 var wish_points := 0
@@ -527,6 +579,8 @@ func _build_ui() -> void:
 	streak_label = _hud_label(hud_box, COMBO_COLOR)
 	pot_label = _hud_label(hud_box, JACKPOT_COLOR)
 	cursed_label = _hud_label(hud_box, CURSED_COUNT_COLOR)
+	lives_label = _hud_label(hud_box, EXTRALIFE_COLOR)
+	midas_label = _hud_label(hud_box, MIDAS_COLOR)
 	prism_label = _hud_label(hud_box, PRISM_COLOR)
 	magnet_label = _hud_label(hud_box, MAGNET_COLOR)
 	curse_flash = ColorRect.new()
@@ -611,6 +665,8 @@ func _reset() -> void:
 	blocks = 0
 	wish_points = 0
 	cursed_placed = 0
+	lives = 0
+	midas_pending = false
 	moving = null
 	moving_axis = 0
 	zoom_target = 1.0
@@ -640,6 +696,15 @@ func _start() -> void:
 
 
 func _game_over() -> void:
+	if lives > 0 and state == State.PLAYING and moving:
+		# An extra life: the block that missed just falls away, and you carry on.
+		lives -= 1
+		_make_debris(moving.global_position, moving_size, moving.get_meta("color"))
+		moving.queue_free()
+		moving = null
+		_spawn_moving()
+		_show_toast("EXTRA LIFE USED", Color(1.0, 0.7, 0.78))
+		return
 	state = State.OVER
 	# The block you missed with just falls away.
 	if moving:
@@ -950,6 +1015,10 @@ func _spawn_moving(forced_type := -1) -> void:
 	var type := forced_type if forced_type >= 0 else _draw_block_type()
 	moving_wish = type == BlockType.WISH
 	moving_karma = type == BlockType.KARMA
+	moving_extralife = type == BlockType.EXTRALIFE
+	moving_dice = type == BlockType.DICE
+	moving_midas = type == BlockType.MIDAS
+	moving_eraser = type == BlockType.ERASER
 	moving_immortal = type == BlockType.IMMORTAL
 	moving_magnet = type == BlockType.MAGNET
 	moving_perfect = type == BlockType.PERFECT
@@ -1006,6 +1075,14 @@ func _spawn_moving(forced_type := -1) -> void:
 		block_color = WISH_COLOR
 	elif moving_karma:
 		block_color = KARMA_COLOR
+	elif moving_extralife:
+		block_color = EXTRALIFE_COLOR
+	elif moving_dice:
+		block_color = DICE_COLOR
+	elif moving_midas:
+		block_color = MIDAS_COLOR
+	elif moving_eraser:
+		block_color = ERASER_COLOR
 	elif moving_jackpot:
 		block_color = JACKPOT_COLOR
 	elif moving_blackhole:
@@ -1067,6 +1144,7 @@ func _place() -> void:
 	var hi := minf(top_pos[vi] + top_len / 2.0, moving.position[vi] + move_len / 2.0)
 	var overlap := hi - lo
 	var prism_mult := 1 + PRISM_MULT_STEP * _visible_prism_count()  # Applies to the base score.
+	var midas_active := midas_pending  # A Midas before this block doubles its score.
 
 	if moving_immortal:
 		# Immortal blocks: land wherever you drop them, as long as they touch
@@ -1083,7 +1161,8 @@ func _place() -> void:
 		blocks += 1
 		if moving_rock:
 			base_points += ROCK_BASE_STEP
-		score += base_points * prism_mult
+		score += base_points * prism_mult * (MIDAS_MULT if midas_active else 1.0)
+		midas_pending = false
 		_add_tower_block(sp_pos, moving_size, blocks, sp_color)
 		tower.back()["points"] = float(base_points * prism_mult)
 		_set_background(blocks)
@@ -1147,6 +1226,12 @@ func _place() -> void:
 		points = float(tower.size() * prism_mult)  # Tower height after this block (foundation not counted).
 	if moving_combo:
 		points = float((base_points + perfect_streak) * prism_mult)
+	if moving_dice:
+		var roll := randi_range(1, DICE_SIDES)
+		points = float(roll * base_points * prism_mult)
+		_show_toast("DICE  %d" % roll)
+	if midas_active:
+		points *= MIDAS_MULT
 	if moving_jackpot:
 		if randf() < JACKPOT_CHANCE:
 			points += jackpot_pot * maxi(jackpot_misses, 1)
@@ -1177,6 +1262,12 @@ func _place() -> void:
 		blackholes.append(new_pos)  # Final position, after any snap.
 	if moving_negative or moving_lockdown or moving_small or moving_monster:
 		cursed_placed += 1
+	midas_pending = moving_midas  # The touch is used up, unless this block is a Midas too.
+	if moving_extralife:
+		lives += 1
+		_show_toast("+1 EXTRA LIFE")
+	if moving_eraser:
+		_erase_cursed()
 	if moving_wish and perfect_placed:
 		wish_points += 1
 		_show_toast("+1 WISH")
@@ -1198,6 +1289,28 @@ func _place() -> void:
 	_set_background(blocks)
 	moving_axis = 1 - moving_axis
 	_after_place()
+
+
+## Eraser effect: removes one random cursed block from the bag (and the pause list).
+func _erase_cursed() -> void:
+	var present: Array = []
+	for outcome in BAD_OUTCOMES:
+		if _bag_count(int(outcome["type"])) > 0:
+			present.append(outcome)
+	if present.is_empty():
+		_show_toast("NOTHING TO ERASE")
+		return
+	var outcome: Dictionary = present.pick_random()
+	var type := int(outcome["type"])
+	bag_template[type] = _bag_count(type) - 1
+	if bag_template[type] <= 0:
+		bag_template.erase(type)
+	var at := bag.find(type)
+	if at >= 0:
+		bag.remove_at(at)
+	var name_key: String = outcome["name"]
+	cursed_taken[name_key] = maxi(int(cursed_taken.get(name_key, 0)) - 1, 0)
+	_show_toast("ERASED  %s" % name_key)
 
 
 ## Bomb effect. `bomb` is the node just placed on top of the tower. Removes up to BOMB_BLOCKS
@@ -1414,6 +1527,14 @@ func _upgrade_desc(id: String) -> String:
 			return "Once placed, later blocks slow down as they near its center."
 		"jackpot":
 			return "%d%% to win the pot, times every miss so far. Otherwise its points go into the pot." % int(JACKPOT_CHANCE * 100.0)
+		"extralife":
+			return "Placed, it gives you an extra life: the next block that would kill you just falls away."
+		"dice":
+			return "Rolls 1 to 6 when placed and scores that many times the base points."
+		"midas":
+			return "The next block you place scores double, special blocks included."
+		"eraser":
+			return "Placed, it removes one cursed block from your bag."
 		"karma":
 			return "Scores as many points as the cursed blocks you have placed."
 		"wish":
@@ -1506,6 +1627,14 @@ func _on_upgrade_chosen(id: String) -> void:
 				_add_to_bag(BlockType.TREASURE, BAG_TREASURE_PER_UPGRADE)
 			"jackpot":
 				_add_to_bag(BlockType.JACKPOT, BAG_JACKPOT_PER_UPGRADE)
+			"extralife":
+				_add_to_bag(BlockType.EXTRALIFE, BAG_EXTRALIFE_PER_UPGRADE)
+			"dice":
+				_add_to_bag(BlockType.DICE, BAG_DICE_PER_UPGRADE)
+			"midas":
+				_add_to_bag(BlockType.MIDAS, BAG_MIDAS_PER_UPGRADE)
+			"eraser":
+				_add_to_bag(BlockType.ERASER, BAG_ERASER_PER_UPGRADE)
 			"karma":
 				_add_to_bag(BlockType.KARMA, BAG_KARMA_PER_UPGRADE)
 			"wish":
@@ -1543,7 +1672,7 @@ func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> Me
 	mat.roughness = 0.9
 	if color == IMMORTAL_COLOR or color == MAGNET_COLOR or color == PERFECT_COLOR \
 			or color == ZOOM_COLOR or color == PRISM_COLOR or color == COLD_COLOR \
-			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == WISH_COLOR or color == KARMA_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
+			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == WISH_COLOR or color == KARMA_COLOR or color == EXTRALIFE_COLOR or color == DICE_COLOR or color == MIDAS_COLOR or color == ERASER_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
 			or color == SACRIFICE_COLOR \
 			or color == ROCK_COLOR:
 		mat.emission_enabled = true
@@ -1579,6 +1708,14 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["cold"]["icon"]
 	if color == JACKPOT_COLOR:
 		return UPGRADES["jackpot"]["icon"]
+	if color == EXTRALIFE_COLOR:
+		return UPGRADES["extralife"]["icon"]
+	if color == DICE_COLOR:
+		return UPGRADES["dice"]["icon"]
+	if color == MIDAS_COLOR:
+		return UPGRADES["midas"]["icon"]
+	if color == ERASER_COLOR:
+		return UPGRADES["eraser"]["icon"]
 	if color == KARMA_COLOR:
 		return UPGRADES["karma"]["icon"]
 	if color == WISH_COLOR:
@@ -1638,6 +1775,10 @@ func _update_prism_hud() -> void:
 		lockdown_label.text = "LOCKDOWN  %d left" % lockdown_left
 	height_label.visible = tower.size() > 1
 	height_label.text = "HEIGHT  %d" % (tower.size() - 1)
+	lives_label.visible = lives > 0
+	lives_label.text = "LIVES  %d" % lives
+	midas_label.visible = midas_pending
+	midas_label.text = "MIDAS  next block x%d" % int(MIDAS_MULT)
 	cursed_label.visible = cursed_placed > 0
 	cursed_label.text = "CURSED  %d" % cursed_placed
 	streak_label.visible = perfect_streak > 0

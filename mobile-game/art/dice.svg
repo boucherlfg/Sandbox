@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Die showing five -->
+  <rect x="34" y="34" width="188" height="188" rx="30" fill="#111820" stroke="#111820" stroke-width="22"/>
+  <rect x="34" y="34" width="188" height="188" rx="30" fill="#e8f4f8"/>
+  <g fill="#111820"><circle cx="86" cy="86" r="16"/><circle cx="170" cy="86" r="16"/><circle cx="128" cy="128" r="16"/><circle cx="86" cy="170" r="16"/><circle cx="170" cy="170" r="16"/></g>
+</svg>
