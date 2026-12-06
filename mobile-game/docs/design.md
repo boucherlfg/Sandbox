@@ -21,7 +21,7 @@ Every 10 blocks (then every 12, 14, ...) the game pauses and offers up to 3 rand
 - **Immortal Block**: +5% chance per level (max 3 levels, 15%) that the next block is an immortal block:
   golden and full-size. It stops wherever you drop it as long as it touches the tower, with no slicing and no
   re-centering. The next block then slides centered on it.
-- **Perfect Bonus**: perfect blocks give double points (1 level max for now).
+- **Perfect Bonus**: perfect blocks score 2x, then 3x, then 5x points (3 levels).
 Upgrades are offered by blocks placed, not by score. New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
 
 ## Monetization

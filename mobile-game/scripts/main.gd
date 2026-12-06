@@ -20,6 +20,8 @@ const IMMORTAL_COLOR := Color(1.0, 0.82, 0.25)
 const UPGRADE_FIRST_GAP := 10
 const UPGRADE_GAP_GROWTH := 2
 const CHOICES_PER_OFFER := 3
+# Points for a perfect block, indexed by Perfect Bonus level (0 = not taken): 1x, 2x, 3x, 5x.
+const PERFECT_MULTIPLIERS := [1, 2, 3, 5]
 const UPGRADES := {
 	"immortal": {
 		"name": "Immortal Block",
@@ -28,7 +30,7 @@ const UPGRADES := {
 	},
 	"perfect": {
 		"name": "Perfect Bonus",
-		"max_level": 1,  # Each level adds +1 point to a perfect block (1 level = double).
+		"max_level": 3,  # See PERFECT_MULTIPLIERS: double, triple, quintuple.
 	},
 }
 const SAVE_PATH := "user://save.cfg"
@@ -316,10 +318,10 @@ func _place() -> void:
 
 	var points := 1
 	if absf(delta) <= PERFECT_TOLERANCE:
-		# Perfect: snap onto the tower, keep full size. The Perfect Bonus
-		# upgrade adds +1 point per level (level 1 = double points).
+		# Perfect: snap onto the tower, keep full size, and score the
+		# Perfect Bonus multiplier (1x without the upgrade).
 		new_pos[vi] = top_pos[vi]
-		points += int(upgrade_levels.get("perfect", 0))
+		points = PERFECT_MULTIPLIERS[int(upgrade_levels.get("perfect", 0))]
 	else:
 		# Slice: keep the overlapping part, drop the overhang.
 		new_size[moving_axis] = overlap
@@ -413,7 +415,8 @@ func _upgrade_text(id: String) -> String:
 			return "%s\n+%d%% chance of immortal blocks\n(now %d%% -> %d%%)" % [
 				header, per, level * per, (level + 1) * per]
 		"perfect":
-			return "%s\nPerfect blocks give %dx points" % [header, level + 2]
+			return "%s\nPerfect blocks give %dx points\n(now %dx -> %dx)" % [
+				header, PERFECT_MULTIPLIERS[level + 1], PERFECT_MULTIPLIERS[level], PERFECT_MULTIPLIERS[level + 1]]
 	return header
 
 
