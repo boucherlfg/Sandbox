@@ -4,7 +4,7 @@
 One-tap 3D stacking game in the style of Ketchapp's Stack: a block slides over the tower, tap to drop it.
 
 ## Core loop
-Tap to place -> overhang is cut off -> block shrinks -> repeat. Score = blocks placed.
+Tap to place -> overhang is cut off -> block shrinks -> repeat. Score is points: 1 per block, more with upgrades.
 
 ## Platforms
 - [x] Android (primary target)
@@ -21,7 +21,8 @@ Every 10 blocks (then every 12, 14, ...) the game pauses and offers up to 3 rand
 - **Immortal Block**: +5% chance per level (max 3 levels, 15%) that the next block is an immortal block:
   golden and full-size. It stops wherever you drop it as long as it touches the tower, with no slicing and no
   re-centering. The next block then slides centered on it.
-New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
+- **Perfect Bonus**: perfect blocks give double points (1 level max for now).
+Upgrades are offered by blocks placed, not by score. New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
 
 ## Monetization
 None for now.

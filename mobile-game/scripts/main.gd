@@ -26,13 +26,18 @@ const UPGRADES := {
 		"max_level": 3,
 		"per_level": 0.05,  # +5% chance per level
 	},
+	"perfect": {
+		"name": "Perfect Bonus",
+		"max_level": 1,  # Each level adds +1 point to a perfect block (1 level = double).
+	},
 }
 const SAVE_PATH := "user://save.cfg"
 
 enum State { READY, PLAYING, UPGRADE, OVER }
 
 var state: State = State.READY
-var score := 0
+var score := 0   # Points shown to the player (and saved as the best).
+var blocks := 0  # Blocks placed; drives speed, colors and when upgrades are offered.
 var best := 0
 
 # Tower bookkeeping: each entry is { "pos": Vector3 (center), "size": Vector2 (x, z) }.
@@ -162,6 +167,7 @@ func _reset() -> void:
 	tower.clear()
 	debris.clear()
 	score = 0
+	blocks = 0
 	moving = null
 	moving_axis = 0
 	upgrade_levels.clear()
@@ -235,7 +241,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	if state == State.PLAYING and moving:
-		var speed := minf(BASE_SPEED + score * 0.1, MAX_SPEED)
+		var speed := minf(BASE_SPEED + blocks * 0.1, MAX_SPEED)
 		var p := moving.position
 		var top_pos: Vector3 = tower.back()["pos"]
 		var center_axis: float = top_pos[_vi()]
@@ -290,9 +296,10 @@ func _place() -> void:
 		var sp_pos := moving.position
 		moving.queue_free()
 		moving = null
+		blocks += 1
 		score += 1
-		_add_tower_block(sp_pos, START_SIZE, score, IMMORTAL_COLOR)
-		_set_background(score)
+		_add_tower_block(sp_pos, START_SIZE, blocks, IMMORTAL_COLOR)
+		_set_background(blocks)
 		moving_axis = 1 - moving_axis
 		_after_place()
 		return
@@ -307,9 +314,12 @@ func _place() -> void:
 	moving.queue_free()
 	moving = null
 
+	var points := 1
 	if absf(delta) <= PERFECT_TOLERANCE:
-		# Perfect: snap onto the tower, keep full size.
+		# Perfect: snap onto the tower, keep full size. The Perfect Bonus
+		# upgrade adds +1 point per level (level 1 = double points).
 		new_pos[vi] = top_pos[vi]
+		points += int(upgrade_levels.get("perfect", 0))
 	else:
 		# Slice: keep the overlapping part, drop the overhang.
 		new_size[moving_axis] = overlap
@@ -327,9 +337,10 @@ func _place() -> void:
 	else:
 		new_pos.x = top_pos.x
 
-	score += 1
-	_add_tower_block(new_pos, new_size, score, color)
-	_set_background(score)
+	blocks += 1
+	score += points
+	_add_tower_block(new_pos, new_size, blocks, color)
+	_set_background(blocks)
 	moving_axis = 1 - moving_axis
 	_after_place()
 
@@ -344,9 +355,9 @@ func _immortal_chance() -> float:
 ## Called after every placed block: offer an upgrade choice when one is due,
 ## otherwise just send in the next block.
 func _after_place() -> void:
-	if score >= next_upgrade:
+	if blocks >= next_upgrade:
 		upgrade_gap += UPGRADE_GAP_GROWTH
-		next_upgrade = score + upgrade_gap
+		next_upgrade = blocks + upgrade_gap
 		if _offer_upgrades():
 			return
 	_spawn_moving()
@@ -395,9 +406,15 @@ func _offer_upgrades() -> bool:
 func _upgrade_text(id: String) -> String:
 	var def: Dictionary = UPGRADES[id]
 	var level := int(upgrade_levels.get(id, 0))
-	var per := int(round(float(def["per_level"]) * 100.0))
-	return "%s  (%d/%d)\n+%d%% chance of immortal blocks\n(now %d%% -> %d%%)" % [
-		def["name"], level + 1, def["max_level"], per, level * per, (level + 1) * per]
+	var header := "%s  (%d/%d)" % [def["name"], level + 1, def["max_level"]]
+	match id:
+		"immortal":
+			var per := int(round(float(def["per_level"]) * 100.0))
+			return "%s\n+%d%% chance of immortal blocks\n(now %d%% -> %d%%)" % [
+				header, per, level * per, (level + 1) * per]
+		"perfect":
+			return "%s\nPerfect blocks give %dx points" % [header, level + 2]
+	return header
 
 
 ## id == "" means the player skipped.
