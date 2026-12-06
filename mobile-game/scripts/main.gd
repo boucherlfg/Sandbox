@@ -5,7 +5,7 @@ extends Node3D
 
 const BLOCK_HEIGHT := 0.5
 const START_SIZE := Vector2(3.0, 3.0)
-const SLIDE_RANGE := 4.5
+const SLIDE_RANGE_FACTOR := 1.5  # The block slides this many of its own lengths either side of the tower top.
 const PERFECT_TOLERANCE := 0.12
 const BASE_SPEED := 2.5       # Slide speed (units/sec) for the first block.
 const SPEED_GROWTH_FACTOR := 3.0  # The speed is multiplied by this...
@@ -570,6 +570,7 @@ var over_time := -1.0    # Seconds since game over (-1 = not over).
 var over_duration := 3.0
 var over_from_y := 0.0
 var view_scale := 1.0    # Camera view scale (1 = normal).
+var slide_range := 4.5  # Half the slide path of the current block: SLIDE_RANGE_FACTOR x its length.
 var z_stretch := 1.0  # Total length/width stretch applied by zoom blocks so far.
 var upgrade_levels: Dictionary = {}  # upgrade id -> times taken (blocks a curse gave count too)
 var cursed_taken: Dictionary = {}    # cursed outcome name -> times received
@@ -1272,11 +1273,11 @@ func _process(delta: float) -> void:
 		var top_pos: Vector3 = tower.back()["pos"]
 		var center_axis: float = top_pos[_vi()]
 		var v: float = p[_vi()] + moving_dir * speed * delta
-		if v > center_axis + SLIDE_RANGE * z_stretch:
-			v = center_axis + SLIDE_RANGE * z_stretch
+		if v > center_axis + slide_range:
+			v = center_axis + slide_range
 			moving_dir = -1.0
-		elif v < center_axis - SLIDE_RANGE * z_stretch:
-			v = center_axis - SLIDE_RANGE * z_stretch
+		elif v < center_axis - slide_range:
+			v = center_axis - slide_range
 			moving_dir = 1.0
 		p[_vi()] = v
 		moving.position = p
@@ -1336,9 +1337,10 @@ func _spawn_moving(forced_type := -1) -> void:
 	moving_size = top["size"]
 	if moving_small:
 		moving_size *= 1.0 - SMALL_SHRINK
+	slide_range = SLIDE_RANGE_FACTOR * moving_size[moving_axis]  # Depends only on the size of this block.
 	moving_dir = 1.0
 	var pos := Vector3(top_pos.x, top_pos.y + BLOCK_HEIGHT, top_pos.z)
-	pos[_vi()] -= SLIDE_RANGE * z_stretch
+	pos[_vi()] -= slide_range
 	var block_color := _block_color(tower.size())
 	if moving_immortal:
 		block_color = IMMORTAL_COLOR

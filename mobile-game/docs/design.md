@@ -59,6 +59,12 @@ before exporting (both the web and Android workflows); in the editor it reads "b
 Stacked in the top left corner (a label only takes room while it applies): HEIGHT (blocks in the tower), the perfect
 STREAK, the JACKPOT POT, the CURSED count, the PRISM multiplier and the MAGNET snap range.
 
+## Slide path
+A block slides back and forth along its axis, centered on the block below. The path reaches 1.5 block lengths either
+side of the tower top (half-path = 1.5 x the sliding block's length along the sliding axis, so 4.5 for the first
+block). It depends only on the size of the current block: a bigger block (zoom, doctor) travels further, a smaller one
+less. It no longer depends on the zoom count itself.
+
 ## Controls
 Single tap anywhere (touch emulated as left mouse click). Space/Enter on desktop.
 
@@ -82,7 +88,7 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
 - **Zoom**: adds 1 zoom block (orange) to the bag (unlimited picks). When placed, the whole tower grows by 15% of its initial size (15%, 30%, 45%...) in length
   and width (x and z) for the rest of the run, with no limit. Block height does not change and the camera never
   moves. It scores points equal to the girth of the tower (the top block's average width and length, after the
-  stretch) times the multipliers, instead of the base points. Block sizes and positions grow together, later blocks follow the new size, and the slide track grows with it.
+  stretch) times the multipliers, instead of the base points. Block sizes and positions grow together, later blocks follow the new size, and the slide track follows the size of the sliding block (see below).
 - **Prism**: adds 1 prism block (pale white) to the bag (unlimited picks). Every placed prism block that is
   visible on camera adds +1x to a score multiplier applied to the base score of all blocks (0 visible = 1x,
   2 visible = 3x). A "PRISM xN" label shows it while any prism is on screen.
