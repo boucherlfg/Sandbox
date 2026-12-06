@@ -125,10 +125,11 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   the base points (times prism). Average 3.5x.
   Every dice block still visible on screen retriggers: each adds its own roll to the total, shown in the toast ("DICE 4 + 2").
 - **Midas**: adds 1 Midas block (bronze gold) to the bag (unlimited picks). The next block you place after it scores
-  double, special blocks too (their own score is doubled). A "MIDAS" label shows while the touch is waiting. A Midas
-  placed right after another Midas is doubled and passes the touch on.
+  double, special blocks too (their own score is doubled). A "MIDAS" label shows while the touch is waiting. Midas
+  blocks placed one after the other accumulate: each doubles the next block again (two in a row = x4, and so on).
 - **Eraser**: adds 1 eraser block (pale teal) to the bag (unlimited picks). Placed, it removes one random cursed block
-  from your bag (and from the pause list), or does nothing if there is none.
+  from your bag (and from the pause list), or does nothing if there is none. It scores 1 point (times multipliers) for every cursed block eraser blocks have
+  removed this run, counting this one.
 - **Doctor**: adds 1 doctor block (rose) to the bag (unlimited picks). When placed it grows in length and width by
   5%, plus 5% for each extra life you have.
 - **Destiny**: adds 1 destiny block (violet) to the bag (unlimited picks). Placed perfectly, the next N blocks are

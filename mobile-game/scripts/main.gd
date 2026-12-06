@@ -514,7 +514,8 @@ var destiny_left := 0  # Blocks that are guaranteed to be good special blocks.
 var destiny_label: Label
 var snail_label: Label
 var lives := 0  # Extra lives: each saves you from one death.
-var midas_pending := false  # The next placed block scores double.
+var midas_stack := 0  # Midas blocks placed in a row: the next block scores x2 for each.
+var erased_count := 0  # Cursed blocks removed by eraser blocks this run.
 var lives_label: Label
 var perfect_label: Label
 var midas_label: Label
@@ -875,7 +876,8 @@ func _reset() -> void:
 	wish_points = 0
 	cursed_placed = 0
 	lives = 0
-	midas_pending = false
+	midas_stack = 0
+	erased_count = 0
 	destiny_left = 0
 	speed_boost = 1.0
 	speed_blocks = 0
@@ -1444,7 +1446,8 @@ func _place() -> void:
 	var hi := minf(top_pos[vi] + top_len / 2.0, moving.position[vi] + move_len / 2.0)
 	var overlap := hi - lo
 	var prism_mult := _mult_without_perfect() * perfect_mult  # Prisms and snails in view times the perfect multiplier; applies to every block.
-	var midas_active := midas_pending  # A Midas before this block doubles its score.
+	var midas_active := midas_stack > 0  # Midas blocks before this block double its score each.
+	var midas_mult := pow(MIDAS_MULT, midas_stack)
 
 	if moving_immortal:
 		# Immortal blocks: land wherever you drop them, as long as they touch
@@ -1461,8 +1464,8 @@ func _place() -> void:
 		blocks += 1
 		if moving_rock:
 			base_points += ROCK_BASE_STEP
-		score += base_points * prism_mult * (MIDAS_MULT if midas_active else 1.0)
-		midas_pending = false
+		score += base_points * prism_mult * midas_mult
+		midas_stack = 0
 		_add_tower_block(sp_pos, moving_size, blocks, sp_color)
 		tower.back()["points"] = float(base_points * prism_mult)
 		tower.back()["special"] = true  # Immortal blocks are special.
@@ -1545,8 +1548,12 @@ func _place() -> void:
 			roll_sum += r
 		points = float(roll_sum * base_points * prism_mult)
 		_show_toast("DICE  %s" % " + ".join(rolls.map(func(r): return str(r))))
+	if moving_eraser:
+		if _erase_cursed():
+			erased_count += 1
+		points = float(erased_count * prism_mult)  # One point per cursed block erased so far.
 	if midas_active:
-		points *= MIDAS_MULT
+		points *= midas_mult
 	var jackpot_won := false
 	if moving_jackpot:
 		if randf() < JACKPOT_CHANCE:
@@ -1587,7 +1594,7 @@ func _place() -> void:
 		cursed_placed += 1
 	if moving_clutter:
 		_add_to_bag(BlockType.NORMAL, CLUTTER_ADD)
-	midas_pending = moving_midas  # The touch is used up, unless this block is a Midas too.
+	midas_stack = midas_stack + 1 if moving_midas else 0  # Used up, unless this block is a Midas too: they accumulate.
 	if moving_speed:
 		speed_blocks += 1
 		speed_boost = minf(speed_boost * SPEED_BLOCK_STEP, SPEED_BLOCK_MAX)
@@ -1610,8 +1617,6 @@ func _place() -> void:
 		upgrade_levels["extralife"] = maxi(int(upgrade_levels.get("extralife", 0)) - 1, 0)
 		while bag.count(BlockType.EXTRALIFE) > maxi(left, 0):
 			bag.remove_at(bag.find(BlockType.EXTRALIFE))
-	if moving_eraser:
-		_erase_cursed()
 	if moving_wish:
 		# Always gives the wish, and the block is used up: gone from the bag for good.
 		wish_points += 1
@@ -1696,7 +1701,7 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 			if perfect:
 				perfect_mult += PERFECT_MULT_STEP
 		BlockType.MIDAS:
-			midas_pending = true
+			midas_stack += 1
 		BlockType.DESTINY:
 			if perfect:
 				destiny_left += wish_points
@@ -1705,7 +1710,9 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 		BlockType.EXTRALIFE:
 			lives += 1
 		BlockType.ERASER:
-			_erase_cursed()
+			if _erase_cursed():
+				erased_count += 1
+			pts = float(erased_count) * mult
 		BlockType.REAPER:
 			_reap()
 		BlockType.KARMA:
@@ -1749,14 +1756,14 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 
 
 ## Eraser effect: removes one random cursed block from the bag (and the pause list).
-func _erase_cursed() -> void:
+func _erase_cursed() -> bool:
 	var present: Array = []
 	for outcome in BAD_OUTCOMES:
 		if _bag_count(int(outcome["type"])) > 0:
 			present.append(outcome)
 	if present.is_empty():
 		_show_toast("NOTHING TO ERASE")
-		return
+		return false
 	var outcome: Dictionary = present.pick_random()
 	var type := int(outcome["type"])
 	bag_template[type] = _bag_count(type) - 1
@@ -1768,6 +1775,7 @@ func _erase_cursed() -> void:
 	var name_key: String = outcome["name"]
 	cursed_taken[name_key] = maxi(int(cursed_taken.get(name_key, 0)) - 1, 0)
 	_show_toast("ERASED  %s" % name_key)
+	return true
 
 
 ## Bomb effect. `bomb` is the node just placed on top of the tower. Removes up to BOMB_BLOCKS
@@ -2115,9 +2123,9 @@ func _upgrade_desc(id: String) -> String:
 		"dice":
 			return "When placed, roll a dice and score that many times the base points. Retriggers every visible dice."
 		"midas":
-			return "When placed, the next block you place scores double, special blocks included."
+			return "When placed, the next block scores double. Midas blocks accumulate when placed one after the other."
 		"eraser":
-			return "When placed, it removes one cursed block from your bag."
+			return "When placed, remove one cursed block from your bag. Scores one point per cursed block removed by eraser blocks."
 		"karma":
 			return "When placed, scores as many points as the cursed blocks you have placed."
 		"wish":
@@ -2442,8 +2450,8 @@ func _update_prism_hud() -> void:
 	snail_label.text = "COLD  +%s" % _fmt_points(snails * _snail_bonus())
 	lives_label.visible = lives > 0
 	lives_label.text = "LIVES  %d" % lives
-	midas_label.visible = midas_pending
-	midas_label.text = "MIDAS  next block x%d" % int(MIDAS_MULT)
+	midas_label.visible = midas_stack > 0
+	midas_label.text = "MIDAS  next block x%d" % int(pow(MIDAS_MULT, midas_stack))
 	cursed_label.visible = cursed_placed > 0
 	cursed_label.text = "CURSED  %d" % cursed_placed
 	streak_label.visible = perfect_streak > 0
