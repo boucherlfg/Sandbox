@@ -37,6 +37,9 @@ Every 10 blocks (then every 12, 14, ...) the game pauses and offers up to 3 rand
   2 visible = 3x). A "PRISM xN" label shows it while any prism is on screen.
 - **Cold Block**: adds 1 cold block (indigo) to the bag (unlimited picks). Every cold block placed slows the sliding
   block by 15% for the rest of the run (multiplicatively, never below 40% speed).
+- **Treasure Block**: adds 1 treasure block (emerald) to the bag (unlimited picks). Placed perfectly (or snapped
+  perfectly by a magnet), it immediately offers an upgrade choice ("TREASURE FOUND!"), in addition to the
+  scheduled ones. Placed imperfectly it is just a normal block.
 Upgrades are offered by blocks placed, not by score. New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
 
 ## Monetization

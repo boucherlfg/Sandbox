@@ -49,6 +49,10 @@ const COLD_COLOR := Color(0.45, 0.55, 1.0)
 const COLD_SLOW_FACTOR := 0.85
 const COLD_MIN_SPEED_SCALE := 0.4
 
+# Treasure blocks: emerald. Placed perfectly, a treasure block gives you an upgrade
+# choice right away (on top of the regular scheduled ones).
+const TREASURE_COLOR := Color(0.2, 0.8, 0.5)
+
 # Prism blocks: pale white. Placed prism blocks that are visible on camera multiply
 # the base score of every block: 1x plus PRISM_MULT_STEP per visible prism block.
 const PRISM_COLOR := Color(0.85, 0.92, 1.0)
@@ -56,7 +60,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE }
 const BAG_START_NORMAL := 20
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -73,6 +77,7 @@ const BAG_ZOOM_PER_UPGRADE := 1      # Added each time Zoom Block is taken.
 const BAG_ROCK_PER_UPGRADE := 1      # Added each time Rock Block is taken.
 const BAG_PRISM_PER_UPGRADE := 1     # Added each time Prism Block is taken.
 const BAG_COLD_PER_UPGRADE := 1      # Added each time Cold Block is taken.
+const BAG_TREASURE_PER_UPGRADE := 1  # Added each time Treasure Block is taken.
 const PRISM_MULT_STEP := 1           # Multiplier added per visible prism block.
 const UNLIMITED := -1  # max_level value for upgrades that can be taken forever.
 const UPGRADES := {
@@ -94,6 +99,11 @@ const UPGRADES := {
 	"zoom": {
 		"name": "Zoom Block",
 		"icon": "res://art/zoom.svg",
+		"max_level": UNLIMITED,
+	},
+	"treasure": {
+		"name": "Treasure Block",
+		"icon": "res://art/treasure.svg",
 		"max_level": UNLIMITED,
 	},
 	"cold": {
@@ -137,6 +147,9 @@ var moving_rock := false
 var base_points := 1  # Points a normal block scores; Rock blocks raise it.
 var moving_prism := false
 var moving_cold := false
+var moving_treasure := false
+var treasure_pending := false      # A treasure block was just placed perfectly.
+var pending_offers: Array[String] = []  # Titles of upgrade offers still to show.
 var cold_count := 0  # Cold blocks placed this run.
 var magnet_label: Label
 var prism_label: Label
@@ -311,6 +324,8 @@ func _reset() -> void:
 	perfect_mult = 1.0
 	base_points = 1
 	cold_count = 0
+	treasure_pending = false
+	pending_offers.clear()
 	blocks = 0
 	moving = null
 	moving_axis = 0
@@ -441,6 +456,7 @@ func _spawn_moving() -> void:
 	moving_rock = type == BlockType.ROCK
 	moving_prism = type == BlockType.PRISM
 	moving_cold = type == BlockType.COLD
+	moving_treasure = type == BlockType.TREASURE
 	moving_size = top["size"]
 	moving_dir = 1.0
 	var pos := Vector3(top_pos.x, top_pos.y + BLOCK_HEIGHT, top_pos.z)
@@ -460,6 +476,8 @@ func _spawn_moving() -> void:
 		block_color = PRISM_COLOR
 	elif moving_cold:
 		block_color = COLD_COLOR
+	elif moving_treasure:
+		block_color = TREASURE_COLOR
 	moving = _make_block(pos, moving_size, block_color)
 	tower_root.add_child(moving)
 
@@ -547,6 +565,8 @@ func _place() -> void:
 		tower.back()["prism"] = true
 	if moving_cold:
 		cold_count += 1
+	if moving_treasure and perfect_placed:
+		treasure_pending = true
 	if moving_magnet and perfect_placed:
 		tower.back()["magnet"] = true  # Now a magnet while it stays in view.
 	if magnet_snap and not drop_pos.is_equal_approx(new_pos):
@@ -591,14 +611,28 @@ func _bag_count(type: int) -> int:
 ## Called after every placed block: offer an upgrade choice when one is due,
 ## otherwise just send in the next block.
 func _after_place() -> void:
+	var offers: Array[String] = []
 	if blocks >= next_upgrade:
 		upgrade_gap += UPGRADE_GAP_GROWTH
 		last_upgrade = blocks
 		next_upgrade = blocks + upgrade_gap
-		if _offer_upgrades():
-			return
+		offers.append("CHOOSE AN UPGRADE")
+	if treasure_pending:
+		treasure_pending = false
+		offers.append("TREASURE FOUND!")
+	pending_offers = offers
+	if _show_next_offer():
+		return
 	_spawn_moving()
 	_update_ui()
+
+
+## Shows the next queued upgrade offer. Returns false when none are left.
+func _show_next_offer() -> bool:
+	while not pending_offers.is_empty():
+		if _offer_upgrades(pending_offers.pop_front()):
+			return true
+	return false
 
 
 ## Ids of upgrades that haven't reached their max level yet.
@@ -613,7 +647,7 @@ func _available_upgrades() -> Array:
 
 ## Shows up to CHOICES_PER_OFFER random upgrades that aren't maxed out, plus Skip.
 ## Returns false (and shows nothing) if every upgrade is maxed.
-func _offer_upgrades() -> bool:
+func _offer_upgrades(title_text: String = "CHOOSE AN UPGRADE") -> bool:
 	var available := _available_upgrades()
 	if available.is_empty():
 		return false
@@ -623,7 +657,7 @@ func _offer_upgrades() -> bool:
 	for c in upgrade_box.get_children():
 		c.queue_free()
 	var title := Label.new()
-	title.text = "CHOOSE AN UPGRADE"
+	title.text = title_text
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 44)
 	upgrade_box.add_child(title)
@@ -704,6 +738,8 @@ func _upgrade_desc(id: String) -> String:
 		"magnet":
 			return "Adds %d magnet block to the bag. Placed perfectly, it makes all blocks snap to the middle (+%.1f range) while on screen. Stacks" % [
 				BAG_MAGNET_PER_UPGRADE, MAGNET_SNAP_PER_BLOCK]
+		"treasure":
+			return "Adds %d treasure block to the bag. Placed perfectly, it gives you an upgrade" % BAG_TREASURE_PER_UPGRADE
 		"cold":
 			return "Adds %d cold block to the bag. When placed, it slows the sliding block by %d%% for the rest of the run" % [
 				BAG_COLD_PER_UPGRADE, int(round((1.0 - COLD_SLOW_FACTOR) * 100.0))]
@@ -740,7 +776,11 @@ func _on_upgrade_chosen(id: String) -> void:
 				_add_to_bag(BlockType.PRISM, BAG_PRISM_PER_UPGRADE)
 			"cold":
 				_add_to_bag(BlockType.COLD, BAG_COLD_PER_UPGRADE)
+			"treasure":
+				_add_to_bag(BlockType.TREASURE, BAG_TREASURE_PER_UPGRADE)
 	upgrade_root.visible = false
+	if _show_next_offer():
+		return  # Another offer is queued (e.g. scheduled one plus a treasure).
 	state = State.PLAYING
 	_spawn_moving()
 	_update_ui()
@@ -756,6 +796,7 @@ func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> Me
 	mat.roughness = 0.9
 	if color == IMMORTAL_COLOR or color == MAGNET_COLOR or color == PERFECT_COLOR \
 			or color == ZOOM_COLOR or color == PRISM_COLOR or color == COLD_COLOR \
+			or color == TREASURE_COLOR \
 			or color == ROCK_COLOR:
 		mat.emission_enabled = true
 		mat.emission = color
@@ -788,6 +829,8 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["prism"]["icon"]
 	if color == COLD_COLOR:
 		return UPGRADES["cold"]["icon"]
+	if color == TREASURE_COLOR:
+		return UPGRADES["treasure"]["icon"]
 	return ""
 
 
