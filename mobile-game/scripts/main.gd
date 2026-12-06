@@ -9,8 +9,8 @@ const SLIDE_RANGE := 4.5
 const PERFECT_TOLERANCE := 0.12
 const BASE_SPEED := 4.0
 const MAX_SPEED := 9.0
-const VIEW_HEIGHT := 14.0  # World units visible vertically (minimum).
-const VIEW_WIDTH := 10.5   # World units visible horizontally (minimum).
+const VIEW_HEIGHT := 20.0  # World units visible vertically (minimum).
+const VIEW_WIDTH := 14.0   # World units visible horizontally (minimum).
 const SAVE_PATH := "user://save.cfg"
 
 enum State { READY, PLAYING, OVER }
@@ -319,7 +319,7 @@ func _camera_focus_y() -> float:
 func _camera_target(y_offset: float) -> Vector3:
 	# Follow the top block sideways too, since slicing shifts the tower's center.
 	var top_pos: Vector3 = tower.back()["pos"]
-	return Vector3(top_pos.x, _camera_focus_y() - 2.0 + y_offset, top_pos.z)
+	return Vector3(top_pos.x, _camera_focus_y() + 0.5 + y_offset, top_pos.z)
 
 
 func _update_camera(delta: float) -> void:
