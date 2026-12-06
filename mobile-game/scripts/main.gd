@@ -977,7 +977,7 @@ func _make_upgrade_card(id: String) -> Button:
 	var def: Dictionary = UPGRADES[id]
 	var level := int(upgrade_levels.get(id, 0))
 	var card := Button.new()
-	card.custom_minimum_size = Vector2(216, 400)
+	card.custom_minimum_size = Vector2(216, 520)
 	card.pressed.connect(_on_upgrade_chosen.bind(id))
 
 	var box := VBoxContainer.new()
@@ -1017,40 +1017,35 @@ func _card_label(text: String, font_size: int, alpha: float) -> Label:
 
 
 func _upgrade_desc(id: String) -> String:
-	var level := int(upgrade_levels.get(id, 0))
+	# Say what the block does, not that it goes into the bag.
 	match id:
 		"immortal":
-			var n := _bag_count(BlockType.IMMORTAL)
-			return "Adds %d immortal block to the bag\n(%d -> %d)" % [
-				BAG_IMMORTAL_PER_UPGRADE, n, n + BAG_IMMORTAL_PER_UPGRADE]
+			return "Never cut. Stays where you drop it and keeps the tower's width."
 		"magnet":
-			return "Adds %d magnet block to the bag. Placed perfectly, it makes all blocks snap to the middle (+%.1f range) while on screen. Stacks" % [
-				BAG_MAGNET_PER_UPGRADE, MAGNET_SNAP_PER_BLOCK]
+			return "Placed perfectly, it pulls every block toward the middle while it is on screen. Stacks."
 		"curse":
-			return "Adds %d random special blocks to the bag... and %d random cursed block" % [
+			return "%d random special blocks, plus %d random cursed block." % [
 				CURSE_GOOD_COUNT, CURSE_BAD_COUNT]
 		"pulse":
-			return "Adds %d pulse block to the bag. It grows and shrinks while sliding, and stays the size it had when you placed it, uncut" % BAG_PULSE_PER_UPGRADE
+			return "Grows and shrinks while sliding. Stays the size it had when placed, uncut."
 		"sacrifice":
-			return "Adds %d sacrifice block to the bag. Bonus points for what you cut off: +1 per 5%%, +3 per 10%%, +6 per 15%%, +10 per 20%%..." % BAG_SACRIFICE_PER_UPGRADE
+			return "Bonus points for what you cut off: 5% = +1, 10% = +3, 15% = +6, 20% = +10..."
 		"blackhole":
-			return "Adds %d black hole block to the bag. Once placed, later blocks slow down more and more as they near its center" % BAG_BLACKHOLE_PER_UPGRADE
+			return "Once placed, later blocks slow down as they near its center."
 		"treasure":
-			return "Adds %d treasure block to the bag. Placed perfectly, it gives you an upgrade" % BAG_TREASURE_PER_UPGRADE
+			return "Placed perfectly, it gives you an upgrade."
 		"cold":
-			return "Adds %d cold block to the bag. When placed, it slows the sliding block by %d%% for the rest of the run" % [
-				BAG_COLD_PER_UPGRADE, int(round((1.0 - COLD_SLOW_FACTOR) * 100.0))]
+			return "When placed, slows the sliding block by %d%% for the rest of the run." % int(
+				round((1.0 - COLD_SLOW_FACTOR) * 100.0))
 		"prism":
-			return "Adds %d prism block to the bag. While on screen, each prism adds +%dx to the base score of all blocks" % [
-				BAG_PRISM_PER_UPGRADE, PRISM_MULT_STEP]
+			return "While on screen, each prism adds +%dx to the base score of all blocks." % PRISM_MULT_STEP
 		"rock":
-			return "Adds %d rock block to the bag. When placed, every block scores +%d more for the rest of the run" % [
-				BAG_ROCK_PER_UPGRADE, ROCK_BASE_STEP]
+			return "When placed, every block scores +%d more for the rest of the run." % ROCK_BASE_STEP
 		"zoom":
-			return "Adds %d zoom block to the bag. When placed, every block stretches along the z axis" % BAG_ZOOM_PER_UPGRADE
+			return "When placed, stretches every block along the z axis."
 		"perfect":
-			return "Adds %d perfect block to the bag. Each one placed perfectly raises your perfect multiplier by %.1fx and scores it (now %.1fx)" % [
-				BAG_PERFECT_PER_UPGRADE, PERFECT_MULT_STEP, perfect_mult]
+			return "Placed perfectly, it raises your perfect multiplier by %.0fx and scores it (now %.0fx)." % [
+				PERFECT_MULT_STEP, perfect_mult]
 	return ""
 
 
