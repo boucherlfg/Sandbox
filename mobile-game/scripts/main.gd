@@ -14,13 +14,19 @@ const VIEW_WIDTH := 9.0   # World units visible horizontally (minimum).
 # Immortal blocks: golden, full-size, and easy to land. Gained through upgrades.
 const IMMORTAL_COLOR := Color(1.0, 0.82, 0.25)
 
-# Magnet blocks: pink. Once the Magnet upgrade is taken, each new block has a
-# MAGNET_CHANCE of being one. If a magnet block is dropped within the snap range
-# of the middle, it snaps there and counts as a perfect placement. The range
-# grows with each upgrade level (index 0 = not taken).
+# Magnet blocks: pink. If one is dropped within the snap range of the middle,
+# it snaps there and counts as a perfect placement. The range grows with each
+# Magnet upgrade level (index 0 = not taken).
 const MAGNET_COLOR := Color(0.95, 0.45, 0.8)
-const MAGNET_CHANCE := 0.2
 const MAGNET_RANGES := [0.0, 0.3, 0.5, 0.8]  # World units; block width is 3.
+
+# Block types come from a shuffled bag that is drawn without replacement and
+# refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
+# add special blocks to it.
+enum BlockType { NORMAL, IMMORTAL, MAGNET }
+const BAG_START_NORMAL := 20
+const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
+const BAG_MAGNET_ON_FIRST := 5       # Added the first time Magnet Block is taken.
 
 # An upgrade choice is offered every UPGRADE_FIRST_GAP blocks, and each following
 # gap is UPGRADE_GAP_GROWTH blocks longer. Add new upgrades to this table
@@ -34,7 +40,6 @@ const UPGRADES := {
 	"immortal": {
 		"name": "Immortal Block",
 		"max_level": 3,
-		"per_level": 0.05,  # +5% chance per level
 	},
 	"magnet": {
 		"name": "Magnet Block",
@@ -64,6 +69,8 @@ var debris: Array[Dictionary] = []
 var moving_immortal := false
 var moving_magnet := false
 var upgrade_levels: Dictionary = {}  # upgrade id -> times taken
+var bag_template: Dictionary = {}    # BlockType -> how many are in a full bag
+var bag: Array[int] = []             # Block types still to be drawn this round
 var upgrade_gap := UPGRADE_FIRST_GAP
 var next_upgrade := UPGRADE_FIRST_GAP  # Score at which the next choice is offered.
 var upgrade_root: Control
@@ -186,6 +193,8 @@ func _reset() -> void:
 	moving = null
 	moving_axis = 0
 	upgrade_levels.clear()
+	bag_template = { BlockType.NORMAL: BAG_START_NORMAL }
+	_refill_bag()
 	upgrade_gap = UPGRADE_FIRST_GAP
 	next_upgrade = UPGRADE_FIRST_GAP
 	upgrade_root.visible = false
@@ -282,7 +291,9 @@ func _vi() -> int:
 func _spawn_moving() -> void:
 	var top: Dictionary = tower.back()
 	var top_pos: Vector3 = top["pos"]
-	_roll_block_type()
+	var type := _draw_block_type()
+	moving_immortal = type == BlockType.IMMORTAL
+	moving_magnet = type == BlockType.MAGNET
 	moving_size = START_SIZE if moving_immortal else top["size"]
 	moving_dir = 1.0
 	var pos := Vector3(top_pos.x, top_pos.y + BLOCK_HEIGHT, top_pos.z)
@@ -369,28 +380,34 @@ func _place() -> void:
 
 # ------------------------------------------------------------- upgrades ----
 
-## Picks this block's type with a single roll, so the types are mutually
-## exclusive and each keeps exactly its own chance (no type has priority).
-## If the chances ever add up to more than 100%, they are scaled down evenly.
-func _roll_block_type() -> void:
-	var p_immortal := _immortal_chance()
-	var p_magnet := MAGNET_CHANCE if _magnet_level() > 0 else 0.0
-	var total := p_immortal + p_magnet
-	if total > 1.0:
-		p_immortal /= total
-		p_magnet /= total
-	var r := randf()
-	moving_immortal = r < p_immortal
-	moving_magnet = not moving_immortal and r < p_immortal + p_magnet
+func _refill_bag() -> void:
+	bag.clear()
+	for type in bag_template:
+		for n in int(bag_template[type]):
+			bag.append(type)
+	bag.shuffle()
+
+
+func _draw_block_type() -> int:
+	if bag.is_empty():
+		_refill_bag()
+	return bag.pop_back()
+
+
+## Adds blocks to the bag permanently and to the current round right away.
+func _add_to_bag(type: int, count: int) -> void:
+	bag_template[type] = int(bag_template.get(type, 0)) + count
+	for n in count:
+		bag.append(type)
+	bag.shuffle()
+
+
+func _bag_count(type: int) -> int:
+	return int(bag_template.get(type, 0))
 
 
 func _magnet_level() -> int:
 	return int(upgrade_levels.get("magnet", 0))
-
-
-func _immortal_chance() -> float:
-	var def: Dictionary = UPGRADES["immortal"]
-	return int(upgrade_levels.get("immortal", 0)) * float(def["per_level"])
 
 
 ## Called after every placed block: offer an upgrade choice when one is due,
@@ -450,11 +467,14 @@ func _upgrade_text(id: String) -> String:
 	var header := "%s  (%d/%d)" % [def["name"], level + 1, def["max_level"]]
 	match id:
 		"immortal":
-			var per := int(round(float(def["per_level"]) * 100.0))
-			return "%s\n+%d%% chance of immortal blocks\n(now %d%% -> %d%%)" % [
-				header, per, level * per, (level + 1) * per]
+			var n := _bag_count(BlockType.IMMORTAL)
+			return "%s\nAdds %d immortal block to the bag\n(%d -> %d in the bag)" % [
+				header, BAG_IMMORTAL_PER_UPGRADE, n, n + BAG_IMMORTAL_PER_UPGRADE]
 		"magnet":
-			return "%s\nMagnet blocks snap to the middle\n(snap range %.1f -> %.1f)" % [
+			if level == 0:
+				return "%s\nAdds %d magnet blocks to the bag; they snap to the middle\n(snap range %.1f)" % [
+					header, BAG_MAGNET_ON_FIRST, MAGNET_RANGES[1]]
+			return "%s\nMagnet blocks snap from further away\n(snap range %.1f -> %.1f)" % [
 				header, MAGNET_RANGES[level], MAGNET_RANGES[level + 1]]
 		"perfect":
 			return "%s\nPerfect blocks give %dx points\n(now %dx -> %dx)" % [
@@ -466,6 +486,12 @@ func _upgrade_text(id: String) -> String:
 func _on_upgrade_chosen(id: String) -> void:
 	if id != "":
 		upgrade_levels[id] = int(upgrade_levels.get(id, 0)) + 1
+		match id:
+			"immortal":
+				_add_to_bag(BlockType.IMMORTAL, BAG_IMMORTAL_PER_UPGRADE)
+			"magnet":
+				if int(upgrade_levels[id]) == 1:
+					_add_to_bag(BlockType.MAGNET, BAG_MAGNET_ON_FIRST)
 	upgrade_root.visible = false
 	state = State.PLAYING
 	_spawn_moving()
