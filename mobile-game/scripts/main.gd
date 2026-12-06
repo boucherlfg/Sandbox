@@ -77,11 +77,13 @@ const LOCKDOWN_ICON := "res://art/lockdown.svg"
 const LOCKDOWN_BLOCKS := 10
 
 # Pulse blocks: lime. The block breathes in and out while it slides, between
-# (1 - PULSE_AMPLITUDE) and (1 + PULSE_AMPLITUDE) of its normal size. Placed, it
+# PULSE_MIN_SCALE and PULSE_MAX_SCALE of its normal size (it never grows past the block
+# behind it, so it can't be used to widen the tower). Placed, it
 # keeps whatever size it had at that moment and is never cut (like an immortal block,
 # it still has to touch the tower, and it stays where you drop it).
 const PULSE_COLOR := Color(0.7, 0.9, 0.2)
-const PULSE_AMPLITUDE := 0.4
+const PULSE_MIN_SCALE := 0.6
+const PULSE_MAX_SCALE := 1.0
 const PULSE_SPEED := 4.0  # Radians per second (a full breath takes about 1.6 s).
 
 # Sacrifice blocks: crimson. The more of the block you cut off, the more points it
@@ -562,7 +564,7 @@ func _process(delta: float) -> void:
 		var speed := minf(BASE_SPEED * pow(SPEED_GROWTH_FACTOR, blocks / float(SPEED_GROWTH_BLOCKS)), MAX_SPEED) * _cold_speed_scale() * _blackhole_speed_scale(moving.position)
 		if moving_pulse:
 			pulse_t += delta
-			pulse_scale = 1.0 + PULSE_AMPLITUDE * sin(pulse_t * PULSE_SPEED)
+			pulse_scale = lerpf(PULSE_MIN_SCALE, PULSE_MAX_SCALE, (1.0 + sin(pulse_t * PULSE_SPEED)) / 2.0)
 			moving.scale = Vector3(pulse_scale, 1.0, pulse_scale)
 		var p := moving.position
 		var top_pos: Vector3 = tower.back()["pos"]
