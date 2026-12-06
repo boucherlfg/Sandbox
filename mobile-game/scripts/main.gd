@@ -193,8 +193,8 @@ const SPEED_COLOR := Color(0.1, 0.85, 0.9)
 # A lightning in that list strikes the blocks before it too, so lightning blocks compound.
 # Taps closer together than this are ignored while playing (no accidental double taps).
 const TAP_COOLDOWN_MSEC := 250
-# Recycle blocks: olive. While one is visible on screen, every special block you place goes
-# back into the bag (except wish and extra life blocks, which are used up).
+# Recycle blocks: olive. When drawn, a recycle block is never played itself: it turns into a copy
+# of the last special block in the tower (not cursed, wish or extra life), for you to play.
 const RECYCLE_COLOR := Color(0.6, 0.6, 0.2)
 const LIGHTNING_COLOR := Color(1.0, 0.93, 0.3)
 const LIGHTNING_STRIKES := 3
@@ -516,7 +516,6 @@ var moving_elite := false
 var moving_socialist := false
 var moving_speed := false
 var moving_lightning := false
-var moving_recycle := false
 var last_tap_msec := 0
 var special_history: Array = []  # Replayable special blocks placed this run: { type, perfect, points }.
 var run_gen := 0  # Bumped on every restart so old lightning strikes stop.
@@ -1295,6 +1294,11 @@ func _spawn_moving(forced_type := -1) -> void:
 	var top: Dictionary = tower.back()
 	var top_pos: Vector3 = top["pos"]
 	var type := forced_type if forced_type >= 0 else _draw_block_type()
+	if type == BlockType.RECYCLE:
+		# A recycle block is never played itself: it becomes a copy of the last special block in the tower.
+		var copy := _recycle_target()
+		_show_toast("RECYCLE  %s" % (BLOCK_NAMES[copy] if copy != BlockType.NORMAL else "nothing to copy"), RECYCLE_COLOR)
+		type = copy
 	moving_wish = type == BlockType.WISH
 	moving_karma = type == BlockType.KARMA
 	moving_extralife = type == BlockType.EXTRALIFE
@@ -1310,7 +1314,6 @@ func _spawn_moving(forced_type := -1) -> void:
 	moving_socialist = type == BlockType.SOCIALIST
 	moving_speed = type == BlockType.SPEED
 	moving_lightning = type == BlockType.LIGHTNING
-	moving_recycle = type == BlockType.RECYCLE
 	moving_immortal = type == BlockType.IMMORTAL
 	moving_magnet = type == BlockType.MAGNET
 	moving_perfect = type == BlockType.PERFECT
@@ -1390,8 +1393,6 @@ func _spawn_moving(forced_type := -1) -> void:
 		block_color = SPEED_COLOR
 	elif moving_lightning:
 		block_color = LIGHTNING_COLOR
-	elif moving_recycle:
-		block_color = RECYCLE_COLOR
 	elif moving_jackpot:
 		block_color = JACKPOT_COLOR
 	elif moving_blackhole:
@@ -1501,9 +1502,7 @@ func _place() -> void:
 		_add_tower_block(sp_pos, moving_size, blocks, sp_color)
 		tower.back()["points"] = float(base_points * prism_mult)
 		tower.back()["special"] = true  # Immortal blocks are special.
-		if _visible_count("recycle") > 0:
-			bag.append(BlockType.IMMORTAL)  # Recycled: back into the bag.
-			bag.shuffle()
+		tower.back()["type"] = BlockType.IMMORTAL
 		_set_background(blocks)
 		moving_axis = 1 - moving_axis
 		_after_place()
@@ -1610,12 +1609,11 @@ func _place() -> void:
 	var placed := _add_tower_block(new_pos, new_size, blocks, color)
 	tower.back()["points"] = points  # What this block earned (a bomb scores it again).
 	tower.back()["special"] = moving_type != BlockType.NORMAL
+	tower.back()["type"] = moving_type
 	if perfect_placed:
 		_perfect_vfx(new_pos, new_size, color)
 	if moving_prism:
 		tower.back()["prism"] = true
-	if moving_recycle:
-		tower.back()["recycle"] = true
 	if moving_dice:
 		tower.back()["dice"] = true  # Retriggers whenever a new dice block is placed while this one is visible.
 	if moving_cold:
@@ -1683,11 +1681,6 @@ func _place() -> void:
 		placed.create_tween().tween_property(placed, "position", new_pos, MAGNET_SNAP_TIME) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_effect_vfx(new_pos, new_size, color, perfect_placed, midas_active, jackpot_won)
-	if moving_type != BlockType.NORMAL and not _is_cursed_type(moving_type) \
-			and moving_type != BlockType.WISH and moving_type != BlockType.EXTRALIFE \
-			and _visible_count("recycle") > 0:
-		bag.append(moving_type)  # Recycled: it goes back into the bag.
-		bag.shuffle()
 	if moving_lightning and perfect_placed:
 		_lightning(special_history.size(), 0, [LIGHTNING_MAX_STRIKES])  # Not awaited: strikes play out over time.
 	if moving_type in LIGHTNING_REPLAYABLE:
@@ -1885,6 +1878,18 @@ func _refill_bag() -> void:
 	bag.shuffle()
 
 
+## The type of the most recent special block in the tower that a recycle block can copy
+## (not cursed, not a recycle, and not the wish / extra life blocks, which are used up).
+func _recycle_target() -> int:
+	for i in range(tower.size() - 1, 0, -1):
+		var t := int(tower[i].get("type", BlockType.NORMAL))
+		if t == BlockType.NORMAL or t == BlockType.RECYCLE or _is_cursed_type(t) \
+				or t == BlockType.WISH or t == BlockType.EXTRALIFE:
+			continue
+		return t
+	return BlockType.NORMAL
+
+
 func _draw_block_type() -> int:
 	if lockdown_left > 0:
 		lockdown_left -= 1
@@ -1894,9 +1899,27 @@ func _draw_block_type() -> int:
 		var good := _draw_good_special()
 		if good >= 0:
 			return good
-	if bag.is_empty():
-		_refill_bag()
-	return bag.pop_back()
+	return _pick_from_template(false)  # With replacement: every block always stays in the bag.
+
+
+## A random block from the bag (weighted by how many of each you own); the bag is not depleted.
+## good_only: only good special blocks. Returns -1 if there is none.
+func _pick_from_template(good_only: bool) -> int:
+	var total := 0
+	for t in bag_template:
+		if good_only and (t == BlockType.NORMAL or _is_cursed_type(t)):
+			continue
+		total += int(bag_template[t])
+	if total <= 0:
+		return -1 if good_only else BlockType.NORMAL
+	var roll := randi_range(1, total)
+	for t in bag_template:
+		if good_only and (t == BlockType.NORMAL or _is_cursed_type(t)):
+			continue
+		roll -= int(bag_template[t])
+		if roll <= 0:
+			return t
+	return BlockType.NORMAL
 
 
 ## Adds blocks to the bag permanently and to the current round right away.
@@ -2155,7 +2178,7 @@ func _upgrade_desc(id: String) -> String:
 		"jackpot":
 			return "When placed, you have %d%% to win the pot. Otherwise, the score is added to the pot. The pot is worth +1x per miss." % int(JACKPOT_CHANCE * 100.0)
 		"recycle":
-			return "While visible, all special blocks are put back in the bag when played."
+			return "When drawn, it becomes a copy of the last special block you placed, for you to play."
 		"lightning":
 			return "When placed perfectly, retrigger up to the last three visible special blocks you placed, including lightning blocks."
 		"speed":
@@ -2576,21 +2599,7 @@ func _is_cursed_type(type: int) -> bool:
 
 ## Destiny: a good special block from the bag, or -1 if the bag has none.
 func _draw_good_special() -> int:
-	for attempt in 2:
-		var picks: Array[int] = []
-		for i in bag.size():
-			if bag[i] != BlockType.NORMAL and not _is_cursed_type(bag[i]):
-				picks.append(i)
-		if not picks.is_empty():
-			return int(bag.pop_at(picks.pick_random()))
-		# No specials left in this round: put the special blocks back in (without touching what
-		# is still in the bag) and look again.
-		for type in bag_template:
-			if type != BlockType.NORMAL and not _is_cursed_type(type):
-				for n in int(bag_template[type]):
-					bag.append(type)
-		bag.shuffle()
-	return -1
+	return _pick_from_template(true)
 
 
 ## Reaper effect: destroys one random block from the bag for good and doubles the score.

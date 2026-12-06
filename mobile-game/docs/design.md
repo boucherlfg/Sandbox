@@ -66,7 +66,7 @@ Single tap anywhere (touch emulated as left mouse click). Space/Enter on desktop
 Orthographic isometric camera, flat-shaded pastel blocks, hue shifts as the tower grows, background color follows.
 
 ## Upgrades
-Block types are drawn from a shuffled bag (no replacement, refilled when empty) that starts with 10 normal blocks.
+Block types are drawn at random from your bag with replacement: each draw picks any block you own (weighted by how many of each), and nothing is ever used up by being drawn. The bag starts with 10 normal blocks.
 At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap before offer n is 5 + sum(x + 5 for x = 1..n), so the gaps themselves keep growing and the curve is steep), the game pauses (when the next block is placed) and offers up to 3 random blocks, or Skip. A bar and "UPGRADE IN N POINTS" show the way.
 - **Immortal**: adds 1 immortal block to the bag. Immortal blocks are
   golden and never cut: they keep the current tower width. They stop wherever you drop them as long as they touch the tower, with no slicing and no
@@ -120,9 +120,9 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   the block sliding right now becomes that type, keeping its place on the track. Cancel keeps your point.
 - **Karma**: adds 1 karma block (plum) to the bag (unlimited picks). It scores as many points as the number of cursed
   blocks you have placed this run (0 if none yet), times the prism multiplier. A "CURSED n" label in the top left counts them.
-- **Recycle**: adds 1 recycle block (olive) to the bag (unlimited picks). While a placed recycle block is visible on
-  screen, every special block you place goes back into the bag (cursed blocks, and the used-up wish and extra life
-  blocks, do not). Not repeated by lightning.
+- **Recycle**: adds 1 recycle block (olive) to the bag (unlimited picks). It is never played itself: when drawn it turns
+  into a copy of the most recent special block in the tower (cursed blocks, wish and extra life are skipped) and you play
+  that. With no special block in the tower yet, it is a normal block.
 - **Lightning**: adds 1 lightning block (electric yellow) to the bag (unlimited picks). When placed perfectly, it
   retriggers up to the last 3 special blocks you placed that are still visible on screen (demolished or off-screen ones
   are skipped), one after the other (about half a second apart, each with a flash and a toast): their effects repeat
