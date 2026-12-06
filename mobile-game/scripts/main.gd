@@ -14,6 +14,14 @@ const VIEW_WIDTH := 9.0   # World units visible horizontally (minimum).
 # Immortal blocks: golden, full-size, and easy to land. Gained through upgrades.
 const IMMORTAL_COLOR := Color(1.0, 0.82, 0.25)
 
+# Magnet blocks: pink. Once the Magnet upgrade is taken, each new block has a
+# MAGNET_CHANCE of being one. If a magnet block is dropped within the snap range
+# of the middle, it snaps there and counts as a perfect placement. The range
+# grows with each upgrade level (index 0 = not taken).
+const MAGNET_COLOR := Color(0.95, 0.45, 0.8)
+const MAGNET_CHANCE := 0.2
+const MAGNET_RANGES := [0.0, 0.3, 0.5, 0.8]  # World units; block width is 3.
+
 # An upgrade choice is offered every UPGRADE_FIRST_GAP blocks, and each following
 # gap is UPGRADE_GAP_GROWTH blocks longer. Add new upgrades to this table
 # (and handle them where they take effect).
@@ -27,6 +35,10 @@ const UPGRADES := {
 		"name": "Immortal Block",
 		"max_level": 3,
 		"per_level": 0.05,  # +5% chance per level
+	},
+	"magnet": {
+		"name": "Magnet Block",
+		"max_level": 3,  # See MAGNET_RANGES.
 	},
 	"perfect": {
 		"name": "Perfect Bonus",
@@ -50,6 +62,7 @@ var moving_dir := 1.0
 var moving_size := START_SIZE
 var debris: Array[Dictionary] = []
 var moving_immortal := false
+var moving_magnet := false
 var upgrade_levels: Dictionary = {}  # upgrade id -> times taken
 var upgrade_gap := UPGRADE_FIRST_GAP
 var next_upgrade := UPGRADE_FIRST_GAP  # Score at which the next choice is offered.
@@ -270,11 +283,16 @@ func _spawn_moving() -> void:
 	var top: Dictionary = tower.back()
 	var top_pos: Vector3 = top["pos"]
 	moving_immortal = randf() < _immortal_chance()
+	moving_magnet = not moving_immortal and _magnet_level() > 0 and randf() < MAGNET_CHANCE
 	moving_size = START_SIZE if moving_immortal else top["size"]
 	moving_dir = 1.0
 	var pos := Vector3(top_pos.x, top_pos.y + BLOCK_HEIGHT, top_pos.z)
 	pos[_vi()] -= SLIDE_RANGE
-	var block_color := IMMORTAL_COLOR if moving_immortal else _block_color(tower.size())
+	var block_color := _block_color(tower.size())
+	if moving_immortal:
+		block_color = IMMORTAL_COLOR
+	elif moving_magnet:
+		block_color = MAGNET_COLOR
 	moving = _make_block(pos, moving_size, block_color)
 	tower_root.add_child(moving)
 
@@ -317,7 +335,10 @@ func _place() -> void:
 	moving = null
 
 	var points := 1
-	if absf(delta) <= PERFECT_TOLERANCE:
+	var snap_range := PERFECT_TOLERANCE
+	if moving_magnet:
+		snap_range = maxf(snap_range, MAGNET_RANGES[_magnet_level()])
+	if absf(delta) <= snap_range:
 		# Perfect: snap onto the tower, keep full size, and score the
 		# Perfect Bonus multiplier (1x without the upgrade).
 		new_pos[vi] = top_pos[vi]
@@ -348,6 +369,10 @@ func _place() -> void:
 
 
 # ------------------------------------------------------------- upgrades ----
+
+func _magnet_level() -> int:
+	return int(upgrade_levels.get("magnet", 0))
+
 
 func _immortal_chance() -> float:
 	var def: Dictionary = UPGRADES["immortal"]
@@ -414,6 +439,9 @@ func _upgrade_text(id: String) -> String:
 			var per := int(round(float(def["per_level"]) * 100.0))
 			return "%s\n+%d%% chance of immortal blocks\n(now %d%% -> %d%%)" % [
 				header, per, level * per, (level + 1) * per]
+		"magnet":
+			return "%s\nMagnet blocks snap to the middle\n(snap range %.1f -> %.1f)" % [
+				header, MAGNET_RANGES[level], MAGNET_RANGES[level + 1]]
 		"perfect":
 			return "%s\nPerfect blocks give %dx points\n(now %dx -> %dx)" % [
 				header, PERFECT_MULTIPLIERS[level + 1], PERFECT_MULTIPLIERS[level], PERFECT_MULTIPLIERS[level + 1]]
@@ -438,9 +466,9 @@ func _make_block(pos: Vector3, size: Vector2, color: Color) -> MeshInstance3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
 	mat.roughness = 0.9
-	if color == IMMORTAL_COLOR:
+	if color == IMMORTAL_COLOR or color == MAGNET_COLOR:
 		mat.emission_enabled = true
-		mat.emission = IMMORTAL_COLOR
+		mat.emission = color
 		mat.emission_energy_multiplier = 0.4
 	mesh.material = mat
 	var mi := MeshInstance3D.new()
