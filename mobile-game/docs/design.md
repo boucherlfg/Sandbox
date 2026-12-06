@@ -64,8 +64,8 @@ After 5 blocks, then after 6 more, then 7 more, and so on (gaps grow by 1), the 
   score never goes below 0), a **Small** block (arrives 5% smaller than the block behind it; one that lands fully
   on the tower is not cut), or a **Lockdown** block: once placed, the next 10 blocks can only be normal (the bag is untouched, so your
   special blocks are delayed, not lost). A "LOCKDOWN N left" label counts it down.
-  The **Slippery** block (pale ice blue) is the fourth bad outcome: it slides 2x faster and swings 1.5x wider than normal,
-  so you have to tap early. It is cut like a normal block.
+  The **Monster** block (green) is the fourth bad outcome: it has 3 HP. Every tap makes it 1.25x faster (up to 4x), and a
+  perfect tap also costs it 1 HP. It lands only when its HP reaches 0, with that last perfect tap. Missed taps just speed it up.
 Upgrades are offered by blocks placed, not by score. New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
 
 ## Monetization

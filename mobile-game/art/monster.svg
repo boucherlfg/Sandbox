@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Monster face with horns and teeth -->
+  <g fill="#111820" stroke="#111820" stroke-width="16" stroke-linejoin="round">
+    <path d="M58 90 L40 30 L98 66 Z"/><path d="M198 90 L216 30 L158 66 Z"/>
+    <rect x="40" y="62" width="176" height="164" rx="40"/>
+  </g>
+  <g fill="#e8f4f8">
+    <path d="M58 90 L40 30 L98 66 Z"/><path d="M198 90 L216 30 L158 66 Z"/>
+    <rect x="40" y="62" width="176" height="164" rx="40"/>
+  </g>
+  <circle cx="96" cy="124" r="20" fill="#111820"/><circle cx="160" cy="124" r="20" fill="#111820"/>
+  <path d="M72 170 H184 L172 212 H84 Z" fill="#111820"/>
+  <path d="M96 170 V190 M128 170 V198 M160 170 V190" stroke="#e8f4f8" stroke-width="12" stroke-linecap="round"/>
+</svg>

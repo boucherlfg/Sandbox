@@ -61,8 +61,8 @@ const COLD_MIN_SPEED_SCALE := 0.4
 # card. A cursed block is a block with a nasty twist, shown with an icon:
 #   Negative: scores NEGATIVE_MULT times the normal points, but as a loss.
 #   Small:    arrives SMALL_SHRINK smaller than the block behind it.
-#   Slippery: slides SLIPPERY_SPEED_MULT times faster and swings SLIPPERY_RANGE_MULT times
-#             wider than normal, so you have to tap early.
+#   Monster:  has MONSTER_HP hit points. Every tap speeds it up; a perfect tap also costs
+#             it 1 HP. It only lands (perfectly) once its HP reaches 0.
 #   Lockdown: for the next LOCKDOWN_BLOCKS blocks, only normal blocks arrive (the bag
 #             is left untouched, so your special blocks are delayed, not lost).
 const NEGATIVE_COLOR := Color(0.24, 0.26, 0.34)
@@ -71,10 +71,11 @@ const NEGATIVE_MULT := 2  # A negative block takes away this many times the norm
 const SMALL_COLOR := Color(0.45, 0.58, 0.62)
 const SMALL_ICON := "res://art/small.svg"
 const SMALL_SHRINK := 0.05  # A small block is this much smaller than the one behind it.
-const SLIPPERY_COLOR := Color(0.62, 0.85, 0.95)
-const SLIPPERY_ICON := "res://art/slippery.svg"
-const SLIPPERY_SPEED_MULT := 2.0
-const SLIPPERY_RANGE_MULT := 1.5
+const MONSTER_COLOR := Color(0.45, 0.72, 0.3)
+const MONSTER_ICON := "res://art/monster.svg"
+const MONSTER_HP := 3
+const MONSTER_SPEED_STEP := 1.25  # Speed multiplier added by every tap.
+const MONSTER_MAX_SPEED_MULT := 4.0
 const LOCKDOWN_COLOR := Color(0.82, 0.78, 0.62)
 const LOCKDOWN_ICON := "res://art/lockdown.svg"
 const LOCKDOWN_BLOCKS := 10
@@ -108,7 +109,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, SLIPPERY }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER }
 const BAG_START_NORMAL := 10
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -142,7 +143,7 @@ const BAD_OUTCOMES := [
 	{ "type": BlockType.NEGATIVE, "count": 1, "name": "Negative block" },
 	{ "type": BlockType.LOCKDOWN, "count": 1, "name": "Lockdown block" },
 	{ "type": BlockType.SMALL, "count": 1, "name": "Small block" },
-	{ "type": BlockType.SLIPPERY, "count": 1, "name": "Slippery block" },
+	{ "type": BlockType.MONSTER, "count": 1, "name": "Monster block" },
 ]
 const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
@@ -239,7 +240,9 @@ var moving_sacrifice := false
 var moving_negative := false
 var moving_lockdown := false
 var moving_small := false
-var moving_slippery := false
+var moving_monster := false
+var monster_hp := 0
+var monster_speed_mult := 1.0
 var lockdown_left := 0  # Blocks left that can only be normal.
 var lockdown_label: Label
 var vfx_plate: MeshInstance3D       # Reused perfect-placement flash plate.
@@ -633,7 +636,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		State.READY:
 			_start()
 		State.PLAYING:
-			_place()
+			if moving_monster:
+				_monster_tap()
+			else:
+				_place()
 		State.UPGRADE, State.PAUSED:
 			pass  # Handled by the overlay's buttons.
 		State.OVER:
@@ -645,19 +651,17 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if state == State.PLAYING and moving:
 		var speed := minf(BASE_SPEED * pow(SPEED_GROWTH_FACTOR, blocks / float(SPEED_GROWTH_BLOCKS)), MAX_SPEED) * _cold_speed_scale() * _blackhole_speed_scale(moving.position)
-		var slide_range := SLIDE_RANGE
-		if moving_slippery:
-			speed *= SLIPPERY_SPEED_MULT
-			slide_range *= SLIPPERY_RANGE_MULT
+		if moving_monster:
+			speed *= monster_speed_mult
 		var p := moving.position
 		var top_pos: Vector3 = tower.back()["pos"]
 		var center_axis: float = top_pos[_vi()]
 		var v: float = p[_vi()] + moving_dir * speed * delta
-		if v > center_axis + slide_range:
-			v = center_axis + slide_range
+		if v > center_axis + SLIDE_RANGE:
+			v = center_axis + SLIDE_RANGE
 			moving_dir = -1.0
-		elif v < center_axis - slide_range:
-			v = center_axis - slide_range
+		elif v < center_axis - SLIDE_RANGE:
+			v = center_axis - SLIDE_RANGE
 			moving_dir = 1.0
 		p[_vi()] = v
 		moving.position = p
@@ -689,7 +693,11 @@ func _spawn_moving() -> void:
 	moving_negative = type == BlockType.NEGATIVE
 	moving_lockdown = type == BlockType.LOCKDOWN
 	moving_small = type == BlockType.SMALL
-	moving_slippery = type == BlockType.SLIPPERY
+	moving_monster = type == BlockType.MONSTER
+	monster_hp = MONSTER_HP
+	monster_speed_mult = 1.0
+	if moving_monster:
+		hint_label.text = "MONSTER HP %d" % monster_hp
 	moving_size = top["size"]
 	if moving_small:
 		moving_size *= 1.0 - SMALL_SHRINK
@@ -723,10 +731,28 @@ func _spawn_moving() -> void:
 		block_color = LOCKDOWN_COLOR
 	elif moving_small:
 		block_color = SMALL_COLOR
-	elif moving_slippery:
-		block_color = SLIPPERY_COLOR
+	elif moving_monster:
+		block_color = MONSTER_COLOR
 	moving = _make_block(pos, moving_size, block_color)
 	tower_root.add_child(moving)
+
+
+## A tap on a monster block: it speeds up, and a perfect tap costs it 1 HP. The block
+## only lands when its HP reaches 0 (that last tap is perfect, so it snaps onto the tower).
+func _monster_tap() -> void:
+	var top_pos: Vector3 = tower.back()["pos"]
+	var delta: float = moving.position[_vi()] - top_pos[_vi()]
+	var perfect := absf(delta) <= PERFECT_TOLERANCE or absf(delta) <= _magnet_snap_range()
+	monster_speed_mult = minf(monster_speed_mult * MONSTER_SPEED_STEP, MONSTER_MAX_SPEED_MULT)
+	if not perfect:
+		return
+	monster_hp -= 1
+	if monster_hp <= 0:
+		hint_label.text = ""
+		_place()
+		return
+	_perfect_vfx(moving.position, moving_size, MONSTER_COLOR)
+	hint_label.text = "MONSTER HP %d" % monster_hp
 
 
 func _place() -> void:
@@ -1147,8 +1173,8 @@ func _icon_for_color(color: Color) -> String:
 		return LOCKDOWN_ICON
 	if color == SMALL_COLOR:
 		return SMALL_ICON
-	if color == SLIPPERY_COLOR:
-		return SLIPPERY_ICON
+	if color == MONSTER_COLOR:
+		return MONSTER_ICON
 	return ""
 
 
