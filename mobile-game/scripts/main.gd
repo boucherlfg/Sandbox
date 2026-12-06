@@ -41,8 +41,8 @@ const ZOOM_MARGIN := 1.1  # Extra room kept around the slide path when zoomed in
 const ROCK_COLOR := Color(0.62, 0.57, 0.52)
 const ROCK_BASE_STEP := 1
 
-# Cold blocks: indigo. Placed cold blocks that are visible on camera slow the
-# sliding block: each one multiplies its speed by COLD_SLOW_FACTOR, never below
+# Cold blocks: indigo. Every cold block you place slows the sliding block for the
+# rest of the run: each multiplies its speed by COLD_SLOW_FACTOR, never below
 # COLD_MIN_SPEED_SCALE.
 const COLD_COLOR := Color(0.45, 0.55, 1.0)
 const COLD_SLOW_FACTOR := 0.85
@@ -136,6 +136,7 @@ var moving_rock := false
 var base_points := 1  # Points a normal block scores; Rock blocks raise it.
 var moving_prism := false
 var moving_cold := false
+var cold_count := 0  # Cold blocks placed this run.
 var cold_label: Label
 var magnet_label: Label
 var prism_label: Label
@@ -320,6 +321,7 @@ func _reset() -> void:
 	score = 0.0
 	perfect_mult = 1.0
 	base_points = 1
+	cold_count = 0
 	blocks = 0
 	moving = null
 	moving_axis = 0
@@ -555,7 +557,7 @@ func _place() -> void:
 	if moving_prism:
 		tower.back()["prism"] = true
 	if moving_cold:
-		tower.back()["cold"] = true
+		cold_count += 1
 	if moving_magnet and perfect_placed:
 		tower.back()["magnet"] = true  # Now a magnet while it stays in view.
 	if magnet_snap and not drop_pos.is_equal_approx(new_pos):
@@ -714,7 +716,7 @@ func _upgrade_desc(id: String) -> String:
 			return "Adds %d magnet block to the bag. Placed perfectly, it makes all blocks snap to the middle (+%.1f range) while on screen. Stacks" % [
 				BAG_MAGNET_PER_UPGRADE, MAGNET_SNAP_PER_BLOCK]
 		"cold":
-			return "Adds %d cold block to the bag. While on screen, each cold block slows the sliding block by %d%%" % [
+			return "Adds %d cold block to the bag. When placed, it slows the sliding block by %d%% for the rest of the run" % [
 				BAG_COLD_PER_UPGRADE, int(round((1.0 - COLD_SLOW_FACTOR) * 100.0))]
 		"prism":
 			return "Adds %d prism block to the bag. While on screen, each prism adds +%dx to the base score of all blocks" % [
@@ -831,7 +833,7 @@ func _update_prism_hud() -> void:
 	magnet_label.visible = magnets > 0
 	if magnets > 0:
 		magnet_label.text = "MAGNET  snap %.1f" % _magnet_snap_range()
-	var cold := _visible_cold_count()
+	var cold := cold_count
 	cold_label.visible = cold > 0
 	if cold > 0:
 		cold_label.text = "COLD  -%d%% speed" % int(round((1.0 - _cold_speed_scale()) * 100.0))
@@ -846,10 +848,6 @@ func _visible_prism_count() -> int:
 	return _visible_count("prism")
 
 
-func _visible_cold_count() -> int:
-	return _visible_count("cold")
-
-
 ## How many placed blocks flagged with `key` are inside the camera's view.
 func _visible_count(key: String) -> int:
 	var count := 0
@@ -861,9 +859,9 @@ func _visible_count(key: String) -> int:
 	return count
 
 
-## Speed multiplier from visible cold blocks (1.0 = no slowdown).
+## Speed multiplier from all cold blocks placed this run (1.0 = no slowdown).
 func _cold_speed_scale() -> float:
-	return maxf(pow(COLD_SLOW_FACTOR, _visible_cold_count()), COLD_MIN_SPEED_SCALE)
+	return maxf(pow(COLD_SLOW_FACTOR, cold_count), COLD_MIN_SPEED_SCALE)
 
 
 func _add_tower_block(pos: Vector3, size: Vector2, index: int, color: Color = Color.TRANSPARENT) -> MeshInstance3D:
