@@ -371,6 +371,8 @@ var env: Environment
 var tower_root: Node3D
 var score_label: Label
 var hint_label: Label
+var curse_flash: ColorRect  # Full screen red flash when a chest turns out cursed.
+var shake := 0.0  # Camera shake strength, fades out.
 var best_label: Label
 var upgrade_label: Label
 var upgrade_bar: ProgressBar
@@ -526,6 +528,13 @@ func _build_ui() -> void:
 	cursed_label = _hud_label(hud_box, CURSED_COUNT_COLOR)
 	prism_label = _hud_label(hud_box, PRISM_COLOR)
 	magnet_label = _hud_label(hud_box, MAGNET_COLOR)
+	curse_flash = ColorRect.new()
+	curse_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	curse_flash.color = Color(0.7, 0.0, 0.15)
+	curse_flash.modulate.a = 0.0
+	curse_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(curse_flash)
+
 	hint_label = Label.new()
 	hint_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	hint_label.offset_top = -260
@@ -1165,7 +1174,7 @@ func _place() -> void:
 	if moving_treasure and perfect_placed:
 		if randf() < TREASURE_CURSE_CHANCE:
 			# Cursed chest: a cursed block instead of the reward.
-			_show_toast("CURSED TREASURE: + %s" % _add_bad_outcome())
+			_curse_feedback("CURSED CHEST!\n+ %s" % _add_bad_outcome())
 		else:
 			treasure_pending = true
 	if moving_magnet and perfect_placed:
@@ -1448,9 +1457,18 @@ func _apply_curse() -> String:
 	return "+ %s\nCURSED: %s" % [", ".join(good), ", ".join(bad)]
 
 
+## Loud feedback for a cursed chest: red screen flash, a short camera shake and a red message.
+func _curse_feedback(text: String) -> void:
+	curse_flash.modulate.a = 0.45
+	curse_flash.create_tween().tween_property(curse_flash, "modulate:a", 0.0, 0.7)
+	shake = 0.35
+	_show_toast(text, Color(1.0, 0.35, 0.4))
+
+
 ## Flashes a message on the hint label for a couple of seconds while playing.
-func _show_toast(text: String) -> void:
+func _show_toast(text: String, color := Color(1, 1, 1, 0.9)) -> void:
 	hint_label.text = text
+	hint_label.add_theme_color_override("font_color", color)
 	get_tree().create_timer(3.0).timeout.connect(func() -> void:
 		if state == State.PLAYING and hint_label.text == text:
 			hint_label.text = "")
@@ -1802,6 +1820,9 @@ func _update_camera(delta: float) -> void:
 	camera.size = base_size * view_scale
 	var desired := target + Vector3(10, 10, 10)
 	camera.position = camera.position.lerp(desired, clampf(delta * 4.0, 0.0, 1.0))
+	if shake > 0.0:
+		camera.position += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * shake
+		shake = maxf(shake - delta * 0.8, 0.0)
 	camera.rotation_degrees = Vector3(-35.264, 45, 0)  # True isometric angle.
 
 
