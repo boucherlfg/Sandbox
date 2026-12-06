@@ -2123,9 +2123,9 @@ func _upgrade_desc(id: String) -> String:
 		"reaper":
 			return "When placed, destroys one block from your bag and doubles your score for it."
 		"elite":
-			return "When placed, scores 1 point for every special block on screen."
+			return "When placed, scores 1 point for every visible special block."
 		"socialist":
-			return "When placed, scores 1 point for every normal block on screen."
+			return "When placed, scores 1 point for every visible normal block."
 		"extralife":
 			return "When placed, the block is removed from your bag. You get an extra life."
 		"dice":
