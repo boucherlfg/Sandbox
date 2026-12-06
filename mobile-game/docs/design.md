@@ -19,7 +19,8 @@ Orthographic isometric camera, flat-shaded pastel blocks, hue shifts as the towe
 ## Upgrades
 Every 10 blocks (then every 12, 14, ...) the game pauses and offers up to 3 random upgrades, or Skip.
 - **Immortal Block**: +5% chance per level (max 3 levels, 15%) that the next block is an immortal block:
-  golden, full-size, lands if it touches the tower at all, and regrows the tower to full width.
+  golden and full-size. It stops wherever you drop it as long as it touches the tower, with no slicing and no
+  re-centering. The next block then slides centered on it.
 New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
 
 ## Monetization

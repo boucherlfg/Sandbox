@@ -281,13 +281,13 @@ func _place() -> void:
 	var overlap := top_len - absf(delta)
 
 	if moving_immortal:
-		# Immortal block: lands if it touches the tower at all, then the tower
-		# regrows to full size, centered on the block below. No slicing.
+		# Immortal block: lands wherever you drop it, as long as it touches the
+		# tower. It isn't sliced or re-centered; it stays exactly where it stopped.
+		# The next block slides centered on it, since it is now the top of the tower.
 		if absf(delta) >= (top_len + moving_size[moving_axis]) / 2.0:
 			_game_over()
 			return
-		var sp_pos := top_pos
-		sp_pos.y = moving.position.y
+		var sp_pos := moving.position
 		moving.queue_free()
 		moving = null
 		score += 1
