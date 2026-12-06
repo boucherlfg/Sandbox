@@ -50,26 +50,12 @@ const COLD_SLOW_FACTOR := 0.85
 const COLD_MIN_SPEED_SCALE := 0.4
 
 # Cursed blocks (the "bad" blocks). They arrive in the bag through the Cursed Bargain
-# card. Each is a normal block with a nasty twist, shown with an icon:
-#   Hot:     slides HOT_SPEED_MULT times faster.
-#   Crumble: loses an extra CRUMBLE_EXTRA_FRACTION of its width after it lands.
-#   Mirror:  keeps reversing direction at random moments while sliding.
+# card. A cursed block is a block with a nasty twist, shown with an icon:
 #   Negative: scores NEGATIVE_MULT times the normal points, but as a loss.
 # The curse can also just dilute the bag with normal blocks (see BAD_OUTCOMES).
-const HOT_COLOR := Color(0.9, 0.35, 0.0)
-const CRUMBLE_COLOR := Color(0.55, 0.5, 0.3)
-const MIRROR_COLOR := Color(0.62, 0.72, 0.78)
-const HOT_ICON := "res://art/hot.svg"
-const CRUMBLE_ICON := "res://art/crumble.svg"
-const MIRROR_ICON := "res://art/mirror.svg"
 const NEGATIVE_COLOR := Color(0.24, 0.26, 0.34)
 const NEGATIVE_ICON := "res://art/negative.svg"
 const NEGATIVE_MULT := 2  # A negative block takes away this many times the normal points.
-const HOT_SPEED_MULT := 1.8
-const CRUMBLE_EXTRA_FRACTION := 0.1
-const CRUMBLE_MIN_WIDTH := 0.1
-const MIRROR_FLIP_MIN := 0.4  # Seconds between direction flips (random in this range).
-const MIRROR_FLIP_MAX := 1.0
 
 # Sacrifice blocks: crimson. The more of the block you cut off, the more points it
 # scores. Every SACRIFICE_STEP_PERCENT of the block's width that is cut off is one
@@ -100,7 +86,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, HOT, CRUMBLE, MIRROR, NEGATIVE }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE }
 const BAG_START_NORMAL := 10
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -131,9 +117,6 @@ const GOOD_TYPES := [
 ]
 # What the curse can add. Each outcome puts `count` blocks of `type` in the bag.
 const BAD_OUTCOMES := [
-	{ "type": BlockType.HOT, "count": 1, "name": "Hot block" },
-	{ "type": BlockType.CRUMBLE, "count": 1, "name": "Crumble block" },
-	{ "type": BlockType.MIRROR, "count": 1, "name": "Mirror block" },
 	{ "type": BlockType.NEGATIVE, "count": 1, "name": "Negative block" },
 	{ "type": BlockType.NORMAL, "count": 5, "name": "5 normal blocks" },
 ]
@@ -141,7 +124,6 @@ const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
 	BlockType.ZOOM: "Zoom", BlockType.PRISM: "Prism", BlockType.ROCK: "Rock", BlockType.COLD: "Cold",
 	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice",
-	BlockType.HOT: "Hot", BlockType.CRUMBLE: "Crumble", BlockType.MIRROR: "Mirror",
 }
 const PRISM_MULT_STEP := 1           # Multiplier added per visible prism block.
 const UNLIMITED := -1  # max_level value for upgrades that can be taken forever.
@@ -230,11 +212,7 @@ var moving_cold := false
 var moving_treasure := false
 var moving_blackhole := false
 var moving_sacrifice := false
-var moving_hot := false
-var moving_crumble := false
-var moving_mirror := false
 var moving_negative := false
-var mirror_timer := 0.0
 var toast_text := ""  # Message to flash when play resumes after an upgrade choice.
 var blackholes: Array[Vector3] = []  # World positions of placed black holes.
 var treasure_pending := false      # A treasure block was just placed perfectly.
@@ -512,13 +490,6 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if state == State.PLAYING and moving:
 		var speed := minf(BASE_SPEED * pow(SPEED_GROWTH_FACTOR, blocks / float(SPEED_GROWTH_BLOCKS)), MAX_SPEED) * _cold_speed_scale() * _blackhole_speed_scale(moving.position)
-		if moving_hot:
-			speed *= HOT_SPEED_MULT
-		if moving_mirror:
-			mirror_timer -= delta
-			if mirror_timer <= 0.0:
-				moving_dir = -moving_dir
-				mirror_timer = randf_range(MIRROR_FLIP_MIN, MIRROR_FLIP_MAX)
 		var p := moving.position
 		var top_pos: Vector3 = tower.back()["pos"]
 		var center_axis: float = top_pos[_vi()]
@@ -556,11 +527,7 @@ func _spawn_moving() -> void:
 	moving_treasure = type == BlockType.TREASURE
 	moving_blackhole = type == BlockType.BLACKHOLE
 	moving_sacrifice = type == BlockType.SACRIFICE
-	moving_hot = type == BlockType.HOT
-	moving_crumble = type == BlockType.CRUMBLE
-	moving_mirror = type == BlockType.MIRROR
 	moving_negative = type == BlockType.NEGATIVE
-	mirror_timer = randf_range(MIRROR_FLIP_MIN, MIRROR_FLIP_MAX)
 	moving_size = top["size"]
 	moving_dir = 1.0
 	var pos := Vector3(top_pos.x, top_pos.y + BLOCK_HEIGHT, top_pos.z)
@@ -586,12 +553,6 @@ func _spawn_moving() -> void:
 		block_color = BLACKHOLE_COLOR
 	elif moving_sacrifice:
 		block_color = SACRIFICE_COLOR
-	elif moving_hot:
-		block_color = HOT_COLOR
-	elif moving_crumble:
-		block_color = CRUMBLE_COLOR
-	elif moving_mirror:
-		block_color = MIRROR_COLOR
 	elif moving_negative:
 		block_color = NEGATIVE_COLOR
 	moving = _make_block(pos, moving_size, block_color)
@@ -670,10 +631,6 @@ func _place() -> void:
 		var sign_d := signf(delta)
 		cut_pos[vi] = top_pos[vi] + sign_d * (top_len / 2.0 + absf(delta) / 2.0)
 		_make_debris(cut_pos, cut_size, color)
-
-	if moving_crumble:
-		# Cursed: loses a bit more of its width after landing.
-		new_size[moving_axis] = maxf(new_size[moving_axis] * (1.0 - CRUMBLE_EXTRA_FRACTION), CRUMBLE_MIN_WIDTH)
 
 	# Keep the other axis aligned with the tower so it never drifts.
 	if moving_axis == 0:
@@ -1005,12 +962,6 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["blackhole"]["icon"]
 	if color == SACRIFICE_COLOR:
 		return UPGRADES["sacrifice"]["icon"]
-	if color == HOT_COLOR:
-		return HOT_ICON
-	if color == CRUMBLE_COLOR:
-		return CRUMBLE_ICON
-	if color == MIRROR_COLOR:
-		return MIRROR_ICON
 	if color == NEGATIVE_COLOR:
 		return NEGATIVE_ICON
 	return ""
