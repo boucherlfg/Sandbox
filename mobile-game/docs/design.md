@@ -21,6 +21,11 @@ the bigger effects (bomb and reaper also shake the camera; jackpot only when it 
 eraser, doctor, black hole, wish, destiny, extra life and a good treasure chest). Effects that need a perfect placement
 only show when it was one. A used wish and a used extra life flash too, and Midas flashes gold when its double pays out.
 
+Every time blocks are added to your bag (a card you chose, the blocks a Cursed Bargain or a cursed chest gives, a
+Clutter block adding a normal one), a card pops up over the game for each block, one after the other (up to 3 per
+add): the block's icon, its name and a tag: SPECIAL BLOCK, NORMAL BLOCK or CURSED BLOCK. The game keeps running
+underneath and the cards never block taps.
+
 ## Game over
 The camera zooms back to normal size and glides slowly from the top of the tower down to the foundation (2.5 to 9
 seconds, longer for taller towers) so you can admire it. Tapping restarts at any time.

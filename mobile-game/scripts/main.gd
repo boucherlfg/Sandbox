@@ -246,6 +246,11 @@ const BAG_REAPER_PER_UPGRADE := 1
 const BAG_ELITE_PER_UPGRADE := 1
 const BAG_SOCIALIST_PER_UPGRADE := 1
 const BAG_SPEED_PER_UPGRADE := 1
+# Whenever blocks are added to your bag, a card pops up over the game for each one (special,
+# normal or cursed), one after the other.
+const GAIN_MAX_SHOWN := 3     # Cards shown at most per add (a card per block).
+const GAIN_HOLD := 0.55       # Seconds a card stays when it is alone...
+const GAIN_HOLD_FAST := 0.3   # ...and when several are waiting.
 const BAG_COMBO_PER_UPGRADE := 1     # Added each time Combo Block is taken.
 const BAG_JACKPOT_PER_UPGRADE := 1   # Added each time Jackpot Block is taken.
 const BAG_BLACKHOLE_PER_UPGRADE := 1 # Added each time Black Hole Block is taken.
@@ -534,6 +539,13 @@ var env: Environment
 var tower_root: Node3D
 var score_label: Label
 var hint_label: Label
+var gain_panel: PanelContainer  # Pop-up card for a block you gained.
+var gain_swatch: ColorRect
+var gain_icon: TextureRect
+var gain_name: Label
+var gain_tag: Label
+var gain_queue: Array[int] = []
+var gain_busy := false
 var curse_flash: ColorRect  # Full screen red flash when a chest turns out cursed.
 var shake := 0.0  # Camera shake strength, fades out.
 var best_label: Label
@@ -697,6 +709,47 @@ func _build_ui() -> void:
 	midas_label = _hud_label(hud_box, MIDAS_COLOR)
 	prism_label = _hud_label(hud_box, PRISM_COLOR)
 	magnet_label = _hud_label(hud_box, MAGNET_COLOR)
+	gain_panel = PanelContainer.new()
+	gain_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	gain_panel.offset_left = -200
+	gain_panel.offset_right = 200
+	gain_panel.offset_top = -340
+	gain_panel.offset_bottom = -40
+	gain_panel.pivot_offset = Vector2(200, 150)
+	gain_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gain_panel.visible = false
+	var gain_style := StyleBoxFlat.new()
+	gain_style.bg_color = Color(0.05, 0.07, 0.1, 0.88)
+	gain_style.set_corner_radius_all(28)
+	gain_style.set_content_margin_all(24)
+	gain_panel.add_theme_stylebox_override("panel", gain_style)
+	var gain_box := VBoxContainer.new()
+	gain_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	gain_box.add_theme_constant_override("separation", 10)
+	gain_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gain_panel.add_child(gain_box)
+	gain_icon = TextureRect.new()
+	gain_icon.custom_minimum_size = Vector2(150, 150)
+	gain_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	gain_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	gain_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	gain_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gain_box.add_child(gain_icon)
+	gain_swatch = ColorRect.new()
+	gain_swatch.custom_minimum_size = Vector2(110, 110)
+	gain_swatch.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	gain_swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gain_box.add_child(gain_swatch)
+	gain_name = Label.new()
+	gain_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	gain_name.add_theme_font_size_override("font_size", 46)
+	gain_box.add_child(gain_name)
+	gain_tag = Label.new()
+	gain_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	gain_tag.add_theme_font_size_override("font_size", 28)
+	gain_box.add_child(gain_tag)
+	root.add_child(gain_panel)
+
 	curse_flash = ColorRect.new()
 	curse_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	curse_flash.color = Color(0.7, 0.0, 0.15)
@@ -758,6 +811,7 @@ func _build_ui() -> void:
 # ---------------------------------------------------------------- state ----
 
 func _reset() -> void:
+	gain_queue.clear()
 	get_tree().paused = false
 	pause_root.visible = false
 	bag_open = false
@@ -1452,7 +1506,6 @@ func _place() -> void:
 		cursed_placed += 1
 	if moving_clutter:
 		_add_to_bag(BlockType.NORMAL, CLUTTER_ADD)
-		_show_toast("CLUTTER  +%d normal block%s in your bag" % [CLUTTER_ADD, "" if CLUTTER_ADD == 1 else "s"])
 	midas_pending = moving_midas  # The touch is used up, unless this block is a Midas too.
 	if moving_speed:
 		speed_blocks += 1
@@ -1475,7 +1528,8 @@ func _place() -> void:
 	if moving_treasure and perfect_placed:
 		if randf() < TREASURE_CURSE_CHANCE:
 			# Cursed chest: a cursed block instead of the reward.
-			_curse_feedback("CURSED CHEST!\n+ %s" % _add_bad_outcome())
+			_add_bad_outcome()  # Its card pops up.
+			_curse_feedback("CURSED CHEST!")
 		else:
 			treasure_pending = true
 	if moving_magnet and perfect_placed:
@@ -1592,6 +1646,54 @@ func _add_to_bag(type: int, count: int) -> void:
 	for n in count:
 		bag.append(type)
 	bag.shuffle()
+	for n in mini(count, GAIN_MAX_SHOWN):
+		_announce_gain(type)
+
+
+## Queues a pop-up card for a block that was just added to the bag.
+func _announce_gain(type: int) -> void:
+	gain_queue.append(type)
+	if not gain_busy:
+		_gain_next()
+
+
+## Shows the next queued card (pop in, hold, fade out), then the one after it.
+func _gain_next() -> void:
+	if gain_queue.is_empty():
+		gain_busy = false
+		gain_panel.visible = false
+		return
+	gain_busy = true
+	var type: int = gain_queue.pop_front()
+	var info := _bag_row_info(type)
+	gain_name.text = str(info[0])
+	var tex: Texture2D = null
+	if str(info[1]) != "":
+		tex = load(str(info[1])) as Texture2D
+	gain_icon.texture = tex
+	gain_icon.visible = tex != null
+	gain_swatch.visible = tex == null
+	gain_swatch.color = _block_color(tower.size()) if tower.size() > 0 else Color(0.78, 0.85, 0.75)
+	if type == BlockType.NORMAL:
+		gain_tag.text = "NORMAL BLOCK"
+		gain_tag.add_theme_color_override("font_color", Color(0.75, 0.8, 0.75))
+	elif _is_cursed_type(type):
+		gain_tag.text = "CURSED BLOCK"
+		gain_tag.add_theme_color_override("font_color", Color(1.0, 0.4, 0.45))
+	else:
+		gain_tag.text = "SPECIAL BLOCK"
+		gain_tag.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
+	var hold := GAIN_HOLD if gain_queue.is_empty() else GAIN_HOLD_FAST
+	gain_panel.visible = true
+	gain_panel.modulate.a = 0.0
+	gain_panel.scale = Vector2(0.7, 0.7)
+	var tw := gain_panel.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(gain_panel, "modulate:a", 1.0, 0.12)
+	tw.tween_property(gain_panel, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.chain().tween_interval(hold)
+	tw.chain().tween_property(gain_panel, "modulate:a", 0.0, 0.15)
+	tw.chain().tween_callback(_gain_next)
 
 
 func _bag_count(type: int) -> int:
@@ -1933,7 +2035,7 @@ func _on_upgrade_chosen(id: String) -> void:
 			"sacrifice":
 				_add_to_bag(BlockType.SACRIFICE, BAG_SACRIFICE_PER_UPGRADE)
 			"curse":
-				toast_text = _apply_curse()
+				_apply_curse()  # Each block it gives pops up as a card.
 	upgrade_root.visible = false
 	if _show_next_offer():
 		return  # Another offer is queued (e.g. scheduled one plus a treasure).
