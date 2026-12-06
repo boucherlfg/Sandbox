@@ -40,7 +40,8 @@ const PERFECT_COLOR := Color(0.35, 0.8, 1.0)
 # Zoom blocks: orange. When one is placed, the whole tower grows in length and width (x and
 # z) by ZOOM_STRETCH_STEP for the rest of the run, like a zoom that leaves block height
 # alone, so the camera never moves. Positions grow with the sizes, later blocks follow the
-# new size, and the slide track grows too. The total is capped at ZOOM_STRETCH_MAX.
+# new size, and the slide track grows too. The total is capped at ZOOM_STRETCH_MAX. A zoom block
+# scores points equal to the girth of the tower after it grows (times the multipliers).
 const ZOOM_COLOR := Color(1.0, 0.6, 0.25)
 const ZOOM_STRETCH_STEP := 1.2
 const ZOOM_STRETCH_MAX := 2.2
@@ -1365,6 +1366,10 @@ func _place() -> void:
 		points = float(tower.size() * prism_mult)  # Tower height after this block (foundation not counted).
 	if moving_combo:
 		points = float((base_points + perfect_streak) * prism_mult)
+	if moving_zoom:
+		# Girth of the tower after this zoom: the top block's average width and length.
+		var girth := (new_size.x + new_size.y) / 2.0 * minf(ZOOM_STRETCH_STEP, ZOOM_STRETCH_MAX / z_stretch)
+		points = girth * prism_mult
 	if moving_elite:
 		points = float((_visible_special_blocks(true) + 1) * prism_mult)  # +1 for itself.
 	if moving_socialist:
@@ -1741,7 +1746,7 @@ func _upgrade_desc(id: String) -> String:
 		"rock":
 			return "When placed, every block scores +%d more for the rest of the run." % ROCK_BASE_STEP
 		"zoom":
-			return "When placed, every block grows in length and width, but not height."
+			return "Every block grows in length and width, but not height. Scores points equal to the tower's girth."
 		"perfect":
 			return "Placed perfectly, it raises the multiplier on all your points by %.0fx, for good (now %.0fx)." % [
 				PERFECT_MULT_STEP, perfect_mult]

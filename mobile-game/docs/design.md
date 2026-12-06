@@ -53,7 +53,8 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   "PERFECT xN" label in the top left shows it once it is above 1x.
 - **Zoom**: adds 1 zoom block (orange) to the bag (unlimited picks). When placed, the whole tower grows 20% in length
   and width (x and z) for the rest of the run, up to 2.2x in total. Block height does not change and the camera never
-  moves. Block sizes and positions grow together, later blocks follow the new size, and the slide track grows with it.
+  moves. It scores points equal to the girth of the tower (the top block's average width and length, after the
+  stretch) times the multipliers, instead of the base points. Block sizes and positions grow together, later blocks follow the new size, and the slide track grows with it.
 - **Prism**: adds 1 prism block (pale white) to the bag (unlimited picks). Every placed prism block that is
   visible on camera adds +1x to a score multiplier applied to the base score of all blocks (0 visible = 1x,
   2 visible = 3x). A "PRISM xN" label shows it while any prism is on screen.
