@@ -107,7 +107,8 @@ const COMBO_COLOR := Color(1.0, 0.5, 0.4)
 
 # Jackpot blocks: lime. A jackpot block has a JACKPOT_CHANCE to pay out the whole pot (plus
 # its own points). Otherwise its points go into the pot instead of your score. The pot is
-# kept for the run and shown on screen while it is above 0.
+# kept for the run and shown on screen while it is above 0. The payout is multiplied by the
+# number of misses since the last win (10 misses in a row = 10x the pot).
 const JACKPOT_COLOR := Color(0.7, 0.9, 0.2)
 const JACKPOT_CHANCE := 0.05
 
@@ -264,6 +265,7 @@ var moving_treasure := false
 var moving_combo := false
 var moving_jackpot := false
 var jackpot_pot := 0.0  # Points stored by jackpot blocks that missed.
+var jackpot_misses := 0  # Misses since the last win; multiplies the payout.
 var pot_label: Label
 var perfect_streak := 0  # Blocks in a row placed perfectly.
 var streak_label: Label
@@ -541,6 +543,7 @@ func _reset() -> void:
 	lockdown_left = 0
 	perfect_streak = 0
 	jackpot_pot = 0.0
+	jackpot_misses = 0
 	treasure_pending = false
 	pending_offers.clear()
 	blocks = 0
@@ -924,13 +927,15 @@ func _place() -> void:
 		points = float((base_points + perfect_streak) * prism_mult)
 	if moving_jackpot:
 		if randf() < JACKPOT_CHANCE:
-			points += jackpot_pot
+			points += jackpot_pot * maxi(jackpot_misses, 1)
 			_show_toast("JACKPOT!  +%s" % str(points))
 			jackpot_pot = 0.0
+			jackpot_misses = 0
 		else:
 			jackpot_pot += points  # Its points go into the pot instead of your score.
+			jackpot_misses += 1
 			points = 0.0
-			_show_toast("POT  %s" % str(jackpot_pot))
+			_show_toast("POT  %s  x%d" % [str(jackpot_pot), jackpot_misses])
 	if moving_negative:
 		points = -float(base_points * prism_mult * NEGATIVE_MULT)
 	score = maxf(score + points, 0.0)  # The score never drops below zero.
@@ -1129,7 +1134,7 @@ func _upgrade_desc(id: String) -> String:
 		"blackhole":
 			return "Once placed, later blocks slow down as they near its center."
 		"jackpot":
-			return "%d%% to win the whole pot. Otherwise its points go into the pot." % int(JACKPOT_CHANCE * 100.0)
+			return "%d%% to win the pot, times every miss so far. Otherwise its points go into the pot." % int(JACKPOT_CHANCE * 100.0)
 		"combo":
 			return "Scores the base points plus your current perfect streak."
 		"treasure":
@@ -1319,7 +1324,7 @@ func _update_prism_hud() -> void:
 		streak_label.text = "PERFECT STREAK  %d" % perfect_streak
 	pot_label.visible = jackpot_pot > 0.0
 	if jackpot_pot > 0.0:
-		pot_label.text = "JACKPOT POT  %s" % str(jackpot_pot)
+		pot_label.text = "JACKPOT POT  %s  x%d" % [str(jackpot_pot), maxi(jackpot_misses, 1)]
 	var magnets := _visible_count("magnet")
 	magnet_label.visible = magnets > 0
 	if magnets > 0:

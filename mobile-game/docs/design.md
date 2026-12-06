@@ -64,8 +64,9 @@ After 5 blocks, then after 6 more, then 7 more, and so on (gaps grow by 1), the 
   current perfect streak (blocks in a row placed perfectly, counting itself if it lands perfectly), times the prism
   multiplier. A "PERFECT STREAK n" label shows the streak whenever it is above 0; any non-perfect placement resets it.
 - **Jackpot Block**: adds 1 jackpot block (lime) to the bag (unlimited picks). Each one placed has a 5% chance to
-  pay out the whole pot (plus its own points). Otherwise its points go into the pot instead of your score. The pot lasts
-  for the run and a "JACKPOT POT n" label shows it while it is above 0.
+  pay out the pot (plus its own points), multiplied by the number of misses since the last win (10 misses = 10x the pot).
+  Otherwise its points go into the pot instead of your score. The pot lasts for the run and a "JACKPOT POT n xM" label
+  shows the pot and the multiplier while the pot is above 0.
 - **Cursed Bargain** (a risky card, unlimited): adds 3 random special blocks to the bag, plus 1 random bad outcome,
   and flashes what you got. The bad outcome is either a **Negative** block (takes away 2x the normal points; the
   score never goes below 0), a **Small** block (arrives 5% smaller than the block behind it; one that lands fully
