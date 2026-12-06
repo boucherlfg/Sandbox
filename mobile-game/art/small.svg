@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Small block shrinking inside the outline of a bigger one -->
+  <rect x="26" y="26" width="204" height="204" rx="14" fill="none" stroke="#111820" stroke-width="22" stroke-dasharray="30 22"/>
+  <rect x="26" y="26" width="204" height="204" rx="14" fill="none" stroke="#e8f4f8" stroke-width="10" stroke-dasharray="30 22"/>
+  <rect x="80" y="80" width="96" height="96" rx="10" fill="#111820" stroke="#111820" stroke-width="16"/>
+  <rect x="80" y="80" width="96" height="96" rx="10" fill="#e8f4f8"/>
+  <g fill="none" stroke="#111820" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M56 56 L76 76 M62 76 H76 V62"/>
+    <path d="M200 56 L180 76 M194 76 H180 V62"/>
+    <path d="M56 200 L76 180 M62 180 H76 V194"/>
+    <path d="M200 200 L180 180 M194 180 H180 V194"/>
+  </g>
+</svg>

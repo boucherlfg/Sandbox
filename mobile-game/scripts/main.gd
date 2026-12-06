@@ -55,11 +55,15 @@ const COLD_MIN_SPEED_SCALE := 0.4
 # Cursed blocks (the "bad" blocks). They arrive in the bag through the Cursed Bargain
 # card. A cursed block is a block with a nasty twist, shown with an icon:
 #   Negative: scores NEGATIVE_MULT times the normal points, but as a loss.
+#   Small:    arrives SMALL_SHRINK smaller than the block behind it.
 #   Lockdown: for the next LOCKDOWN_BLOCKS blocks, only normal blocks arrive (the bag
 #             is left untouched, so your special blocks are delayed, not lost).
 const NEGATIVE_COLOR := Color(0.24, 0.26, 0.34)
 const NEGATIVE_ICON := "res://art/negative.svg"
 const NEGATIVE_MULT := 2  # A negative block takes away this many times the normal points.
+const SMALL_COLOR := Color(0.45, 0.58, 0.62)
+const SMALL_ICON := "res://art/small.svg"
+const SMALL_SHRINK := 0.05  # A small block is this much smaller than the one behind it.
 const LOCKDOWN_COLOR := Color(0.82, 0.78, 0.62)
 const LOCKDOWN_ICON := "res://art/lockdown.svg"
 const LOCKDOWN_BLOCKS := 10
@@ -93,7 +97,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL }
 const BAG_START_NORMAL := 10
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -126,6 +130,7 @@ const GOOD_TYPES := [
 const BAD_OUTCOMES := [
 	{ "type": BlockType.NEGATIVE, "count": 1, "name": "Negative block" },
 	{ "type": BlockType.LOCKDOWN, "count": 1, "name": "Lockdown block" },
+	{ "type": BlockType.SMALL, "count": 1, "name": "Small block" },
 ]
 const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
@@ -221,6 +226,7 @@ var moving_blackhole := false
 var moving_sacrifice := false
 var moving_negative := false
 var moving_lockdown := false
+var moving_small := false
 var lockdown_left := 0  # Blocks left that can only be normal.
 var lockdown_label: Label
 var toast_text := ""  # Message to flash when play resumes after an upgrade choice.
@@ -549,7 +555,10 @@ func _spawn_moving() -> void:
 	moving_sacrifice = type == BlockType.SACRIFICE
 	moving_negative = type == BlockType.NEGATIVE
 	moving_lockdown = type == BlockType.LOCKDOWN
+	moving_small = type == BlockType.SMALL
 	moving_size = top["size"]
+	if moving_small:
+		moving_size *= 1.0 - SMALL_SHRINK
 	moving_dir = 1.0
 	var pos := Vector3(top_pos.x, top_pos.y + BLOCK_HEIGHT, top_pos.z)
 	pos[_vi()] -= SLIDE_RANGE
@@ -578,6 +587,8 @@ func _spawn_moving() -> void:
 		block_color = NEGATIVE_COLOR
 	elif moving_lockdown:
 		block_color = LOCKDOWN_COLOR
+	elif moving_small:
+		block_color = SMALL_COLOR
 	moving = _make_block(pos, moving_size, block_color)
 	tower_root.add_child(moving)
 
@@ -589,7 +600,12 @@ func _place() -> void:
 	var vi := _vi()
 	var delta: float = moving.position[vi] - top_pos[vi]
 	var top_len: float = top_size[moving_axis]
-	var overlap := top_len - absf(delta)
+	var move_len: float = moving_size[moving_axis]
+	# Where the block and the top of the tower overlap along the sliding axis. (A small
+	# block is shorter than the tower top, so this isn't just top_len - |delta|.)
+	var lo := maxf(top_pos[vi] - top_len / 2.0, moving.position[vi] - move_len / 2.0)
+	var hi := minf(top_pos[vi] + top_len / 2.0, moving.position[vi] + move_len / 2.0)
+	var overlap := hi - lo
 	var prism_mult := 1 + PRISM_MULT_STEP * _visible_prism_count()  # Applies to the base score.
 
 	if moving_immortal:
@@ -638,20 +654,22 @@ func _place() -> void:
 			perfect_mult += PERFECT_MULT_STEP
 			points = base_points * prism_mult * perfect_mult
 	else:
-		# Slice: keep the overlapping part, drop the overhang.
+		# Slice: keep the overlapping part, drop the overhang (if any hangs off).
+		var cut_len := move_len - overlap
 		if moving_sacrifice:
 			# The more you cut off, the more it pays (triangular: 1, 3, 6, 10, ...).
-			var cut_percent := absf(delta) / moving_size[moving_axis] * 100.0
+			var cut_percent := cut_len / move_len * 100.0
 			var steps := int(floor(cut_percent / SACRIFICE_STEP_PERCENT))
 			points += steps * (steps + 1) / 2 * prism_mult
-		new_size[moving_axis] = overlap
-		new_pos[vi] = top_pos[vi] + delta / 2.0
-		var cut_size := moving_size
-		cut_size[moving_axis] = absf(delta)
-		var cut_pos := new_pos
-		var sign_d := signf(delta)
-		cut_pos[vi] = top_pos[vi] + sign_d * (top_len / 2.0 + absf(delta) / 2.0)
-		_make_debris(cut_pos, cut_size, color)
+		if cut_len > 0.001:
+			new_size[moving_axis] = overlap
+			new_pos[vi] = (lo + hi) / 2.0
+			var cut_size := moving_size
+			cut_size[moving_axis] = cut_len
+			var cut_pos := new_pos
+			cut_pos[vi] = hi + cut_len / 2.0 if delta > 0.0 else lo - cut_len / 2.0
+			_make_debris(cut_pos, cut_size, color)
+		# Otherwise the block lies fully on the tower: nothing is cut, it stays as it is.
 
 	# Keep the other axis aligned with the tower so it never drifts.
 	if moving_axis == 0:
@@ -994,6 +1012,8 @@ func _icon_for_color(color: Color) -> String:
 		return NEGATIVE_ICON
 	if color == LOCKDOWN_COLOR:
 		return LOCKDOWN_ICON
+	if color == SMALL_COLOR:
+		return SMALL_ICON
 	return ""
 
 
