@@ -2144,7 +2144,7 @@ func _upgrade_desc(id: String) -> String:
 		"rock":
 			return "When placed, every block scores +%d point more for the rest of the run." % ROCK_BASE_STEP
 		"zoom":
-			return "When placed, every block in the tower grows in length and width (not height), and it scores points equal to the tower's girth."
+			return "When placed, grows the tower by %d%%." % int(round((ZOOM_STRETCH_STEP - 1.0) * 100.0))
 		"perfect":
 			return "When placed perfectly, it adds +%dx to the multiplier on all your points for good (now %dx)." % [int(PERFECT_MULT_STEP), int(perfect_mult)]
 	return ""
