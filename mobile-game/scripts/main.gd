@@ -247,6 +247,10 @@ var moving_lockdown := false
 var moving_small := false
 var lockdown_left := 0  # Blocks left that can only be normal.
 var lockdown_label: Label
+var vfx_plate: MeshInstance3D       # Reused perfect-placement flash plate.
+var vfx_plate_mat: StandardMaterial3D
+var vfx_sparks: CPUParticles3D       # Reused perfect-placement sparkle burst.
+var vfx_tween: Tween
 var toast_text := ""  # Message to flash when play resumes after an upgrade choice.
 var blackholes: Array[Vector3] = []  # World positions of placed black holes.
 var treasure_pending := false      # A treasure block was just placed perfectly.
@@ -278,7 +282,11 @@ func _ready() -> void:
 	_load_best()
 	_build_world()
 	_build_ui()
+	_setup_vfx()
 	_reset()
+	# Draw the effect once, almost invisible, so the renderer builds its shaders now
+	# instead of stuttering the first time you land a perfect block.
+	_perfect_vfx(Vector3.ZERO, START_SIZE, Color.WHITE, 0.02)
 
 
 # ---------------------------------------------------------------- setup ----
@@ -1161,66 +1169,78 @@ func _camera_target(y_offset: float) -> Vector3:
 	return Vector3(top_pos.x, top_pos.y + y_offset, top_pos.z)
 
 
-## Perfect-placement effect: a bright plate flashes out from the block's top face and a
-## burst of sparkles shoots up. Everything frees itself and lives under tower_root.
-func _perfect_vfx(pos: Vector3, size: Vector2, color: Color) -> void:
-	var top := Vector3(pos.x, pos.y + BLOCK_HEIGHT / 2.0 + 0.02, pos.z)
-
-	# 1) Expanding, fading plate matching the block's footprint.
-	var plate_mat := StandardMaterial3D.new()
-	plate_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	plate_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	plate_mat.albedo_color = Color(1, 1, 1, 0.85).lerp(color, 0.25)
+## Builds the perfect-placement effect objects once. They are reused for every perfect
+## block (creating new nodes, meshes and materials each time made the game stutter).
+func _setup_vfx() -> void:
+	vfx_plate_mat = StandardMaterial3D.new()
+	vfx_plate_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	vfx_plate_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	var plate_mesh := BoxMesh.new()
-	plate_mesh.size = Vector3(size.x, 0.02, size.y)
-	plate_mesh.material = plate_mat
-	var plate := MeshInstance3D.new()
-	plate.mesh = plate_mesh
-	plate.position = top
-	tower_root.add_child(plate)
-	var tween := plate.create_tween().set_parallel(true)
-	tween.tween_property(plate, "scale", Vector3(1.7, 1.0, 1.7), 0.45) \
-		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_property(plate_mat, "albedo_color:a", 0.0, 0.45)
-	tween.finished.connect(plate.queue_free)
+	plate_mesh.size = Vector3(1.0, 0.02, 1.0)  # Unit size; scaled to the block when used.
+	plate_mesh.material = vfx_plate_mat
+	vfx_plate = MeshInstance3D.new()
+	vfx_plate.mesh = plate_mesh
+	vfx_plate.visible = false
+	add_child(vfx_plate)
 
-	# 2) Sparkle burst.
-	var fx := CPUParticles3D.new()
-	fx.position = top
-	fx.one_shot = true
-	fx.amount = 28
-	fx.lifetime = 0.7
-	fx.explosiveness = 1.0
-	fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	fx.emission_box_extents = Vector3(size.x / 2.0, 0.02, size.y / 2.0)
-	fx.direction = Vector3.UP
-	fx.spread = 55.0
-	fx.gravity = Vector3(0, -7, 0)
-	fx.initial_velocity_min = 2.0
-	fx.initial_velocity_max = 4.5
-	fx.scale_amount_min = 0.6
-	fx.scale_amount_max = 1.2
-	fx.color = Color.WHITE.lerp(color, 0.3)
+	vfx_sparks = CPUParticles3D.new()
+	vfx_sparks.one_shot = true
+	vfx_sparks.emitting = false
+	vfx_sparks.amount = 10
+	vfx_sparks.lifetime = 0.45
+	vfx_sparks.explosiveness = 1.0
+	vfx_sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	vfx_sparks.direction = Vector3.UP
+	vfx_sparks.spread = 50.0
+	vfx_sparks.gravity = Vector3(0, -7, 0)
+	vfx_sparks.initial_velocity_min = 1.5
+	vfx_sparks.initial_velocity_max = 3.0
 	var fade := Gradient.new()
 	fade.set_color(0, Color(1, 1, 1, 1))
 	fade.set_color(1, Color(1, 1, 1, 0))
-	fx.color_ramp = fade
+	vfx_sparks.color_ramp = fade
 	var spark := SphereMesh.new()
-	spark.radius = 0.07
-	spark.height = 0.14
-	spark.radial_segments = 6
-	spark.rings = 3
+	spark.radius = 0.06
+	spark.height = 0.12
+	spark.radial_segments = 4
+	spark.rings = 2
 	var spark_mat := StandardMaterial3D.new()
 	spark_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	spark_mat.vertex_color_use_as_albedo = true
 	spark_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	spark.material = spark_mat
-	fx.mesh = spark
-	tower_root.add_child(fx)
-	fx.emitting = true
-	get_tree().create_timer(1.5).timeout.connect(func() -> void:
-		if is_instance_valid(fx):
-			fx.queue_free())
+	vfx_sparks.mesh = spark
+	add_child(vfx_sparks)
+
+
+## Perfect-placement effect: a soft plate flashes out from the block's top face and a
+## small burst of sparkles pops up. `intensity` scales the brightness (the warm-up
+## in _ready uses a tiny value so nothing visible shows).
+func _perfect_vfx(pos: Vector3, size: Vector2, color: Color, intensity := 1.0) -> void:
+	var top := Vector3(pos.x, pos.y + BLOCK_HEIGHT / 2.0 + 0.02, pos.z)
+
+	# Flash plate (the same node and material every time).
+	if vfx_tween:
+		vfx_tween.kill()
+	var tint := Color.WHITE.lerp(color, 0.25)
+	tint.a = 0.5 * intensity
+	vfx_plate_mat.albedo_color = tint
+	vfx_plate.position = top
+	vfx_plate.scale = Vector3(size.x, 1.0, size.y)
+	vfx_plate.visible = true
+	vfx_tween = create_tween().set_parallel(true)
+	vfx_tween.tween_property(vfx_plate, "scale", Vector3(size.x * 1.35, 1.0, size.y * 1.35), 0.3) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	vfx_tween.tween_property(vfx_plate_mat, "albedo_color:a", 0.0, 0.3)
+	vfx_tween.finished.connect(func() -> void: vfx_plate.visible = false)
+
+	# Sparkles (restarted rather than recreated).
+	vfx_sparks.position = top
+	vfx_sparks.emission_box_extents = Vector3(size.x / 2.0, 0.02, size.y / 2.0)
+	var spark_color := Color.WHITE.lerp(color, 0.3)
+	spark_color.a = intensity
+	vfx_sparks.color = spark_color
+	vfx_sparks.restart()
 
 
 ## Zoom block effect: grows the footprint of every block already in the tower, and

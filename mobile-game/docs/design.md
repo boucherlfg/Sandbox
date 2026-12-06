@@ -11,8 +11,9 @@ Tap to place -> overhang is cut off -> block shrinks -> repeat. Score is points:
 - [ ] iOS
 
 ## Feedback
-A perfect placement (within tolerance, or snapped by a magnet) flashes a bright plate out from the block's top
-face and bursts sparkles upward.
+A perfect placement (within tolerance, or snapped by a magnet) flashes a soft plate out from the block's top
+face and pops a few sparkles. The effect objects are created once and reused, and drawn once at start to
+warm up the renderer, to avoid stutter.
 
 ## Controls
 Single tap anywhere (touch emulated as left mouse click). Space/Enter on desktop.
