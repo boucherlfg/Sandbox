@@ -1,0 +1,58 @@
+name: Build Stack (Android)
+
+# Builds a debug-signed APK you can sideload on a phone. It is attached to the run as an
+# artifact ("stack-android-debug"); it is not published anywhere.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mobile-game/**"
+      - ".github/workflows/stack-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: "4.3"
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Godot, export templates and the Android SDK
+        run: |
+          mkdir -v -p ~/.local/share/godot/export_templates/ ~/.config/godot
+          mv /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          # Debug keystore used to sign the APK.
+          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore /root/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deprecated
+          # Tell Godot where the Android SDK and the keystore are (the image ships the SDK).
+          for f in editor_settings-4.tres editor_settings-4.3.tres; do
+            {
+              echo '[gd_resource type="EditorSettings" format=3]'
+              echo '[resource]'
+              echo 'export/android/android_sdk_path = "/usr/lib/android-sdk"'
+              echo 'export/android/debug_keystore = "/root/debug.keystore"'
+              echo 'export/android/debug_keystore_user = "androiddebugkey"'
+              echo 'export/android/debug_keystore_pass = "android"'
+              echo 'export/android/force_system_user = false'
+              echo 'export/android/shutdown_adb_on_exit = true'
+            } > ~/.config/godot/$f
+          done
+
+      - name: Export Android debug APK
+        working-directory: mobile-game
+        run: |
+          mkdir -v -p build/android
+          godot --headless --verbose --import || true
+          godot --headless --verbose --export-debug "Android" build/android/stack.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stack-android-debug
+          path: mobile-game/build/android/stack.apk
+          if-no-files-found: error

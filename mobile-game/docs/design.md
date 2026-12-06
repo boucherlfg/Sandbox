@@ -7,7 +7,8 @@ One-tap 3D stacking game in the style of Ketchapp's Stack: a block slides over t
 Tap to place -> overhang is cut off -> block shrinks -> repeat. Score is points: 1 per block, more with upgrades.
 
 ## Platforms
-- [x] Android (primary target)
+- [x] Android (primary target). CI builds a debug-signed APK on every push (`.github/workflows/stack-android.yml`,
+  artifact "stack-android-debug"); the web build is on GitHub Pages.
 - [ ] iOS
 
 ## Feedback

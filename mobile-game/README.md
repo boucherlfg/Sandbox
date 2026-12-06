@@ -29,8 +29,12 @@ Constants at the top of `scripts/main.gd`: `START_SIZE`, `SLIDE_RANGE`,
 
 ## Exporting to a phone
 
-Editor > Manage Export Templates, then Project > Export and add an Android or iOS
-preset. Android needs the SDK + JDK configured in Editor Settings; iOS needs a Mac with Xcode.
+**Android:** the project already has an "Android" export preset, and CI builds a debug-signed APK on every push
+(`.github/workflows/stack-android.yml`). Download it from the run's artifacts ("stack-android-debug") and sideload it.
+To export locally: Editor > Manage Export Templates, set the Android SDK + JDK in Editor Settings, then Project >
+Export > Android.
+
+**iOS:** add an iOS preset in Project > Export (needs a Mac with Xcode).
 
 ## Status
 
