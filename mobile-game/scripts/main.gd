@@ -187,6 +187,14 @@ const ELITE_COLOR := Color(0.2, 0.2, 0.6)
 # block on screen, the foundation included.
 const SOCIALIST_COLOR := Color(0.8, 0.1, 0.35)
 
+# Speed blocks: cyan. Placed, a speed block speeds the slide up by SPEED_BLOCK_STEP for the
+# rest of the run (they stack, up to SPEED_BLOCK_MAX in total). Once you have placed one,
+# every block's score is multiplied by the current slide speed rounded up, so the faster
+# the game gets, the more each block is worth.
+const SPEED_COLOR := Color(0.1, 0.85, 0.9)
+const SPEED_BLOCK_STEP := 1.1
+const SPEED_BLOCK_MAX := 2.5
+
 # Treasure blocks: emerald. Placed perfectly, a treasure block gives you an upgrade
 # choice right away (on top of the regular scheduled ones).
 const TREASURE_COLOR := Color(0.2, 0.8, 0.5)
@@ -199,7 +207,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA, EXTRALIFE, DICE, MIDAS, ERASER, CLUTTER, SNAIL, DOCTOR, DESTINY, REAPER, ELITE, SOCIALIST }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA, EXTRALIFE, DICE, MIDAS, ERASER, CLUTTER, SNAIL, DOCTOR, DESTINY, REAPER, ELITE, SOCIALIST, SPEED }
 const BAG_START_NORMAL := 10
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -232,6 +240,7 @@ const BAG_DESTINY_PER_UPGRADE := 1
 const BAG_REAPER_PER_UPGRADE := 1
 const BAG_ELITE_PER_UPGRADE := 1
 const BAG_SOCIALIST_PER_UPGRADE := 1
+const BAG_SPEED_PER_UPGRADE := 1
 const BAG_COMBO_PER_UPGRADE := 1     # Added each time Combo Block is taken.
 const BAG_JACKPOT_PER_UPGRADE := 1   # Added each time Jackpot Block is taken.
 const BAG_BLACKHOLE_PER_UPGRADE := 1 # Added each time Black Hole Block is taken.
@@ -247,7 +256,7 @@ const GOOD_TYPES := [
 	BlockType.COMBO, BlockType.JACKPOT, BlockType.TOWER,
 	BlockType.BOMB, BlockType.WISH, BlockType.KARMA,
 	BlockType.EXTRALIFE, BlockType.DICE, BlockType.MIDAS, BlockType.ERASER,
-	BlockType.SNAIL, BlockType.DOCTOR, BlockType.DESTINY, BlockType.REAPER, BlockType.ELITE, BlockType.SOCIALIST,
+	BlockType.SNAIL, BlockType.DOCTOR, BlockType.DESTINY, BlockType.REAPER, BlockType.ELITE, BlockType.SOCIALIST, BlockType.SPEED,
 ]
 # What the curse can add. Each outcome puts `count` blocks of `type` in the bag.
 const BAD_OUTCOMES := [
@@ -260,7 +269,7 @@ const BAD_OUTCOMES := [
 const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
 	BlockType.ZOOM: "Zoom", BlockType.PRISM: "Prism", BlockType.ROCK: "Rock", BlockType.COLD: "Cold",
-	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish", BlockType.KARMA: "Karma", BlockType.EXTRALIFE: "Extra Life", BlockType.DICE: "Dice", BlockType.MIDAS: "Midas", BlockType.ERASER: "Eraser", BlockType.SNAIL: "Snail", BlockType.DOCTOR: "Doctor", BlockType.DESTINY: "Destiny", BlockType.REAPER: "Reaper", BlockType.ELITE: "Elite", BlockType.SOCIALIST: "Socialist",
+	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish", BlockType.KARMA: "Karma", BlockType.EXTRALIFE: "Extra Life", BlockType.DICE: "Dice", BlockType.MIDAS: "Midas", BlockType.ERASER: "Eraser", BlockType.SNAIL: "Snail", BlockType.DOCTOR: "Doctor", BlockType.DESTINY: "Destiny", BlockType.REAPER: "Reaper", BlockType.ELITE: "Elite", BlockType.SOCIALIST: "Socialist", BlockType.SPEED: "Speed",
 }
 const PRISM_MULT_STEP := 1           # Multiplier added per visible prism block.
 const UNLIMITED := -1  # max_level value for upgrades that can be taken forever.
@@ -303,6 +312,11 @@ const UPGRADES := {
 	"jackpot": {
 		"name": "Jackpot",
 		"icon": "res://art/jackpot.svg",
+		"max_level": UNLIMITED,
+	},
+	"speed": {
+		"name": "Speed",
+		"icon": "res://art/speed.svg",
 		"max_level": UNLIMITED,
 	},
 	"snail": {
@@ -444,6 +458,10 @@ var moving_destiny := false
 var moving_reaper := false
 var moving_elite := false
 var moving_socialist := false
+var moving_speed := false
+var speed_boost := 1.0  # Slide speed multiplier from speed blocks.
+var speed_blocks := 0   # Speed blocks placed this run.
+var speed_label: Label
 var moving_type := 0  # BlockType of the sliding block.
 var destiny_left := 0  # Blocks that are guaranteed to be good special blocks.
 var destiny_label: Label
@@ -668,6 +686,7 @@ func _build_ui() -> void:
 	perfect_label = _hud_label(hud_box, PERFECT_COLOR)
 	cursed_label = _hud_label(hud_box, CURSED_COUNT_COLOR)
 	lives_label = _hud_label(hud_box, EXTRALIFE_COLOR)
+	speed_label = _hud_label(hud_box, SPEED_COLOR)
 	destiny_label = _hud_label(hud_box, DESTINY_COLOR.lightened(0.4))
 	snail_label = _hud_label(hud_box, SNAIL_COLOR)
 	midas_label = _hud_label(hud_box, MIDAS_COLOR)
@@ -758,6 +777,8 @@ func _reset() -> void:
 	lives = 0
 	midas_pending = false
 	destiny_left = 0
+	speed_boost = 1.0
+	speed_blocks = 0
 	moving = null
 	moving_axis = 0
 	z_stretch = 1.0
@@ -1075,7 +1096,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	if state == State.PLAYING and moving:
-		var speed := minf(BASE_SPEED * pow(SPEED_GROWTH_FACTOR, maxi(blocks - removed_height, 0) / float(SPEED_GROWTH_BLOCKS)), MAX_SPEED) * _cold_speed_scale() * _blackhole_speed_scale(moving.position)
+		var speed := _slide_speed() * _blackhole_speed_scale(moving.position)
 		if moving_monster:
 			speed *= monster_speed_mult
 		var p := moving.position
@@ -1119,6 +1140,7 @@ func _spawn_moving(forced_type := -1) -> void:
 	moving_reaper = type == BlockType.REAPER
 	moving_elite = type == BlockType.ELITE
 	moving_socialist = type == BlockType.SOCIALIST
+	moving_speed = type == BlockType.SPEED
 	moving_immortal = type == BlockType.IMMORTAL
 	moving_magnet = type == BlockType.MAGNET
 	moving_perfect = type == BlockType.PERFECT
@@ -1197,6 +1219,8 @@ func _spawn_moving(forced_type := -1) -> void:
 		block_color = ELITE_COLOR
 	elif moving_socialist:
 		block_color = SOCIALIST_COLOR
+	elif moving_speed:
+		block_color = SPEED_COLOR
 	elif moving_jackpot:
 		block_color = JACKPOT_COLOR
 	elif moving_blackhole:
@@ -1390,6 +1414,10 @@ func _place() -> void:
 		_add_to_bag(BlockType.NORMAL, CLUTTER_ADD)
 		_show_toast("CLUTTER  +%d normal block%s in your bag" % [CLUTTER_ADD, "" if CLUTTER_ADD == 1 else "s"])
 	midas_pending = moving_midas  # The touch is used up, unless this block is a Midas too.
+	if moving_speed:
+		speed_blocks += 1
+		speed_boost = minf(speed_boost * SPEED_BLOCK_STEP, SPEED_BLOCK_MAX)
+		_show_toast("SPEED UP  scores x%d now" % int(ceilf(_slide_speed())))
 	if moving_destiny and perfect_placed:
 		destiny_left += wish_points
 		if wish_points > 0:
@@ -1671,6 +1699,8 @@ func _upgrade_desc(id: String) -> String:
 			return "Once placed, later blocks slow down as they near its center."
 		"jackpot":
 			return "%d%% to win the pot, times every miss so far. Otherwise its points go into the pot." % int(JACKPOT_CHANCE * 100.0)
+		"speed":
+			return "Speeds the game up a little, and multiplies every block's score by the current speed (rounded up)."
 		"snail":
 			return "While on screen, adds to your score multiplier the slower the game is (cold blocks, black holes)."
 		"doctor":
@@ -1783,6 +1813,8 @@ func _on_upgrade_chosen(id: String) -> void:
 				_add_to_bag(BlockType.TREASURE, BAG_TREASURE_PER_UPGRADE)
 			"jackpot":
 				_add_to_bag(BlockType.JACKPOT, BAG_JACKPOT_PER_UPGRADE)
+			"speed":
+				_add_to_bag(BlockType.SPEED, BAG_SPEED_PER_UPGRADE)
 			"snail":
 				_add_to_bag(BlockType.SNAIL, BAG_SNAIL_PER_UPGRADE)
 			"doctor":
@@ -1840,7 +1872,7 @@ func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> Me
 	mat.roughness = 0.9
 	if color == IMMORTAL_COLOR or color == MAGNET_COLOR or color == PERFECT_COLOR \
 			or color == ZOOM_COLOR or color == PRISM_COLOR or color == COLD_COLOR \
-			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == WISH_COLOR or color == KARMA_COLOR or color == EXTRALIFE_COLOR or color == DICE_COLOR or color == MIDAS_COLOR or color == ERASER_COLOR or color == SNAIL_COLOR or color == DOCTOR_COLOR or color == DESTINY_COLOR or color == REAPER_COLOR or color == ELITE_COLOR or color == SOCIALIST_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
+			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == WISH_COLOR or color == KARMA_COLOR or color == EXTRALIFE_COLOR or color == DICE_COLOR or color == MIDAS_COLOR or color == ERASER_COLOR or color == SNAIL_COLOR or color == SPEED_COLOR or color == DOCTOR_COLOR or color == DESTINY_COLOR or color == REAPER_COLOR or color == ELITE_COLOR or color == SOCIALIST_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
 			or color == SACRIFICE_COLOR \
 			or color == ROCK_COLOR:
 		mat.emission_enabled = true
@@ -1876,6 +1908,8 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["cold"]["icon"]
 	if color == JACKPOT_COLOR:
 		return UPGRADES["jackpot"]["icon"]
+	if color == SPEED_COLOR:
+		return UPGRADES["speed"]["icon"]
 	if color == SNAIL_COLOR:
 		return UPGRADES["snail"]["icon"]
 	if color == DOCTOR_COLOR:
@@ -1959,6 +1993,8 @@ func _update_prism_hud() -> void:
 	height_label.text = "HEIGHT  %d" % (tower.size() - 1)
 	perfect_label.visible = perfect_mult > 1.0
 	perfect_label.text = "PERFECT  x%s" % _fmt_points(perfect_mult)
+	speed_label.visible = speed_blocks > 0
+	speed_label.text = "SPEED  scores x%d" % int(ceilf(_slide_speed()))
 	destiny_label.visible = destiny_left > 0
 	destiny_label.text = "DESTINY  %d" % destiny_left
 	var snails := _visible_count("snail")
@@ -1987,12 +2023,21 @@ func _magnet_snap_range() -> float:
 	return MAGNET_SNAP_PER_BLOCK * _visible_count("magnet")
 
 
+## The slide speed (units/sec) before black holes: the growth with height, cold blocks and
+## speed blocks. Black holes only slow the block near them, so they are not included.
+func _slide_speed() -> float:
+	var grown := minf(BASE_SPEED * pow(SPEED_GROWTH_FACTOR, maxi(blocks - removed_height, 0) / float(SPEED_GROWTH_BLOCKS)), MAX_SPEED)
+	return grown * _cold_speed_scale() * speed_boost
+
+
 ## Score multiplier from blocks on screen: prisms (+1 each) and snails (+ the slowdown each).
 func _mult_without_perfect() -> float:
 	var m := 1.0 + PRISM_MULT_STEP * _visible_prism_count()
 	var snails := _visible_count("snail")
 	if snails > 0:
 		m += snails * (_snail_bonus())
+	if speed_blocks > 0:
+		m *= ceilf(_slide_speed())  # Speed blocks: score x the current speed, rounded up.
 	return m
 
 

@@ -112,6 +112,10 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   special block on screen, itself included. Special means any block that isn't a normal one.
 - **Socialist**: adds 1 socialist block (raspberry) to the bag (unlimited picks). Scores 1 point (times the
   multipliers) for every normal block on screen, the foundation included.
+- **Speed**: adds 1 speed block (cyan) to the bag (unlimited picks). Placed, it speeds the slide up 10% for the rest of
+  the run (stacking, up to 2.5x). Once you have placed one, every block's score is multiplied by the current slide
+  speed rounded up (cold blocks and the growth with height count, black holes do not), so the faster the game gets, the
+  more each block is worth. A "SPEED scores xN" label shows the multiplier.
 - **Cursed Bargain** (a risky card, unlimited): adds 3 random special blocks to the bag, plus 1 random bad outcome,
   and flashes what you got. The bad outcome is either a **Negative** block (takes away 2x the normal points; the
   score never goes below 0), a **Small** block (arrives 10% smaller than the block behind it; one that lands fully

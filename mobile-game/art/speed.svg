@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Lightning bolt -->
+  <path d="M150 22 L58 142 H116 L96 234 L198 104 H138 Z" fill="#111820" stroke="#111820" stroke-width="26" stroke-linejoin="round"/>
+  <path d="M150 22 L58 142 H116 L96 234 L198 104 H138 Z" fill="#e8f4f8"/>
+</svg>
