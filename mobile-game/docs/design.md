@@ -22,8 +22,8 @@ Every 10 blocks (then every 12, 14, ...) the game pauses and offers up to 3 rand
 - **Immortal Block**: adds 1 immortal block to the bag (max 3 levels). Immortal blocks are golden and full-size.
   They stop wherever you drop them as long as they touch the tower, with no slicing and no re-centering.
   The next block then slides centered on them.
-- **Magnet Block**: the first time, adds 5 magnet blocks (pink) to the bag. Drop one within the snap range of the
-  middle and it snaps there as a perfect placement. Each level grows the range: 0.3, 0.5, 0.8 units (3 levels).
+- **Magnet Block**: each time, adds 5 magnet blocks (pink) to the bag (max 3 levels). Drop one within the snap
+  range of the middle and it snaps there as a perfect placement. Each level grows the range: 0.3, 0.5, 0.8 units.
 - **Perfect Bonus**: perfect blocks score 2x, then 3x, then 5x points (3 levels).
 Upgrades are offered by blocks placed, not by score. New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
 

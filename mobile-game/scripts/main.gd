@@ -26,7 +26,7 @@ const MAGNET_RANGES := [0.0, 0.3, 0.5, 0.8]  # World units; block width is 3.
 enum BlockType { NORMAL, IMMORTAL, MAGNET }
 const BAG_START_NORMAL := 20
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
-const BAG_MAGNET_ON_FIRST := 5       # Added the first time Magnet Block is taken.
+const BAG_MAGNET_PER_UPGRADE := 5    # Added each time Magnet Block is taken.
 
 # An upgrade choice is offered every UPGRADE_FIRST_GAP blocks, and each following
 # gap is UPGRADE_GAP_GROWTH blocks longer. Add new upgrades to this table
@@ -556,11 +556,11 @@ func _upgrade_desc(id: String) -> String:
 			return "Adds %d immortal block to the bag\n(%d -> %d)" % [
 				BAG_IMMORTAL_PER_UPGRADE, n, n + BAG_IMMORTAL_PER_UPGRADE]
 		"magnet":
-			if level == 0:
-				return "Adds %d magnet blocks to the bag. They snap to the middle (range %.1f)" % [
-					BAG_MAGNET_ON_FIRST, MAGNET_RANGES[1]]
-			return "Magnets snap from further away\n(range %.1f -> %.1f)" % [
+			var extra := "They snap to the middle" if level == 0 else "Snap range %.1f -> %.1f" % [
 				MAGNET_RANGES[level], MAGNET_RANGES[level + 1]]
+			if level == 0:
+				extra += " (range %.1f)" % MAGNET_RANGES[1]
+			return "Adds %d magnet blocks to the bag\n%s" % [BAG_MAGNET_PER_UPGRADE, extra]
 		"perfect":
 			return "Perfect blocks give %dx points\n(now %dx)" % [
 				PERFECT_MULTIPLIERS[level + 1], PERFECT_MULTIPLIERS[level]]
@@ -575,8 +575,7 @@ func _on_upgrade_chosen(id: String) -> void:
 			"immortal":
 				_add_to_bag(BlockType.IMMORTAL, BAG_IMMORTAL_PER_UPGRADE)
 			"magnet":
-				if int(upgrade_levels[id]) == 1:
-					_add_to_bag(BlockType.MAGNET, BAG_MAGNET_ON_FIRST)
+				_add_to_bag(BlockType.MAGNET, BAG_MAGNET_PER_UPGRADE)
 	upgrade_root.visible = false
 	state = State.PLAYING
 	_spawn_moving()
