@@ -317,9 +317,9 @@ func _camera_focus_y() -> float:
 
 
 func _camera_target(y_offset: float) -> Vector3:
-	# Follow the top block sideways too, since slicing shifts the tower's center.
+	# Look exactly at the center of the last block of the stack.
 	var top_pos: Vector3 = tower.back()["pos"]
-	return Vector3(top_pos.x, _camera_focus_y() - 2.8 + y_offset, top_pos.z)
+	return Vector3(top_pos.x, top_pos.y + y_offset, top_pos.z)
 
 
 func _update_camera(delta: float) -> void:
