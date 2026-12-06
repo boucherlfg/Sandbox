@@ -88,11 +88,11 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
 - **Sacrifice**: adds 1 sacrifice block (crimson) to the bag (unlimited picks). The more of it you cut off,
   the more it pays, in steps of 5% of its width: 5% -> +1 point, 10% -> +3, 15% -> +6, 20% -> +10 (triangular
   numbers). The bonus counts as base points (prism multiplier applies). No cut, no bonus.
-- **Combo**: adds 1 combo block (coral) to the bag (unlimited picks). It scores the base points plus your
-  current perfect streak (blocks in a row placed perfectly, counting itself if it lands perfectly), times the prism
+- **Combo**: adds 1 combo block (coral) to the bag (unlimited picks). It scores 1 plus your
+  current perfect streak (not the base points) (blocks in a row placed perfectly, counting itself if it lands perfectly), times the prism
   multiplier. A "STREAK n" label shows the streak whenever it is above 0; any non-perfect placement resets it.
 - **Jackpot**: adds 1 jackpot block (lime) to the bag (unlimited picks). Each one placed has a 25% chance to
-  pay out the pot (plus its own points), multiplied by the number of misses since the last win (10 misses = 10x the pot).
+  pay out the pot (plus its own points), worth +1x per miss since the last win (the pot x (1 + misses)).
   Otherwise its points go into the pot instead of your score. The pot lasts for the run and a "JACKPOT POT n xM" label
   shows the pot and the multiplier while the pot is above 0.
 - **Tower**: adds 1 tower block (teal) to the bag (unlimited picks). It scores as many points as there are

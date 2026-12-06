@@ -1523,7 +1523,7 @@ func _place() -> void:
 	if moving_tower:
 		points = float(tower.size() * prism_mult)  # Tower height after this block (foundation not counted).
 	if moving_combo:
-		points = float((base_points + perfect_streak) * prism_mult)
+		points = float((1 + perfect_streak) * prism_mult)  # 1 + the streak; other amplifiers apply.
 	if moving_zoom:
 		# Girth of the tower after this zoom: the top block's average width and length.
 		var girth := (new_size.x + new_size.y) / 2.0 * minf(ZOOM_STRETCH_STEP, ZOOM_STRETCH_MAX / z_stretch)
@@ -1542,7 +1542,7 @@ func _place() -> void:
 	if moving_jackpot:
 		if randf() < JACKPOT_CHANCE:
 			jackpot_won = true
-			points += jackpot_pot * maxi(jackpot_misses, 1)
+			points += jackpot_pot * (1 + jackpot_misses)  # +1x per miss.
 			_show_toast("JACKPOT!  +%s" % str(points))
 			jackpot_pot = 0.0
 			jackpot_misses = 0
@@ -1702,7 +1702,7 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 		BlockType.TOWER:
 			pts = float(tower.size()) * mult
 		BlockType.COMBO:
-			pts = float(base_points + perfect_streak) * mult
+			pts = float(1 + perfect_streak) * mult
 		BlockType.ELITE:
 			pts = float(_visible_special_blocks(true)) * mult
 		BlockType.SOCIALIST:
@@ -1719,7 +1719,7 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 			blackholes.append(tower.back()["pos"])
 		BlockType.JACKPOT:
 			if randf() < JACKPOT_CHANCE:
-				pts = jackpot_pot * maxi(jackpot_misses, 1)
+				pts = jackpot_pot * (1 + jackpot_misses)
 				jackpot_pot = 0.0
 				jackpot_misses = 0
 			else:
@@ -2084,7 +2084,7 @@ func _upgrade_desc(id: String) -> String:
 		"blackhole":
 			return "When placed, later blocks slow down as they near its center."
 		"jackpot":
-			return "When placed, it may win the pot, worth more for every miss so far. Otherwise its points go into the pot."
+			return "When placed, you have %d%% to win the pot. Otherwise, the score is added to the pot. The pot is worth +1x per miss." % int(JACKPOT_CHANCE * 100.0)
 		"lightning":
 			return "When placed, it strikes the last three special blocks you placed again, one after the other. Lightning blocks compound."
 		"speed":
@@ -2116,7 +2116,7 @@ func _upgrade_desc(id: String) -> String:
 		"tower":
 			return "When placed, scores as many points as there are blocks in the tower."
 		"combo":
-			return "When placed, scores the base points plus your current perfect streak."
+			return "When placed, it scores 1 + your current perfect streak. Other score amplifiers apply."
 		"treasure":
 			return "When placed perfectly, you gain an upgrade. %d%% chance to get a random cursed block instead." % int(TREASURE_CURSE_CHANCE * 100.0)
 		"cold":
@@ -2440,7 +2440,7 @@ func _update_prism_hud() -> void:
 		streak_label.text = "STREAK  %d" % perfect_streak
 	pot_label.visible = jackpot_pot > 0.0
 	if jackpot_pot > 0.0:
-		pot_label.text = "JACKPOT POT  %s  x%d" % [str(jackpot_pot), maxi(jackpot_misses, 1)]
+		pot_label.text = "JACKPOT POT  %s  x%d" % [str(jackpot_pot), 1 + jackpot_misses]
 	var magnets := _visible_count("magnet")
 	magnet_label.visible = magnets > 0
 	if magnets > 0:
