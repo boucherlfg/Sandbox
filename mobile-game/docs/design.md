@@ -39,7 +39,7 @@ Orthographic isometric camera, flat-shaded pastel blocks, hue shifts as the towe
 
 ## Upgrades
 Block types are drawn from a shuffled bag (no replacement, refilled when empty) that starts with 10 normal blocks.
-After 5 blocks, then after 6 more, then 7 more, and so on (gaps grow by 1), the game pauses and offers up to 3 random upgrades, or Skip.
+At 5 points, then after 6 more points, then 7 more, and so on (gaps grow by 1), the game pauses (when the next block is placed) and offers up to 3 random blocks, or Skip. A bar and "UPGRADE IN N POINTS" show the way.
 - **Immortal**: adds 1 immortal block to the bag. Immortal blocks are
   golden and never cut: they keep the current tower width. They stop wherever you drop them as long as they touch the tower, with no slicing and no
   re-centering. The next block then slides centered on them.
@@ -81,7 +81,7 @@ After 5 blocks, then after 6 more, then 7 more, and so on (gaps grow by 1), the 
   right under it (never the foundation): they are removed, each scores the points it earned when placed a second time,
   and the bomb drops onto what is left, trimmed to fit (or disappears if it misses the new top completely). Prisms,
   magnets and black holes among the demolished blocks stop working. Placed imperfectly it is a normal block. HEIGHT,
-  the Tower block and prism/magnet visibility follow the shorter tower; speed and upgrade timing still follow blocks placed.
+  the Tower block and prism/magnet visibility follow the shorter tower; upgrade timing follows your score. The slide speed follows blocks placed minus the blocks bombs removed, so a bomb also slows the game back down by the height it removed.
 - **Wish**: adds 1 wish block (lavender) to the bag (unlimited picks). Placed perfectly, it gives you 1 wish point
   ("+1 WISH"). A "WISH n" button (top right, left of the pause button, shown while you have points) opens a list of block
   types (normal and every regular special block; cursed and wish blocks are not offered). Pick one to spend a point:
@@ -108,7 +108,7 @@ After 5 blocks, then after 6 more, then 7 more, and so on (gaps grow by 1), the 
   is slain. The third tap places it like a normal block (cut if needed, snapped if perfect).
   The **Clutter** block (brown) is another bad outcome: when placed, it adds 1 normal block to your bag for good, so
   special blocks come up a little less often. It counts as a cursed block.
-Upgrades are offered by blocks placed, not by score. New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
+Block choices are offered by score. New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
 
 ## Monetization
 None for now.

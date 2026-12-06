@@ -174,8 +174,8 @@ const BAG_START_NORMAL := 10
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
 
-# An upgrade choice is offered every UPGRADE_FIRST_GAP blocks, and each following
-# gap is UPGRADE_GAP_GROWTH blocks longer. Add new upgrades to this table
+# A block choice is offered every UPGRADE_FIRST_GAP points, and each following
+# gap is UPGRADE_GAP_GROWTH points longer. It is checked when a block is placed. Add new upgrades to this table
 # (and handle them where they take effect).
 const UPGRADE_FIRST_GAP := 5
 const UPGRADE_GAP_GROWTH := 1
@@ -339,6 +339,7 @@ enum State { READY, PLAYING, UPGRADE, PAUSED, OVER }
 
 var state: State = State.READY
 var score := 0.0 # Points shown to the player (and saved as the best). Can be fractional.
+var removed_height := 0  # Blocks demolished by bombs this run; the speed forgets them.
 var blocks := 0  # Blocks placed; drives speed, colors and when upgrades are offered.
 var best := 0.0
 var perfect_mult := 1.0  # Multiplier on every block's points; perfect blocks placed perfectly raise it for the rest of the run.
@@ -417,8 +418,8 @@ var cursed_taken: Dictionary = {}    # cursed outcome name -> times received
 var bag_template: Dictionary = {}    # BlockType -> how many are in a full bag
 var bag: Array[int] = []             # Block types still to be drawn this round
 var upgrade_gap := UPGRADE_FIRST_GAP
-var next_upgrade := UPGRADE_FIRST_GAP  # Block count at which the next choice is offered.
-var last_upgrade := 0                  # Block count when the previous choice was offered.
+var next_upgrade := float(UPGRADE_FIRST_GAP)  # Score at which the next choice is offered.
+var last_upgrade := 0.0                 # Score when the previous choice was offered.
 var upgrade_root: Control
 var upgrade_box: VBoxContainer
 var pause_button: Button
@@ -686,8 +687,9 @@ func _reset() -> void:
 	bag_template = { BlockType.NORMAL: BAG_START_NORMAL }
 	_refill_bag()
 	upgrade_gap = UPGRADE_FIRST_GAP
-	next_upgrade = UPGRADE_FIRST_GAP
-	last_upgrade = 0
+	next_upgrade = float(UPGRADE_FIRST_GAP)
+	last_upgrade = 0.0
+	removed_height = 0
 	upgrade_root.visible = false
 	state = State.READY
 
@@ -944,10 +946,10 @@ func _update_ui() -> void:
 	upgrade_label.visible = show_progress
 	upgrade_bar.visible = show_progress
 	if show_progress:
-		var left := next_upgrade - blocks
-		upgrade_label.text = "UPGRADE IN %d BLOCK%s" % [left, "" if left == 1 else "S"]
+		var left := maxf(next_upgrade - score, 0.0)
+		upgrade_label.text = "UPGRADE IN %s POINT%s" % [_fmt_points(left), "" if is_equal_approx(left, 1.0) else "S"]
 		upgrade_bar.max_value = next_upgrade - last_upgrade
-		upgrade_bar.value = blocks - last_upgrade
+		upgrade_bar.value = clampf(score - last_upgrade, 0.0, next_upgrade - last_upgrade)
 	pause_button.visible = state == State.PLAYING
 	bag_button.visible = state == State.OVER and not bag_open
 	wish_button.visible = state == State.PLAYING and wish_points > 0
@@ -992,7 +994,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	if state == State.PLAYING and moving:
-		var speed := minf(BASE_SPEED * pow(SPEED_GROWTH_FACTOR, blocks / float(SPEED_GROWTH_BLOCKS)), MAX_SPEED) * _cold_speed_scale() * _blackhole_speed_scale(moving.position)
+		var speed := minf(BASE_SPEED * pow(SPEED_GROWTH_FACTOR, maxi(blocks - removed_height, 0) / float(SPEED_GROWTH_BLOCKS)), MAX_SPEED) * _cold_speed_scale() * _blackhole_speed_scale(moving.position)
 		if moving_monster:
 			speed *= monster_speed_mult
 		var p := moving.position
@@ -1348,7 +1350,8 @@ func _demolish(bomb: MeshInstance3D, color: Color) -> bool:
 			if blackholes[j].is_equal_approx(entry["pos"]):
 				blackholes.remove_at(j)  # A demolished black hole stops working.
 	score += gained
-	_show_toast("BOOM!  +%s" % _fmt_points(gained))
+	removed_height += n  # The slide speed drops back by the height that was removed.
+	_show_toast("BOOM!  +%s  (slower)" % _fmt_points(gained))
 	# Drop the bomb onto the new top, trimmed to the part that overlaps it.
 	var top: Dictionary = tower.back()
 	var tp: Vector3 = top["pos"]
@@ -1409,10 +1412,10 @@ func _bag_count(type: int) -> int:
 ## otherwise just send in the next block.
 func _after_place() -> void:
 	var offers: Array[String] = []
-	if blocks >= next_upgrade:
+	if score >= next_upgrade:
 		upgrade_gap += UPGRADE_GAP_GROWTH
-		last_upgrade = blocks
-		next_upgrade = blocks + upgrade_gap
+		last_upgrade = score
+		next_upgrade = score + upgrade_gap
 		offers.append("CHOOSE A BLOCK")
 	if treasure_pending:
 		treasure_pending = false
