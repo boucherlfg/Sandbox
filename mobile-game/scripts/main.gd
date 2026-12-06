@@ -39,6 +39,13 @@ const ZOOM_MARGIN := 1.1  # Extra room kept around the slide path when zoomed in
 const ROCK_COLOR := Color(0.62, 0.57, 0.52)
 const ROCK_BASE_STEP := 1
 
+# Cold blocks: indigo. Placed cold blocks that are visible on camera slow the
+# sliding block: each one multiplies its speed by COLD_SLOW_FACTOR, never below
+# COLD_MIN_SPEED_SCALE.
+const COLD_COLOR := Color(0.45, 0.55, 1.0)
+const COLD_SLOW_FACTOR := 0.85
+const COLD_MIN_SPEED_SCALE := 0.4
+
 # Prism blocks: pale white. Placed prism blocks that are visible on camera multiply
 # the base score of every block: 1x plus PRISM_MULT_STEP per visible prism block.
 const PRISM_COLOR := Color(0.85, 0.92, 1.0)
@@ -46,7 +53,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD }
 const BAG_START_NORMAL := 20
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -62,6 +69,7 @@ const BAG_PERFECT_PER_UPGRADE := 1   # Added each time Perfect Block is taken.
 const BAG_ZOOM_PER_UPGRADE := 1      # Added each time Zoom Block is taken.
 const BAG_ROCK_PER_UPGRADE := 1      # Added each time Rock Block is taken.
 const BAG_PRISM_PER_UPGRADE := 1     # Added each time Prism Block is taken.
+const BAG_COLD_PER_UPGRADE := 1      # Added each time Cold Block is taken.
 const PRISM_MULT_STEP := 1           # Multiplier added per visible prism block.
 const UNLIMITED := -1  # max_level value for upgrades that can be taken forever.
 const UPGRADES := {
@@ -83,6 +91,11 @@ const UPGRADES := {
 	"zoom": {
 		"name": "Zoom Block",
 		"icon": "res://art/zoom.svg",
+		"max_level": UNLIMITED,
+	},
+	"cold": {
+		"name": "Cold Block",
+		"icon": "res://art/cold.svg",
 		"max_level": UNLIMITED,
 	},
 	"prism": {
@@ -120,6 +133,8 @@ var moving_zoom := false
 var moving_rock := false
 var base_points := 1  # Points a normal block scores; Rock blocks raise it.
 var moving_prism := false
+var moving_cold := false
+var cold_label: Label
 var prism_label: Label
 var zoom_target := 1.0  # Camera view scale we are heading to (1 = default; smaller = closer).
 var zoom_view := 1.0    # Current, smoothed camera view scale.
@@ -237,6 +252,17 @@ func _build_ui() -> void:
 	prism_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	prism_label.visible = false
 	root.add_child(prism_label)
+
+	cold_label = Label.new()
+	cold_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	cold_label.offset_top = 360
+	cold_label.offset_bottom = 400
+	cold_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cold_label.add_theme_font_size_override("font_size", 28)
+	cold_label.add_theme_color_override("font_color", COLD_COLOR.lightened(0.3))
+	cold_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cold_label.visible = false
+	root.add_child(cold_label)
 
 	hint_label = Label.new()
 	hint_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -375,7 +401,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	if state == State.PLAYING and moving:
-		var speed := minf(BASE_SPEED + blocks * SPEED_PER_BLOCK, MAX_SPEED)
+		var speed := minf(BASE_SPEED + blocks * SPEED_PER_BLOCK, MAX_SPEED) * _cold_speed_scale()
 		var p := moving.position
 		var top_pos: Vector3 = tower.back()["pos"]
 		var center_axis: float = top_pos[_vi()]
@@ -409,6 +435,7 @@ func _spawn_moving() -> void:
 	moving_zoom = type == BlockType.ZOOM
 	moving_rock = type == BlockType.ROCK
 	moving_prism = type == BlockType.PRISM
+	moving_cold = type == BlockType.COLD
 	moving_size = top["size"]
 	moving_dir = 1.0
 	var pos := Vector3(top_pos.x, top_pos.y + BLOCK_HEIGHT, top_pos.z)
@@ -426,6 +453,8 @@ func _spawn_moving() -> void:
 		block_color = ROCK_COLOR
 	elif moving_prism:
 		block_color = PRISM_COLOR
+	elif moving_cold:
+		block_color = COLD_COLOR
 	moving = _make_block(pos, moving_size, block_color)
 	tower_root.add_child(moving)
 
@@ -509,6 +538,8 @@ func _place() -> void:
 	var placed := _add_tower_block(new_pos, new_size, blocks, color)
 	if moving_prism:
 		tower.back()["prism"] = true
+	if moving_cold:
+		tower.back()["cold"] = true
 	if magnet_snap and not drop_pos.is_equal_approx(new_pos):
 		# Glide from where it was dropped to the middle instead of teleporting.
 		# (The tower data already holds the final position.)
@@ -664,6 +695,9 @@ func _upgrade_desc(id: String) -> String:
 		"magnet":
 			return "Adds %d magnet block to the bag. It snaps to the middle if %d%% of it lands on the tower" % [
 				BAG_MAGNET_PER_UPGRADE, int(MAGNET_MIN_OVERLAP * 100.0)]
+		"cold":
+			return "Adds %d cold block to the bag. While on screen, each cold block slows the sliding block by %d%%" % [
+				BAG_COLD_PER_UPGRADE, int(round((1.0 - COLD_SLOW_FACTOR) * 100.0))]
 		"prism":
 			return "Adds %d prism block to the bag. While on screen, each prism adds +%dx to the base score of all blocks" % [
 				BAG_PRISM_PER_UPGRADE, PRISM_MULT_STEP]
@@ -695,6 +729,8 @@ func _on_upgrade_chosen(id: String) -> void:
 				_add_to_bag(BlockType.ROCK, BAG_ROCK_PER_UPGRADE)
 			"prism":
 				_add_to_bag(BlockType.PRISM, BAG_PRISM_PER_UPGRADE)
+			"cold":
+				_add_to_bag(BlockType.COLD, BAG_COLD_PER_UPGRADE)
 	upgrade_root.visible = false
 	state = State.PLAYING
 	_spawn_moving()
@@ -710,7 +746,7 @@ func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> Me
 	mat.albedo_color = color
 	mat.roughness = 0.9
 	if color == IMMORTAL_COLOR or color == MAGNET_COLOR or color == PERFECT_COLOR \
-			or color == ZOOM_COLOR or color == PRISM_COLOR \
+			or color == ZOOM_COLOR or color == PRISM_COLOR or color == COLD_COLOR \
 			or color == ROCK_COLOR:
 		mat.emission_enabled = true
 		mat.emission = color
@@ -741,6 +777,8 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["rock"]["icon"]
 	if color == PRISM_COLOR:
 		return UPGRADES["prism"]["icon"]
+	if color == COLD_COLOR:
+		return UPGRADES["cold"]["icon"]
 	return ""
 
 
@@ -771,16 +809,34 @@ func _update_prism_hud() -> void:
 	prism_label.visible = count > 0
 	if count > 0:
 		prism_label.text = "PRISM  x%d" % (1 + PRISM_MULT_STEP * count)
+	var cold := _visible_cold_count()
+	cold_label.visible = cold > 0
+	if cold > 0:
+		cold_label.text = "COLD  -%d%% speed" % int(round((1.0 - _cold_speed_scale()) * 100.0))
 
 
 func _visible_prism_count() -> int:
+	return _visible_count("prism")
+
+
+func _visible_cold_count() -> int:
+	return _visible_count("cold")
+
+
+## How many placed blocks flagged with `key` are inside the camera's view.
+func _visible_count(key: String) -> int:
 	var count := 0
 	for entry in tower:
-		if entry.get("prism", false):
+		if entry.get(key, false):
 			var node = entry.get("node")
 			if is_instance_valid(node) and camera.is_position_in_frustum(node.global_position):
 				count += 1
 	return count
+
+
+## Speed multiplier from visible cold blocks (1.0 = no slowdown).
+func _cold_speed_scale() -> float:
+	return maxf(pow(COLD_SLOW_FACTOR, _visible_cold_count()), COLD_MIN_SPEED_SCALE)
 
 
 func _add_tower_block(pos: Vector3, size: Vector2, index: int, color: Color = Color.TRANSPARENT) -> MeshInstance3D:

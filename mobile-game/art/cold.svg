@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Snowflake -->
+  <g stroke="#1c2a66" stroke-width="30" stroke-linecap="round" fill="none">
+    <path d="M128 28 V228 M41 78 L215 178 M41 178 L215 78"/>
+    <path d="M104 52 L128 76 L152 52 M104 204 L128 180 L152 204"/>
+  </g>
+  <g stroke="#ffffff" stroke-width="14" stroke-linecap="round" fill="none">
+    <path d="M128 28 V228 M41 78 L215 178 M41 178 L215 78"/>
+    <path d="M104 52 L128 76 L152 52 M104 204 L128 180 L152 204"/>
+  </g>
+</svg>
