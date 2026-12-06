@@ -42,3 +42,10 @@ has not been run yet. Expect to fix small issues on first launch.
 - Sound effects and music
 - Smoother background gradient, particle effects on placement
 - Title screen, settings, share score
+
+## Web build & Pages
+
+`.github/workflows/stack-web.yml` exports the game to web (preset in
+`export_presets.cfg`) and deploys it to GitHub Pages at `/stack/` whenever
+`mobile-game/**` changes on `main`. One-time setup: repo Settings > Pages >
+Source: **GitHub Actions**.
