@@ -63,7 +63,7 @@ const COLD_MIN_SPEED_SCALE := 0.4
 # card. A cursed block is a block with a nasty twist, shown with an icon:
 #   Negative: scores NEGATIVE_MULT times the normal points, but as a loss.
 #   Small:    arrives SMALL_SHRINK smaller than the block behind it.
-#   Monster:  takes exactly MONSTER_TAPS taps. Every tap speeds it up, a missed tap costs points,
+#   Monster:  takes exactly MONSTER_TAPS taps. Every tap speeds it up, a missed tap cuts it,
 #             and every perfect tap is paid out when it is slain. The last tap places it
 #             like a normal block.
 #   Clutter:  when placed, adds CLUTTER_ADD normal block(s) to the bag for good.
@@ -79,7 +79,6 @@ const MONSTER_COLOR := Color(0.45, 0.72, 0.3)
 const MONSTER_ICON := "res://art/monster.svg"
 const MONSTER_TAPS := 3  # It always takes exactly this many taps, hit or miss.
 const MONSTER_SPEED_STEP := 1.25  # Speed multiplier added by every tap.
-const MONSTER_MISS_PENALTY := 1  # Missed tap: lose this many times the base points (prism applies).
 const MONSTER_HIT_REWARD := 2    # Paid when it is slain, per perfect tap: this many times the base points.
 const CLUTTER_COLOR := Color(0.5, 0.42, 0.35)
 const CLUTTER_ICON := "res://art/clutter.svg"
@@ -1254,8 +1253,34 @@ func _spawn_moving(forced_type := -1) -> void:
 	tower_root.add_child(moving)
 
 
+## A missed tap on a monster block cuts it: the part that hangs off the tower falls away and
+## the block carries on, smaller. (If it doesn't touch the tower at all there is nothing to cut.)
+func _monster_cut(delta: float) -> void:
+	var top: Dictionary = tower.back()
+	var top_pos: Vector3 = top["pos"]
+	var top_len: float = top["size"][moving_axis]
+	var vi := _vi()
+	var move_len: float = moving_size[moving_axis]
+	var lo := maxf(top_pos[vi] - top_len / 2.0, moving.position[vi] - move_len / 2.0)
+	var hi := minf(top_pos[vi] + top_len / 2.0, moving.position[vi] + move_len / 2.0)
+	var overlap := hi - lo
+	var cut_len := move_len - overlap
+	if overlap <= 0.01 or cut_len <= 0.001:
+		return
+	var cut_size := moving_size
+	cut_size[moving_axis] = cut_len
+	var cut_pos := moving.position
+	cut_pos[vi] = hi + cut_len / 2.0 if delta > 0.0 else lo - cut_len / 2.0
+	_make_debris(cut_pos, cut_size, moving.get_meta("color"))
+	moving_size[moving_axis] = overlap
+	var p := moving.position
+	p[vi] = (lo + hi) / 2.0
+	moving.position = p
+	(moving.mesh as BoxMesh).size = Vector3(moving_size.x, BLOCK_HEIGHT, moving_size.y)
+
+
 ## A tap on a monster block. It always takes exactly MONSTER_TAPS taps, hit or miss: every
-## tap speeds it up, a miss costs points right away, and every perfect tap is paid out when
+## tap speeds it up, a miss cuts it, and every perfect tap is paid out when
 ## it is slain. The last tap places it like a normal block.
 func _monster_tap() -> void:
 	var top_pos: Vector3 = tower.back()["pos"]
@@ -1269,8 +1294,8 @@ func _monster_tap() -> void:
 		monster_hits += 1
 		_perfect_vfx(moving.position, moving_size, MONSTER_COLOR)
 	else:
-		score = maxf(score - unit * MONSTER_MISS_PENALTY, 0.0)  # Never below zero.
-		line = "MISS  -%s" % _fmt_points(unit * MONSTER_MISS_PENALTY)
+		_monster_cut(delta)
+		line = "MISS  it gets cut"
 	if monster_hp <= 0:
 		var bonus := unit * MONSTER_HIT_REWARD * monster_hits
 		score += bonus

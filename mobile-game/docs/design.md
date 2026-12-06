@@ -129,8 +129,8 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   on the tower is not cut), or a **Lockdown** block: once placed, the next 5 blocks can only be normal (the bag is untouched, so your
   special blocks are delayed, not lost). A "LOCKDOWN N left" label counts it down.
   The **Monster** block (green) always takes exactly 3 taps, hit or miss. Every tap makes it 1.25x faster. A missed
-  (non-perfect) tap costs the base points (times prism) right away; every perfect tap pays 2x the base points when it
-  is slain. The third tap places it like a normal block (cut if needed, snapped if perfect).
+  (non-perfect) tap cuts it: the part hanging off the tower falls away and it carries on smaller (no points are lost).
+  Every perfect tap pays 2x the base points when it is slain. The third tap places it like a normal block (cut if needed, snapped if perfect).
   The **Clutter** block (brown) is another bad outcome: when placed, it adds 1 normal block to your bag for good, so
   special blocks come up a little less often. It counts as a cursed block.
 Block choices are offered by score. New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
