@@ -53,7 +53,7 @@ After 5 blocks, then after 6 more, then 7 more, and so on (gaps grow by 1), the 
   block by 15% for the rest of the run (multiplicatively, never below 40% speed).
 - **Treasure**: adds 1 treasure block (emerald) to the bag (unlimited picks). Placed perfectly (or snapped
   perfectly by a magnet), it immediately offers an upgrade choice ("TREASURE FOUND!"), in addition to the
-  scheduled ones. Placed imperfectly it is just a normal block.
+  scheduled ones. Placed perfectly it also has a 20% chance to add 1 random cursed block to the bag (a toast says which). Placed imperfectly it is just a normal block.
 - **Black Hole**: adds 1 black hole block (dark violet) to the bag (unlimited picks). Once placed, it slows
   every later sliding block as it nears the hole's center: up to 50% slower right at the center, fading smoothly
   with distance (about 2.5 units). Several holes multiply, never below 40% speed.

@@ -119,6 +119,7 @@ const TOWER_COLOR := Color(0.2, 0.7, 0.75)
 # Treasure blocks: emerald. Placed perfectly, a treasure block gives you an upgrade
 # choice right away (on top of the regular scheduled ones).
 const TREASURE_COLOR := Color(0.2, 0.8, 0.5)
+const TREASURE_CURSE_CHANCE := 0.2  # Chance a perfectly placed treasure block also adds a cursed block.
 
 # Prism blocks: pale white. Placed prism blocks that are visible on camera multiply
 # the base score of every block: 1x plus PRISM_MULT_STEP per visible prism block.
@@ -974,6 +975,9 @@ func _place() -> void:
 		blackholes.append(new_pos)  # Final position, after any snap.
 	if moving_treasure and perfect_placed:
 		treasure_pending = true
+		if randf() < TREASURE_CURSE_CHANCE:
+			# Shown after the offer is dealt with (the offer screen clears the hint).
+			toast_text = "CURSED TREASURE: + %s" % _add_bad_outcome()
 	if moving_magnet and perfect_placed:
 		tower.back()["magnet"] = true  # Now a magnet while it stays in view.
 	if magnet_snap and not drop_pos.is_equal_approx(new_pos):
@@ -1179,6 +1183,14 @@ func _upgrade_desc(id: String) -> String:
 ## id == "" means the player skipped.
 ## Cursed Bargain: random special blocks plus random cursed ones go into the bag.
 ## Returns a short message listing what was added.
+## Puts one random cursed block in the bag, records it for the pause list and returns its name.
+func _add_bad_outcome() -> String:
+	var outcome: Dictionary = BAD_OUTCOMES.pick_random()
+	_add_to_bag(int(outcome["type"]), int(outcome["count"]))
+	cursed_taken[outcome["name"]] = int(cursed_taken.get(outcome["name"], 0)) + 1
+	return str(outcome["name"])
+
+
 func _apply_curse() -> String:
 	var good: Array[String] = []
 	for n in CURSE_GOOD_COUNT:
@@ -1189,10 +1201,7 @@ func _apply_curse() -> String:
 		good.append(BLOCK_NAMES[type])
 	var bad: Array[String] = []
 	for n in CURSE_BAD_COUNT:
-		var outcome: Dictionary = BAD_OUTCOMES.pick_random()
-		_add_to_bag(int(outcome["type"]), int(outcome["count"]))
-		bad.append(str(outcome["name"]))
-		cursed_taken[outcome["name"]] = int(cursed_taken.get(outcome["name"], 0)) + 1
+		bad.append(_add_bad_outcome())
 	return "+ %s\nCURSED: %s" % [", ".join(good), ", ".join(bad)]
 
 
@@ -1236,7 +1245,7 @@ func _on_upgrade_chosen(id: String) -> void:
 			"sacrifice":
 				_add_to_bag(BlockType.SACRIFICE, BAG_SACRIFICE_PER_UPGRADE)
 			"curse":
-				toast_text = _apply_curse()
+				toast_text = (toast_text + "\n" if toast_text != "" else "") + _apply_curse()
 	upgrade_root.visible = false
 	if _show_next_offer():
 		return  # Another offer is queued (e.g. scheduled one plus a treasure).
