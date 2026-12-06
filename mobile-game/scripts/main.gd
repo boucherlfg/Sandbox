@@ -1909,27 +1909,9 @@ func _draw_block_type() -> int:
 		var good := _draw_good_special()
 		if good >= 0:
 			return good
-	return _pick_from_template(false)  # With replacement: every block always stays in the bag.
-
-
-## A random block from the bag (weighted by how many of each you own); the bag is not depleted.
-## good_only: only good special blocks. Returns -1 if there is none.
-func _pick_from_template(good_only: bool) -> int:
-	var total := 0
-	for t in bag_template:
-		if good_only and (t == BlockType.NORMAL or _is_cursed_type(t)):
-			continue
-		total += int(bag_template[t])
-	if total <= 0:
-		return -1 if good_only else BlockType.NORMAL
-	var roll := randi_range(1, total)
-	for t in bag_template:
-		if good_only and (t == BlockType.NORMAL or _is_cursed_type(t)):
-			continue
-		roll -= int(bag_template[t])
-		if roll <= 0:
-			return t
-	return BlockType.NORMAL
+	if bag.is_empty():
+		_refill_bag()  # Empty: every block you own goes back in, reshuffled.
+	return bag.pop_back()  # Without replacement: a drawn block is out until the bag is empty.
 
 
 ## Adds blocks to the bag permanently and to the current round right away.
@@ -2609,7 +2591,21 @@ func _is_cursed_type(type: int) -> bool:
 
 ## Destiny: a good special block from the bag, or -1 if the bag has none.
 func _draw_good_special() -> int:
-	return _pick_from_template(true)
+	for attempt in 2:
+		var picks: Array[int] = []
+		for i in bag.size():
+			if bag[i] != BlockType.NORMAL and not _is_cursed_type(bag[i]):
+				picks.append(i)
+		if not picks.is_empty():
+			return int(bag.pop_at(picks.pick_random()))
+		# No specials left in this round: put the special blocks back in (without touching what
+		# is still in the bag) and look again.
+		for type in bag_template:
+			if type != BlockType.NORMAL and not _is_cursed_type(type):
+				for n in int(bag_template[type]):
+					bag.append(type)
+		bag.shuffle()
+	return -1
 
 
 ## Reaper effect: destroys one random block from the bag for good and doubles the score.
