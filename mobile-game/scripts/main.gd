@@ -63,7 +63,7 @@ const COLD_MIN_SPEED_SCALE := 0.4
 # card. A cursed block is a block with a nasty twist, shown with an icon:
 #   Negative: scores NEGATIVE_MULT times the normal points, but as a loss.
 #   Small:    arrives SMALL_SHRINK smaller than the block behind it.
-#   Monster:  takes exactly MONSTER_TAPS taps. Every tap speeds it up, a missed tap cuts it,
+#   Monster:  takes exactly MONSTER_TAPS taps. A missed tap cuts it,
 #             and every perfect tap is paid out when it is slain. The last tap places it
 #             like a normal block.
 #   Clutter:  when placed, adds CLUTTER_ADD normal block(s) to the bag for good.
@@ -78,7 +78,6 @@ const SMALL_SHRINK := 0.1  # A small block is this much smaller than the one beh
 const MONSTER_COLOR := Color(0.45, 0.72, 0.3)
 const MONSTER_ICON := "res://art/monster.svg"
 const MONSTER_TAPS := 3  # It always takes exactly this many taps, hit or miss.
-const MONSTER_SPEED_STEP := 1.25  # Speed multiplier added by every tap.
 const MONSTER_HIT_REWARD := 2    # Paid when it is slain, per perfect tap: this many times the base points.
 const CLUTTER_COLOR := Color(0.5, 0.42, 0.35)
 const CLUTTER_ICON := "res://art/clutter.svg"
@@ -497,7 +496,6 @@ var moving_small := false
 var moving_monster := false
 var monster_hp := 0  # Taps left.
 var monster_hits := 0  # Perfect taps so far.
-var monster_speed_mult := 1.0
 var lockdown_left := 0  # Blocks left that can only be normal.
 var lockdown_label: Label
 var vfx_plate: MeshInstance3D       # Reused perfect-placement flash plate.
@@ -1111,8 +1109,6 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if state == State.PLAYING and moving:
 		var speed := _slide_speed() * _blackhole_speed_scale(moving.position)
-		if moving_monster:
-			speed *= monster_speed_mult
 		var p := moving.position
 		var top_pos: Vector3 = tower.back()["pos"]
 		var center_axis: float = top_pos[_vi()]
@@ -1175,7 +1171,6 @@ func _spawn_moving(forced_type := -1) -> void:
 	moving_monster = type == BlockType.MONSTER
 	monster_hp = MONSTER_TAPS
 	monster_hits = 0
-	monster_speed_mult = 1.0
 	if moving_monster:
 		hint_label.text = "MONSTER  %d TAPS LEFT" % monster_hp
 	moving_size = top["size"]
@@ -1280,14 +1275,13 @@ func _monster_cut(delta: float) -> void:
 
 
 ## A tap on a monster block. It always takes exactly MONSTER_TAPS taps, hit or miss: every
-## tap speeds it up, a miss cuts it, and every perfect tap is paid out when
+## miss cuts it, and every perfect tap is paid out when
 ## it is slain. The last tap places it like a normal block.
 func _monster_tap() -> void:
 	var top_pos: Vector3 = tower.back()["pos"]
 	var delta: float = moving.position[_vi()] - top_pos[_vi()]
 	var perfect := absf(delta) <= PERFECT_TOLERANCE or absf(delta) <= _magnet_snap_range()
 	var unit := float(base_points) * _mult_without_perfect() * perfect_mult
-	monster_speed_mult *= MONSTER_SPEED_STEP
 	monster_hp -= 1
 	var line := ""
 	if perfect:

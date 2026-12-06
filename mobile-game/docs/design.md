@@ -128,7 +128,7 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   score never goes below 0), a **Small** block (arrives 10% smaller than the block behind it; one that lands fully
   on the tower is not cut), or a **Lockdown** block: once placed, the next 5 blocks can only be normal (the bag is untouched, so your
   special blocks are delayed, not lost). A "LOCKDOWN N left" label counts it down.
-  The **Monster** block (green) always takes exactly 3 taps, hit or miss. Every tap makes it 1.25x faster. A missed
+  The **Monster** block (green) always takes exactly 3 taps, hit or miss. It does not speed up. A missed
   (non-perfect) tap cuts it: the part hanging off the tower falls away and it carries on smaller (no points are lost).
   Every perfect tap pays 2x the base points when it is slain. The third tap places it like a normal block (cut if needed, snapped if perfect).
   The **Clutter** block (brown) is another bad outcome: when placed, it adds 1 normal block to your bag for good, so
