@@ -29,9 +29,9 @@ Every 10 blocks (then every 12, 14, ...) the game pauses and offers up to 3 rand
 - **Perfect Block**: adds 1 perfect block (blue) to the bag (unlimited picks). Each one placed perfectly raises the
   perfect multiplier by 1x (2x, 3x, 4x, ...) and scores that many points. Imperfect placements score 1 and
   change nothing. Other blocks always score 1. Scores can be fractional.
-- **Zoom Block**: adds 1 zoom block (orange) to the bag (unlimited picks). When placed, the camera zooms in 10%
-  for the rest of the run (down to 60% of the default view), but never so far that the sliding block's path no
-  longer fits on screen. That limit follows the current block size, so smaller blocks allow more zoom.
+- **Zoom Block**: adds 1 zoom block (orange) to the bag (unlimited picks). When placed, every block in the tower
+  (and every later block) is stretched 10% along the z axis for the rest of the run, up to 1.6x in total. The camera
+  does not move and block height does not change. `ZOOM_STRETCH_X` can also stretch along x.
 - **Prism Block**: adds 1 prism block (pale white) to the bag (unlimited picks). Every placed prism block that is
   visible on camera adds +1x to a score multiplier applied to the base score of all blocks (0 visible = 1x,
   2 visible = 3x). A "PRISM xN" label shows it while any prism is on screen.
