@@ -62,7 +62,8 @@ const COLD_MIN_SPEED_SCALE := 0.4
 #   Negative: scores NEGATIVE_MULT times the normal points, but as a loss.
 #   Small:    arrives SMALL_SHRINK smaller than the block behind it.
 #   Monster:  has MONSTER_HP hit points. Every tap speeds it up; a perfect tap also costs
-#             it 1 HP. It only lands (perfectly) once its HP reaches 0.
+#             it 1 HP, while a missed tap costs points. It only lands (perfectly) once its
+#             HP reaches 0.
 #   Lockdown: for the next LOCKDOWN_BLOCKS blocks, only normal blocks arrive (the bag
 #             is left untouched, so your special blocks are delayed, not lost).
 const NEGATIVE_COLOR := Color(0.24, 0.26, 0.34)
@@ -76,6 +77,7 @@ const MONSTER_ICON := "res://art/monster.svg"
 const MONSTER_HP := 3
 const MONSTER_SPEED_STEP := 1.25  # Speed multiplier added by every tap.
 const MONSTER_MAX_SPEED_MULT := 4.0
+const MONSTER_MISS_PENALTY := 1  # Missed tap: lose this many times the base points (prism applies).
 const LOCKDOWN_COLOR := Color(0.82, 0.78, 0.62)
 const LOCKDOWN_ICON := "res://art/lockdown.svg"
 const LOCKDOWN_BLOCKS := 10
@@ -757,6 +759,10 @@ func _monster_tap() -> void:
 	var perfect := absf(delta) <= PERFECT_TOLERANCE or absf(delta) <= _magnet_snap_range()
 	monster_speed_mult = minf(monster_speed_mult * MONSTER_SPEED_STEP, MONSTER_MAX_SPEED_MULT)
 	if not perfect:
+		var penalty := float(base_points * (1 + PRISM_MULT_STEP * _visible_prism_count()) * MONSTER_MISS_PENALTY)
+		score = maxf(score - penalty, 0.0)  # The score never drops below zero.
+		hint_label.text = "MONSTER HP %d\nMISS -%s" % [monster_hp, str(penalty)]
+		_update_ui()
 		return
 	monster_hp -= 1
 	if monster_hp <= 0:
