@@ -26,10 +26,12 @@ const MAGNET_SNAP_TIME := 0.15  # Seconds for the block to glide into place.
 const PERFECT_COLOR := Color(0.35, 0.8, 1.0)
 
 # Zoom blocks: orange. When one is placed, the camera zooms in a bit for the rest
-# of the run: each zoom block multiplies the view size by ZOOM_STEP, down to ZOOM_MIN.
+# of the run: each zoom block multiplies the view size by ZOOM_STEP, down to ZOOM_MIN,
+# but never past the point where the sliding block's path stops fitting on screen.
 const ZOOM_COLOR := Color(1.0, 0.6, 0.25)
 const ZOOM_STEP := 0.9
 const ZOOM_MIN := 0.6
+const ZOOM_MARGIN := 1.1  # Extra room kept around the slide path when zoomed in.
 
 # Prism blocks: pale white. Once placed, while a prism block is visible on camera,
 # every normal block that arrives gains the abilities of all the special blocks you
@@ -768,12 +770,26 @@ func _camera_target(y_offset: float) -> Vector3:
 	return Vector3(top_pos.x, top_pos.y + y_offset, top_pos.z)
 
 
+## The smallest view scale that still shows the whole slide path. It is
+## proportional to the block's size: small blocks need less room, so they allow
+## more zoom. `base_width` is the visible width (world units) at scale 1.
+func _playable_zoom_floor(base_width: float) -> float:
+	var size: Vector2 = tower.back()["size"]
+	# Slide range on both sides plus the block's footprint, seen at 45 degrees.
+	var needed := (SLIDE_RANGE * 2.0 + size.x + size.y) / sqrt(2.0) * ZOOM_MARGIN
+	return clampf(needed / base_width, ZOOM_MIN, 1.0)
+
+
 func _update_camera(delta: float) -> void:
 	# Fit both a minimum width and height, whatever the window shape (portrait phone or landscape browser).
 	var vp := get_viewport().get_visible_rect().size
 	var aspect := vp.x / maxf(vp.y, 1.0)
-	zoom_view = lerpf(zoom_view, zoom_target, clampf(delta * 3.0, 0.0, 1.0))
-	camera.size = maxf(VIEW_HEIGHT, VIEW_WIDTH / aspect) * zoom_view
+	var base_size := maxf(VIEW_HEIGHT, VIEW_WIDTH / aspect)
+	# Zoom as far as zoom blocks asked, but never so far that the sliding block's
+	# path no longer fits on screen (this limit depends on the current block size).
+	var zoom_goal := maxf(zoom_target, _playable_zoom_floor(base_size * aspect))
+	zoom_view = lerpf(zoom_view, zoom_goal, clampf(delta * 3.0, 0.0, 1.0))
+	camera.size = base_size * zoom_view
 	var target := _camera_target(0.0)
 	var desired := target + Vector3(10, 10, 10)
 	camera.position = camera.position.lerp(desired, clampf(delta * 4.0, 0.0, 1.0))
