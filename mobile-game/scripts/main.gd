@@ -24,10 +24,16 @@ const MAGNET_SNAP_TIME := 0.15  # Seconds for the block to glide into place.
 # middle) to score PERFECT_MULTIPLIER times the points.
 const PERFECT_COLOR := Color(0.35, 0.8, 1.0)
 
+# Zoom blocks: orange. When one is placed, the camera zooms in a bit for the rest
+# of the run: each zoom block multiplies the view size by ZOOM_STEP, down to ZOOM_MIN.
+const ZOOM_COLOR := Color(1.0, 0.6, 0.25)
+const ZOOM_STEP := 0.9
+const ZOOM_MIN := 0.6
+
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM }
 const BAG_START_NORMAL := 20
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -40,6 +46,7 @@ const UPGRADE_GAP_GROWTH := 2
 const CHOICES_PER_OFFER := 3
 const PERFECT_MULTIPLIER := 5        # Points for a perfect block placed perfectly.
 const BAG_PERFECT_PER_UPGRADE := 1   # Added each time Perfect Block is taken.
+const BAG_ZOOM_PER_UPGRADE := 1      # Added each time Zoom Block is taken.
 const UNLIMITED := -1  # max_level value for upgrades that can be taken forever.
 const UPGRADES := {
 	"immortal": {
@@ -50,6 +57,11 @@ const UPGRADES := {
 	"magnet": {
 		"name": "Magnet Block",
 		"icon": "res://art/magnet.svg",
+		"max_level": 3,
+	},
+	"zoom": {
+		"name": "Zoom Block",
+		"icon": "res://art/zoom.svg",
 		"max_level": 3,
 	},
 	"perfect": {
@@ -77,6 +89,9 @@ var debris: Array[Dictionary] = []
 var moving_immortal := false
 var moving_magnet := false
 var moving_perfect := false
+var moving_zoom := false
+var zoom_target := 1.0  # Camera view scale we are heading to (1 = default; smaller = closer).
+var zoom_view := 1.0    # Current, smoothed camera view scale.
 var upgrade_levels: Dictionary = {}  # upgrade id -> times taken
 var bag_template: Dictionary = {}    # BlockType -> how many are in a full bag
 var bag: Array[int] = []             # Block types still to be drawn this round
@@ -224,6 +239,8 @@ func _reset() -> void:
 	blocks = 0
 	moving = null
 	moving_axis = 0
+	zoom_target = 1.0
+	zoom_view = 1.0
 	upgrade_levels.clear()
 	bag_template = { BlockType.NORMAL: BAG_START_NORMAL }
 	_refill_bag()
@@ -337,6 +354,7 @@ func _spawn_moving() -> void:
 	moving_immortal = type == BlockType.IMMORTAL
 	moving_magnet = type == BlockType.MAGNET
 	moving_perfect = type == BlockType.PERFECT
+	moving_zoom = type == BlockType.ZOOM
 	moving_size = START_SIZE if moving_immortal else top["size"]
 	moving_dir = 1.0
 	var pos := Vector3(top_pos.x, top_pos.y + BLOCK_HEIGHT, top_pos.z)
@@ -348,6 +366,8 @@ func _spawn_moving() -> void:
 		block_color = MAGNET_COLOR
 	elif moving_perfect:
 		block_color = PERFECT_COLOR
+	elif moving_zoom:
+		block_color = ZOOM_COLOR
 	moving = _make_block(pos, moving_size, block_color)
 	tower_root.add_child(moving)
 
@@ -417,6 +437,8 @@ func _place() -> void:
 
 	blocks += 1
 	score += points
+	if moving_zoom:
+		zoom_target = maxf(zoom_target * ZOOM_STEP, ZOOM_MIN)
 	var placed := _add_tower_block(new_pos, new_size, blocks, color)
 	if magnet_snap and not drop_pos.is_equal_approx(new_pos):
 		# Glide from where it was dropped to the middle instead of teleporting.
@@ -573,6 +595,8 @@ func _upgrade_desc(id: String) -> String:
 		"magnet":
 			return "Adds %d magnet block to the bag. It snaps to the middle if %d%% of it lands on the tower" % [
 				BAG_MAGNET_PER_UPGRADE, int(MAGNET_MIN_OVERLAP * 100.0)]
+		"zoom":
+			return "Adds %d zoom block to the bag. When placed, the camera zooms in a bit" % BAG_ZOOM_PER_UPGRADE
 		"perfect":
 			return "Adds %d perfect block to the bag. Placed perfectly, it gives %dx points" % [
 				BAG_PERFECT_PER_UPGRADE, PERFECT_MULTIPLIER]
@@ -590,6 +614,8 @@ func _on_upgrade_chosen(id: String) -> void:
 				_add_to_bag(BlockType.MAGNET, BAG_MAGNET_PER_UPGRADE)
 			"perfect":
 				_add_to_bag(BlockType.PERFECT, BAG_PERFECT_PER_UPGRADE)
+			"zoom":
+				_add_to_bag(BlockType.ZOOM, BAG_ZOOM_PER_UPGRADE)
 	upgrade_root.visible = false
 	state = State.PLAYING
 	_spawn_moving()
@@ -604,7 +630,8 @@ func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> Me
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
 	mat.roughness = 0.9
-	if color == IMMORTAL_COLOR or color == MAGNET_COLOR or color == PERFECT_COLOR:
+	if color == IMMORTAL_COLOR or color == MAGNET_COLOR or color == PERFECT_COLOR \
+			or color == ZOOM_COLOR:
 		mat.emission_enabled = true
 		mat.emission = color
 		mat.emission_energy_multiplier = 0.4
@@ -628,6 +655,8 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["magnet"]["icon"]
 	if color == PERFECT_COLOR:
 		return UPGRADES["perfect"]["icon"]
+	if color == ZOOM_COLOR:
+		return UPGRADES["zoom"]["icon"]
 	return ""
 
 
@@ -690,7 +719,8 @@ func _update_camera(delta: float) -> void:
 	# Fit both a minimum width and height, whatever the window shape (portrait phone or landscape browser).
 	var vp := get_viewport().get_visible_rect().size
 	var aspect := vp.x / maxf(vp.y, 1.0)
-	camera.size = maxf(VIEW_HEIGHT, VIEW_WIDTH / aspect)
+	zoom_view = lerpf(zoom_view, zoom_target, clampf(delta * 3.0, 0.0, 1.0))
+	camera.size = maxf(VIEW_HEIGHT, VIEW_WIDTH / aspect) * zoom_view
 	var target := _camera_target(0.0)
 	var desired := target + Vector3(10, 10, 10)
 	camera.position = camera.position.lerp(desired, clampf(delta * 4.0, 0.0, 1.0))

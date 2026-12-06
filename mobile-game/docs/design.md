@@ -26,6 +26,8 @@ Every 10 blocks (then every 12, 14, ...) the game pauses and offers up to 3 rand
   perfect placement (gliding there, not teleporting) if at least 50% of it lands on the tower.
 - **Perfect Block**: adds 1 perfect block (blue) to the bag (max 3 levels). Placed perfectly, it scores 5x points.
   Other blocks always score 1.
+- **Zoom Block**: adds 1 zoom block (orange) to the bag (max 3 levels). When placed, the camera zooms in 10%
+  for the rest of the run (down to 60% of the default view).
 Upgrades are offered by blocks placed, not by score. New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
 
 ## Monetization
