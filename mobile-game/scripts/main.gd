@@ -192,8 +192,8 @@ const SPEED_COLOR := Color(0.1, 0.85, 0.9)
 # A lightning in that list strikes the blocks before it too, so lightning blocks compound.
 # Taps closer together than this are ignored while playing (no accidental double taps).
 const TAP_COOLDOWN_MSEC := 250
-# Recycle blocks: olive. When drawn, a recycle block is never played itself: it turns into a copy
-# of the last special block in the tower (not cursed, wish or extra life), for you to play.
+# Recycle blocks: olive. When placed, a recycle block adds a copy of the last special block in the
+# tower (not cursed, not a recycle) to your bag. It stays in the bag itself.
 const RECYCLE_COLOR := Color(0.6, 0.6, 0.2)
 const LIGHTNING_COLOR := Color(1.0, 0.93, 0.3)
 const LIGHTNING_STRIKES := 3
@@ -515,6 +515,7 @@ var moving_elite := false
 var moving_socialist := false
 var moving_speed := false
 var moving_lightning := false
+var moving_recycle := false
 var last_tap_msec := 0
 var special_history: Array = []  # Replayable special blocks placed this run: { type, perfect, points }.
 var run_gen := 0  # Bumped on every restart so old lightning strikes stop.
@@ -1293,11 +1294,6 @@ func _spawn_moving(forced_type := -1) -> void:
 	var top: Dictionary = tower.back()
 	var top_pos: Vector3 = top["pos"]
 	var type := forced_type if forced_type >= 0 else _draw_block_type()
-	if type == BlockType.RECYCLE:
-		# A recycle block is never played itself: it becomes a copy of the last special block in the tower.
-		var copy := _recycle_target()
-		_show_toast("RECYCLE  %s" % (BLOCK_NAMES[copy] if copy != BlockType.NORMAL else "nothing to copy"), RECYCLE_COLOR)
-		type = copy
 	moving_wish = type == BlockType.WISH
 	moving_karma = type == BlockType.KARMA
 	moving_extralife = type == BlockType.EXTRALIFE
@@ -1313,6 +1309,7 @@ func _spawn_moving(forced_type := -1) -> void:
 	moving_socialist = type == BlockType.SOCIALIST
 	moving_speed = type == BlockType.SPEED
 	moving_lightning = type == BlockType.LIGHTNING
+	moving_recycle = type == BlockType.RECYCLE
 	moving_immortal = type == BlockType.IMMORTAL
 	moving_magnet = type == BlockType.MAGNET
 	moving_perfect = type == BlockType.PERFECT
@@ -1392,6 +1389,8 @@ func _spawn_moving(forced_type := -1) -> void:
 		block_color = SPEED_COLOR
 	elif moving_lightning:
 		block_color = LIGHTNING_COLOR
+	elif moving_recycle:
+		block_color = RECYCLE_COLOR
 	elif moving_jackpot:
 		block_color = JACKPOT_COLOR
 	elif moving_blackhole:
@@ -1680,6 +1679,8 @@ func _place() -> void:
 		placed.create_tween().tween_property(placed, "position", new_pos, MAGNET_SNAP_TIME) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_effect_vfx(new_pos, new_size, color, perfect_placed, midas_active, jackpot_won)
+	if moving_recycle:
+		_recycle_copy()
 	if moving_lightning and perfect_placed:
 		_lightning(special_history.size(), 0, [LIGHTNING_MAX_STRIKES])  # Not awaited: strikes play out over time.
 	if moving_type in LIGHTNING_REPLAYABLE:
@@ -1877,16 +1878,23 @@ func _refill_bag() -> void:
 	bag.shuffle()
 
 
-## The type of the most recent special block in the tower that a recycle block can copy
-## (not cursed, not a recycle, and not the wish / extra life blocks, which are used up).
-func _recycle_target() -> int:
+## Recycle: puts a copy of the last special block placed (not cursed, not a recycle) into the
+## bag. The recycle block itself stays in the bag.
+func _recycle_copy() -> void:
+	var copy := BlockType.NORMAL
 	for i in range(tower.size() - 1, 0, -1):
 		var t := int(tower[i].get("type", BlockType.NORMAL))
-		if t == BlockType.NORMAL or t == BlockType.RECYCLE or _is_cursed_type(t) \
-				or t == BlockType.WISH or t == BlockType.EXTRALIFE:
+		if t == BlockType.NORMAL or t == BlockType.RECYCLE or _is_cursed_type(t):
 			continue
-		return t
-	return BlockType.NORMAL
+		copy = t
+		break
+	if copy == BlockType.NORMAL:
+		_show_toast("RECYCLE  nothing to copy", RECYCLE_COLOR)
+		return
+	_add_to_bag(copy, 1)  # Its card pops up.
+	var id: String = BlockType.keys()[copy].to_lower()  # Block type -> upgrade id.
+	upgrade_levels[id] = int(upgrade_levels.get(id, 0)) + 1
+	_show_toast("RECYCLE  +1 %s in your bag" % BLOCK_NAMES[copy], RECYCLE_COLOR)
 
 
 func _draw_block_type() -> int:
@@ -2177,7 +2185,7 @@ func _upgrade_desc(id: String) -> String:
 		"jackpot":
 			return "When placed, you have %d%% to win the pot. Otherwise, the score is added to the pot. The pot is worth +1x per miss." % int(JACKPOT_CHANCE * 100.0)
 		"recycle":
-			return "When drawn, it becomes a copy of the last special block you placed, for you to play."
+			return "When placed, adds a copy of the last special block you placed to your bag. The recycle block stays in your bag."
 		"lightning":
 			return "When placed perfectly, retrigger up to the last three visible special blocks you placed, including lightning blocks."
 		"speed":

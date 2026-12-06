@@ -120,9 +120,10 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   the block sliding right now becomes that type, keeping its place on the track. Cancel keeps your point.
 - **Karma**: adds 1 karma block (plum) to the bag (unlimited picks). It scores as many points as the number of cursed
   blocks you have placed this run (0 if none yet), times the prism multiplier. A "CURSED n" label in the top left counts them.
-- **Recycle**: adds 1 recycle block (olive) to the bag (unlimited picks). It is never played itself: when drawn it turns
-  into a copy of the most recent special block in the tower (cursed blocks, wish and extra life are skipped) and you play
-  that. With no special block in the tower yet, it is a normal block.
+- **Recycle**: adds 1 recycle block (olive) to the bag (unlimited picks). When placed, it adds a copy of the most recent
+  special block in the tower (cursed blocks and other recycle blocks are skipped) to your bag (the copy's card pops up
+  and it is counted with that block's upgrade). The recycle block itself stays in the bag. Nothing to copy yet: it only
+  scores like a normal block.
 - **Lightning**: adds 1 lightning block (electric yellow) to the bag (unlimited picks). When placed perfectly, it
   retriggers up to the last 3 special blocks you placed that are still visible on screen (demolished or off-screen ones
   are skipped), one after the other (about half a second apart, each with a flash and a toast): their effects repeat
