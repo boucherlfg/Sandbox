@@ -196,6 +196,12 @@ const SPEED_COLOR := Color(0.1, 0.85, 0.9)
 const SPEED_BLOCK_STEP := 1.1
 const SPEED_BLOCK_MAX := 2.5
 
+# Using an extra life has a price: the game slows down by LIFE_SLOW (for the rest of the run)
+# and the tower grows by LIFE_GROWTH in length and width, like a zoom block. Extra lives are
+# only gained by placing an extra life block perfectly.
+const LIFE_SLOW := 0.25
+const LIFE_GROWTH := 0.25
+
 # Treasure blocks: emerald. Placed perfectly, a treasure block gives you an upgrade
 # choice right away (on top of the regular scheduled ones).
 const TREASURE_COLOR := Color(0.2, 0.8, 0.5)
@@ -461,6 +467,7 @@ var moving_elite := false
 var moving_socialist := false
 var moving_speed := false
 var speed_boost := 1.0  # Slide speed multiplier from speed blocks.
+var life_slow := 1.0    # Slide speed multiplier from used extra lives (below 1).
 var speed_blocks := 0   # Speed blocks placed this run.
 var speed_label: Label
 var moving_type := 0  # BlockType of the sliding block.
@@ -780,6 +787,7 @@ func _reset() -> void:
 	destiny_left = 0
 	speed_boost = 1.0
 	speed_blocks = 0
+	life_slow = 1.0
 	moving = null
 	moving_axis = 0
 	z_stretch = 1.0
@@ -813,11 +821,13 @@ func _game_over() -> void:
 	if lives > 0 and state == State.PLAYING and moving:
 		# An extra life: the block that missed just falls away, and you carry on.
 		lives -= 1
+		life_slow *= 1.0 - LIFE_SLOW
+		_stretch_tower(1.0 + LIFE_GROWTH)
 		_make_debris(moving.global_position, moving_size, moving.get_meta("color"))
 		moving.queue_free()
 		moving = null
 		_spawn_moving()
-		_show_toast("EXTRA LIFE USED", Color(1.0, 0.7, 0.78))
+		_show_toast("EXTRA LIFE USED\nslower, and the tower grows", Color(1.0, 0.7, 0.78))
 		return
 	state = State.OVER
 	# The block you missed with just falls away.
@@ -1429,7 +1439,7 @@ func _place() -> void:
 			_show_toast("DESTINY  next %d blocks are special" % destiny_left)
 	if moving_reaper:
 		_reap()
-	if moving_extralife:
+	if moving_extralife and perfect_placed:
 		lives += 1
 		_show_toast("+1 EXTRA LIFE")
 	if moving_eraser:
@@ -1719,7 +1729,7 @@ func _upgrade_desc(id: String) -> String:
 		"socialist":
 			return "Scores 1 point for every normal block on screen."
 		"extralife":
-			return "Placed, it gives you an extra life: the next block that would kill you just falls away."
+			return "Placed perfectly, it gives you an extra life. Using it saves you, but slows the game and grows the tower 25%."
 		"dice":
 			return "Rolls 1 to 6 when placed and scores that many times the base points."
 		"midas":
@@ -2032,7 +2042,7 @@ func _magnet_snap_range() -> float:
 ## speed blocks. Black holes only slow the block near them, so they are not included.
 func _slide_speed() -> float:
 	var grown := minf(BASE_SPEED * pow(SPEED_GROWTH_FACTOR, maxi(blocks - removed_height, 0) / float(SPEED_GROWTH_BLOCKS)), MAX_SPEED)
-	return grown * _cold_speed_scale() * speed_boost
+	return grown * _cold_speed_scale() * speed_boost * life_slow
 
 
 ## Score multiplier from blocks on screen: prisms (+1 each) and snails (+ the slowdown each).
@@ -2261,8 +2271,9 @@ func _perfect_vfx(pos: Vector3, size: Vector2, color: Color, intensity := 1.0) -
 ## Zoom block effect: grows every block in the tower (and its place in the tower) in x and z,
 ## not in height, and updates the stored sizes and positions so later blocks and the overlap
 ## math match.
-func _stretch_tower() -> void:
-	var factor := minf(ZOOM_STRETCH_STEP, ZOOM_STRETCH_MAX / z_stretch)
+func _stretch_tower(forced_factor := 0.0) -> void:
+	# Zoom blocks stop at ZOOM_STRETCH_MAX; a used extra life grows the tower regardless.
+	var factor := forced_factor if forced_factor > 0.0 else minf(ZOOM_STRETCH_STEP, ZOOM_STRETCH_MAX / z_stretch)
 	if factor <= 1.0001:
 		return  # Already at the cap.
 	z_stretch *= factor

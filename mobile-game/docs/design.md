@@ -89,9 +89,10 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   the block sliding right now becomes that type, keeping its place on the track. Cancel keeps your point.
 - **Karma**: adds 1 karma block (plum) to the bag (unlimited picks). It scores as many points as the number of cursed
   blocks you have placed this run (0 if none yet), times the prism multiplier. A "CURSED n" label in the top left counts them.
-- **Extra Life**: adds 1 extra life block (pale pink) to the bag (unlimited picks). Placed, it gives you 1 extra life
-  (a "LIVES n" label shows them; they stack). The next time you would die (a block that misses the tower), that block
-  just falls away and a new one starts, with no other penalty.
+- **Extra Life**: adds 1 extra life block (pale pink) to the bag (unlimited picks). Placed perfectly (an imperfect one
+  gives nothing), it gives you 1 extra life (a "LIVES n" label shows them; they stack). The next time you would die (a
+  block that misses the tower), that block just falls away and a new one starts, but using the life has a price: the
+  slide speed drops 25% for the rest of the run, and the whole tower grows 25% in length and width (not height).
 - **Dice**: adds 1 dice block (cream) to the bag (unlimited picks). Rolls 1 to 6 when placed and scores that many times
   the base points (times prism). Average 3.5x.
 - **Midas**: adds 1 Midas block (bronze gold) to the bag (unlimited picks). The next block you place after it scores
