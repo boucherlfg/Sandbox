@@ -1,21 +1,44 @@
-# Mobile Game
+# Stack
 
-A mobile game project. Engine/framework is not chosen yet (see `docs/design.md`).
+A small 3D stacking game for mobile, built with **Godot 4.3+** (GL Compatibility renderer, portrait).
 
-## Structure
+Tap to drop the sliding block onto the tower. Any overhang is sliced off, so the
+block gets smaller as you go. Land within a small tolerance for a "perfect"
+placement that keeps full size. Miss entirely and it's game over.
+
+## Run
+
+1. Install [Godot 4.3+](https://godotengine.org/download).
+2. Import `project.godot` and press **F5**. Click (or press Space) to tap.
+
+## Layout
 
 | Path | Purpose |
 |------|---------|
-| `src/scenes/` | Screens and game states (menu, gameplay, game over) |
-| `src/entities/` | Player, enemies, items, and other game objects |
-| `src/systems/` | Game logic: input, physics, scoring, saving |
-| `src/ui/` | HUD, menus, dialogs |
-| `assets/` | Images, audio, fonts |
-| `docs/` | Design docs and notes |
-| `tests/` | Automated tests |
+| `project.godot` | Project settings (portrait, touch-as-mouse, mobile-friendly renderer) |
+| `scenes/main.tscn` | Single scene; just attaches the script |
+| `scripts/main.gd` | All game logic: sliding block, slicing, debris, camera, UI, saved best score |
+| `icon.svg` | App icon |
+| `docs/design.md` | Design notes |
 
-## Getting started
+## Tuning
 
-1. Pick an engine (Godot, Unity, Phaser/Capacitor, Flutter/Flame, React Native, ...).
-2. Initialize it in this folder.
-3. Fill in `docs/design.md`.
+Constants at the top of `scripts/main.gd`: `START_SIZE`, `SLIDE_RANGE`,
+`PERFECT_TOLERANCE`, `BASE_SPEED`, `MAX_SPEED`.
+
+## Exporting to a phone
+
+Editor > Manage Export Templates, then Project > Export and add an Android or iOS
+preset. Android needs the SDK + JDK configured in Editor Settings; iOS needs a Mac with Xcode.
+
+## Status
+
+Written without being able to launch Godot in the authoring environment, so it
+has not been run yet. Expect to fix small issues on first launch.
+
+## Ideas / next steps
+
+- Perfect-streak bonus (regrow the block) and a sound/haptic on perfect
+- Sound effects and music
+- Smoother background gradient, particle effects on placement
+- Title screen, settings, share score

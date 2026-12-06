@@ -1,12 +1,18 @@
-node_modules/
+# Godot
+.godot/
+.import/
+export.cfg
+export_credentials.cfg
+*.translation
+.mono/
+data_*/
+mono_crash.*.json
+
+# Builds
 build/
-dist/
+*.apk
+*.aab
+*.ipa
+*.exe
+
 .DS_Store
-*.log
-# Engine-specific (uncomment/add as needed)
-# .godot/
-# Library/
-# Temp/
-# *.apk
-# *.aab
-# *.ipa

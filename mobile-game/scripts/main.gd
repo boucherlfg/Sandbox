@@ -1,0 +1,349 @@
+extends Node3D
+## Stack: tap to drop the sliding block onto the tower. Overhang is sliced off;
+## miss completely and the game ends. Everything is built in code so the scene
+## file stays trivial.
+
+const BLOCK_HEIGHT := 0.5
+const START_SIZE := Vector2(3.0, 3.0)
+const SLIDE_RANGE := 4.5
+const PERFECT_TOLERANCE := 0.12
+const BASE_SPEED := 4.0
+const MAX_SPEED := 9.0
+const SAVE_PATH := "user://save.cfg"
+
+enum State { READY, PLAYING, OVER }
+
+var state: State = State.READY
+var score := 0
+var best := 0
+
+# Tower bookkeeping: each entry is { "pos": Vector3 (center), "size": Vector2 (x, z) }.
+var tower: Array[Dictionary] = []
+var moving: MeshInstance3D
+var moving_axis := 0          # 0 = slides along X, 1 = slides along Z
+var moving_dir := 1.0
+var moving_size := START_SIZE
+var debris: Array[Dictionary] = []
+
+var camera: Camera3D
+var env: Environment
+var tower_root: Node3D
+var score_label: Label
+var hint_label: Label
+var best_label: Label
+
+
+func _ready() -> void:
+	_load_best()
+	_build_world()
+	_build_ui()
+	_reset()
+
+
+# ---------------------------------------------------------------- setup ----
+
+func _build_world() -> void:
+	env = Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(1, 1, 1)
+	env.ambient_light_energy = 0.55
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-50, -35, 0)
+	sun.light_energy = 0.9
+	add_child(sun)
+
+	camera = Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.keep_aspect = Camera3D.KEEP_WIDTH
+	camera.size = 9.0
+	camera.near = 0.1
+	camera.far = 200.0
+	add_child(camera)
+
+	tower_root = Node3D.new()
+	add_child(tower_root)
+
+
+func _build_ui() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(root)
+
+	score_label = Label.new()
+	score_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	score_label.offset_top = 80
+	score_label.offset_bottom = 240
+	score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	score_label.add_theme_font_size_override("font_size", 120)
+	score_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
+	score_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(score_label)
+
+	best_label = Label.new()
+	best_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	best_label.offset_top = 30
+	best_label.offset_bottom = 80
+	best_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	best_label.add_theme_font_size_override("font_size", 32)
+	best_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
+	best_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(best_label)
+
+	hint_label = Label.new()
+	hint_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	hint_label.offset_top = -260
+	hint_label.offset_bottom = -120
+	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hint_label.add_theme_font_size_override("font_size", 44)
+	hint_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.9))
+	hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(hint_label)
+
+
+# ---------------------------------------------------------------- state ----
+
+func _reset() -> void:
+	for c in tower_root.get_children():
+		c.queue_free()
+	tower.clear()
+	debris.clear()
+	score = 0
+	moving = null
+	moving_axis = 0
+	state = State.READY
+
+	# Foundation block.
+	_add_tower_block(Vector3(0, 0, 0), START_SIZE, 0)
+	_set_background(0)
+	_spawn_moving()
+	_update_ui()
+	camera.look_at_from_position(_camera_target(0.0) + Vector3(10, 10, 10), _camera_target(0.0))
+
+
+func _start() -> void:
+	state = State.PLAYING
+	_update_ui()
+
+
+func _game_over() -> void:
+	state = State.OVER
+	# The block you missed with just falls away.
+	if moving:
+		_make_debris(moving.global_position, moving_size, moving.get_meta("color"))
+		moving.queue_free()
+		moving = null
+	if score > best:
+		best = score
+		_save_best()
+	_update_ui()
+
+
+func _update_ui() -> void:
+	score_label.text = str(score)
+	best_label.text = "BEST  %d" % best
+	match state:
+		State.READY:
+			hint_label.text = "TAP TO START"
+		State.PLAYING:
+			hint_label.text = ""
+		State.OVER:
+			hint_label.text = "GAME OVER\nTap to retry"
+
+
+# ---------------------------------------------------------------- input ----
+
+func _unhandled_input(event: InputEvent) -> void:
+	var pressed := false
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		pressed = true  # Touch is emulated as mouse (see project.godot).
+	elif event is InputEventKey and event.pressed and not event.echo \
+			and (event.keycode == KEY_SPACE or event.keycode == KEY_ENTER):
+		pressed = true
+	if not pressed:
+		return
+
+	match state:
+		State.READY:
+			_start()
+		State.PLAYING:
+			_place()
+		State.OVER:
+			_reset()
+
+
+# ------------------------------------------------------------- gameplay ----
+
+func _process(delta: float) -> void:
+	if state == State.PLAYING and moving:
+		var speed := minf(BASE_SPEED + score * 0.1, MAX_SPEED)
+		var p := moving.position
+		var top_pos: Vector3 = tower.back()["pos"]
+		var center_axis: float = top_pos[_vi()]
+		var v: float = p[_vi()] + moving_dir * speed * delta
+		if v > center_axis + SLIDE_RANGE:
+			v = center_axis + SLIDE_RANGE
+			moving_dir = -1.0
+		elif v < center_axis - SLIDE_RANGE:
+			v = center_axis - SLIDE_RANGE
+			moving_dir = 1.0
+		p[_vi()] = v
+		moving.position = p
+
+	_update_debris(delta)
+	_update_camera(delta)
+
+
+## Index into a Vector3 for the current sliding axis (0 = x, 2 = z).
+func _vi() -> int:
+	return 0 if moving_axis == 0 else 2
+
+
+func _spawn_moving() -> void:
+	var top: Dictionary = tower.back()
+	var top_pos: Vector3 = top["pos"]
+	moving_size = top["size"]
+	moving_dir = 1.0
+	var pos := Vector3(top_pos.x, top_pos.y + BLOCK_HEIGHT, top_pos.z)
+	pos[_vi()] -= SLIDE_RANGE
+	moving = _make_block(pos, moving_size, _block_color(tower.size()))
+	tower_root.add_child(moving)
+
+
+func _place() -> void:
+	var top: Dictionary = tower.back()
+	var top_pos: Vector3 = top["pos"]
+	var top_size: Vector2 = top["size"]
+	var vi := _vi()
+	var delta: float = moving.position[vi] - top_pos[vi]
+	var top_len: float = top_size[moving_axis]
+	var overlap := top_len - absf(delta)
+
+	if overlap <= 0.0:
+		_game_over()
+		return
+
+	var new_pos := moving.position
+	var new_size := moving_size
+	var color: Color = moving.get_meta("color")
+	moving.queue_free()
+	moving = null
+
+	if absf(delta) <= PERFECT_TOLERANCE:
+		# Perfect: snap onto the tower, keep full size.
+		new_pos[vi] = top_pos[vi]
+	else:
+		# Slice: keep the overlapping part, drop the overhang.
+		new_size[moving_axis] = overlap
+		new_pos[vi] = top_pos[vi] + delta / 2.0
+		var cut_size := moving_size
+		cut_size[moving_axis] = absf(delta)
+		var cut_pos := new_pos
+		var sign_d := signf(delta)
+		cut_pos[vi] = top_pos[vi] + sign_d * (top_len / 2.0 + absf(delta) / 2.0)
+		_make_debris(cut_pos, cut_size, color)
+
+	# Keep the other axis aligned with the tower so it never drifts.
+	if moving_axis == 0:
+		new_pos.z = top_pos.z
+	else:
+		new_pos.x = top_pos.x
+
+	score += 1
+	_add_tower_block(new_pos, new_size, score, color)
+	_set_background(score)
+	moving_axis = 1 - moving_axis
+	_spawn_moving()
+	_update_ui()
+
+
+# --------------------------------------------------------------- blocks ----
+
+func _make_block(pos: Vector3, size: Vector2, color: Color) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(size.x, BLOCK_HEIGHT, size.y)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = 0.9
+	mesh.material = mat
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position = pos
+	mi.set_meta("color", color)
+	return mi
+
+
+func _add_tower_block(pos: Vector3, size: Vector2, index: int, color: Color = Color.TRANSPARENT) -> void:
+	if color == Color.TRANSPARENT:
+		color = _block_color(index)
+	var mi := _make_block(pos, size, color)
+	tower_root.add_child(mi)
+	tower.append({ "pos": pos, "size": size })
+
+
+func _make_debris(pos: Vector3, size: Vector2, color: Color) -> void:
+	var mi := _make_block(pos, size, color)
+	tower_root.add_child(mi)
+	debris.append({ "node": mi, "vel": 0.0 })
+
+
+func _update_debris(delta: float) -> void:
+	for i in range(debris.size() - 1, -1, -1):
+		var d: Dictionary = debris[i]
+		var node: MeshInstance3D = d["node"]
+		d["vel"] = (d["vel"] as float) + 25.0 * delta
+		node.position.y -= (d["vel"] as float) * delta
+		node.rotate_x(delta * 0.8)
+		if node.position.y < _camera_focus_y() - 25.0:
+			node.queue_free()
+			debris.remove_at(i)
+
+
+# ------------------------------------------------------- camera & colour ----
+
+func _camera_focus_y() -> float:
+	return (tower.size() - 1) * BLOCK_HEIGHT
+
+
+func _camera_target(y_offset: float) -> Vector3:
+	return Vector3(0, _camera_focus_y() - 3.0 + y_offset, 0)
+
+
+func _update_camera(delta: float) -> void:
+	var target := _camera_target(0.0)
+	var desired := target + Vector3(10, 10, 10)
+	camera.position = camera.position.lerp(desired, clampf(delta * 4.0, 0.0, 1.0))
+	camera.rotation_degrees = Vector3(-35.264, 45, 0)  # True isometric angle.
+
+
+func _block_color(index: int) -> Color:
+	# Slowly rotate hue as the tower grows.
+	return Color.from_hsv(fmod(0.45 + index * 0.025, 1.0), 0.45, 0.9)
+
+
+func _set_background(index: int) -> void:
+	var h := fmod(0.45 + index * 0.025 + 0.05, 1.0)
+	env.background_color = Color.from_hsv(h, 0.35, 0.55)
+
+
+# ----------------------------------------------------------------- save ----
+
+func _load_best() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(SAVE_PATH) == OK:
+		best = cfg.get_value("game", "best", 0)
+
+
+func _save_best() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("game", "best", best)
+	cfg.save(SAVE_PATH)
