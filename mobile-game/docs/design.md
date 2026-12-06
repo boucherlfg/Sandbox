@@ -33,9 +33,11 @@ A "See my bag" button on the game over screen lists every block that was in your
 counts) and closes again; tapping the button does not restart the game.
 
 ## Pause
-A II button (top right, while playing) pauses everything and lists the upgrades you own with how many times you took
-each. A Cursed Bargain is not listed itself: the pause list shows the blocks it gave you instead (good blocks counted with
-their upgrade, cursed blocks on their own rows). Resume continues where you left off.
+A II button (top right, while playing) pauses everything and shows the blocks you own as the same cards as the upgrade
+menu (colored like the block, with "xN" for how many you took), in a row you swipe/scroll left and right. A Cursed Bargain
+is not shown itself: the cards show the blocks it gave you instead (good blocks counted with their upgrade, cursed blocks
+as their own CURSED cards). Resume continues where you left off.
+Upgrade cards are colored with their block's color (dark text on light colors, white on dark).
 
 ## Top left stats
 Stacked in the top left corner (a label only takes room while it applies): HEIGHT (blocks in the tower), the perfect

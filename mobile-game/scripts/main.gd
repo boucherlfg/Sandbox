@@ -281,6 +281,36 @@ const BLOCK_NAMES := {
 	BlockType.ZOOM: "Zoom", BlockType.PRISM: "Prism", BlockType.ROCK: "Rock", BlockType.COLD: "Cold",
 	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish", BlockType.KARMA: "Karma", BlockType.EXTRALIFE: "Extra Life", BlockType.DICE: "Dice", BlockType.MIDAS: "Midas", BlockType.ERASER: "Eraser", BlockType.SNAIL: "Snail", BlockType.DOCTOR: "Doctor", BlockType.DESTINY: "Destiny", BlockType.REAPER: "Reaper", BlockType.ELITE: "Elite", BlockType.SOCIALIST: "Socialist", BlockType.SPEED: "Speed",
 }
+const UPGRADE_COLORS := {
+	"immortal": IMMORTAL_COLOR,
+	"magnet": MAGNET_COLOR,
+	"perfect": PERFECT_COLOR,
+	"zoom": ZOOM_COLOR,
+	"prism": PRISM_COLOR,
+	"rock": ROCK_COLOR,
+	"cold": COLD_COLOR,
+	"treasure": TREASURE_COLOR,
+	"blackhole": BLACKHOLE_COLOR,
+	"sacrifice": SACRIFICE_COLOR,
+	"combo": COMBO_COLOR,
+	"jackpot": JACKPOT_COLOR,
+	"tower": TOWER_COLOR,
+	"bomb": BOMB_COLOR,
+	"wish": WISH_COLOR,
+	"karma": KARMA_COLOR,
+	"extralife": EXTRALIFE_COLOR,
+	"dice": DICE_COLOR,
+	"midas": MIDAS_COLOR,
+	"eraser": ERASER_COLOR,
+	"snail": SNAIL_COLOR,
+	"doctor": DOCTOR_COLOR,
+	"destiny": DESTINY_COLOR,
+	"reaper": REAPER_COLOR,
+	"elite": ELITE_COLOR,
+	"socialist": SOCIALIST_COLOR,
+	"speed": SPEED_COLOR,
+	"curse": Color(0.55, 0.12, 0.2),
+}
 const PRISM_MULT_STEP := 1           # Multiplier added per visible prism block.
 const UNLIMITED := -1  # max_level value for upgrades that can be taken forever.
 const UPGRADES := {
@@ -920,18 +950,20 @@ func _pause() -> void:
 	title.add_theme_font_size_override("font_size", 52)
 	pause_box.add_child(title)
 	var owned := 0
+	var cards := HBoxContainer.new()
+	cards.add_theme_constant_override("separation", 14)
 	for id in UPGRADES:
 		var level := int(upgrade_levels.get(id, 0))
 		if id == "curse" or level <= 0:
 			continue  # The curse card itself is not listed, only the blocks it gave.
 		owned += 1
-		pause_box.add_child(_pause_row(UPGRADES[id]["icon"], "%s  x%d" % [UPGRADES[id]["name"], level]))
+		cards.add_child(_make_owned_card(str(UPGRADES[id]["name"]), str(UPGRADES[id]["icon"]), _upgrade_color(id), "x%d" % level, _upgrade_desc(id)))
 	for outcome in BAD_OUTCOMES:
 		var count := int(cursed_taken.get(outcome["name"], 0))
 		if count <= 0:
 			continue
 		owned += 1
-		pause_box.add_child(_pause_row(outcome["icon"], "%s  x%d" % [outcome["name"], count]))
+		cards.add_child(_make_owned_card(str(outcome["name"]), str(outcome["icon"]), _cursed_card_color(int(outcome["type"])), "CURSED  x%d" % count, _cursed_desc(str(outcome["name"]))))
 	if owned == 0:
 		var none := Label.new()
 		none.text = "No blocks yet"
@@ -939,6 +971,21 @@ func _pause() -> void:
 		none.add_theme_font_size_override("font_size", 28)
 		none.modulate = Color(1, 1, 1, 0.7)
 		pause_box.add_child(none)
+	else:
+		# The cards scroll sideways (swipe or drag).
+		var scroll := ScrollContainer.new()
+		scroll.custom_minimum_size = Vector2(560, 540)
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.add_child(cards)
+		pause_box.add_child(scroll)
+		if owned > 2:
+			var hint := Label.new()
+			hint.text = "<  swipe to see all %d  >" % owned
+			hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			hint.add_theme_font_size_override("font_size", 22)
+			hint.modulate = Color(1, 1, 1, 0.7)
+			pause_box.add_child(hint)
 	var resume := Button.new()
 	resume.text = "Resume"
 	resume.custom_minimum_size = Vector2(300, 90)
@@ -947,6 +994,22 @@ func _pause() -> void:
 	resume.pressed.connect(_resume)
 	pause_box.add_child(resume)
 	pause_root.visible = true
+
+
+## Card color of a cursed block: the color it has in the game.
+func _cursed_card_color(type: int) -> Color:
+	match type:
+		BlockType.NEGATIVE:
+			return NEGATIVE_COLOR
+		BlockType.LOCKDOWN:
+			return LOCKDOWN_COLOR
+		BlockType.SMALL:
+			return SMALL_COLOR
+		BlockType.MONSTER:
+			return MONSTER_COLOR
+		BlockType.CLUTTER:
+			return CLUTTER_COLOR
+	return Color(0.35, 0.35, 0.4)
 
 
 func _pause_row(icon_path: String, text: String) -> HBoxContainer:
@@ -1786,17 +1849,41 @@ func _offer_upgrades(title_text: String = "CHOOSE A BLOCK") -> bool:
 func _make_upgrade_card(id: String) -> Button:
 	var def: Dictionary = UPGRADES[id]
 	var level := int(upgrade_levels.get(id, 0))
+	var color := _upgrade_color(id)
 	var card := Button.new()
 	card.custom_minimum_size = Vector2(216, 520)
+	card.add_theme_stylebox_override("normal", _card_style(color))
+	card.add_theme_stylebox_override("hover", _card_style(color.lightened(0.15)))
+	card.add_theme_stylebox_override("pressed", _card_style(color.darkened(0.15)))
+	card.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	card.pressed.connect(_on_upgrade_chosen.bind(id))
-
-	var box := VBoxContainer.new()
+	var level_text := "LEVEL %d" % (level + 1)
+	if int(def["max_level"]) != UNLIMITED:
+		level_text += "/%d" % def["max_level"]
+	var box := _card_content(str(def["name"]), str(def["icon"]), color, level_text, _upgrade_desc(id))
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
+	card.add_child(box)
+	return card
+
+
+## A card for the pause menu: the same look as an upgrade card, but not a button.
+func _make_owned_card(card_name: String, icon_path: String, color: Color, tag: String, desc: String) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(216, 520)
+	card.mouse_filter = Control.MOUSE_FILTER_PASS  # Let drags reach the scroll container.
+	var sb := _card_style(color)
+	sb.set_content_margin_all(12)
+	card.add_theme_stylebox_override("panel", sb)
+	card.add_child(_card_content(card_name, icon_path, color, tag, desc))
+	return card
+
+
+func _card_content(card_name: String, icon_path: String, color: Color, tag: String, desc: String) -> VBoxContainer:
+	var ink := _card_ink(color)
+	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(box)
-
-	var tex := load(def["icon"]) as Texture2D
+	var tex: Texture2D = load(icon_path) as Texture2D if icon_path != "" else null
 	if tex:
 		var icon := TextureRect.new()
 		icon.texture = tex
@@ -1805,23 +1892,53 @@ func _make_upgrade_card(id: String) -> Button:
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_child(icon)
-
-	box.add_child(_card_label(str(def["name"]).to_upper(), 24, 1.0))
-	var level_text := "LEVEL %d" % (level + 1)
-	if int(def["max_level"]) != UNLIMITED:
-		level_text += "/%d" % def["max_level"]
-	box.add_child(_card_label(level_text, 18, 0.6))
-	box.add_child(_card_label(_upgrade_desc(id), 20, 0.9))
-	return card
+	box.add_child(_card_label(card_name.to_upper(), 24, 1.0, ink))
+	box.add_child(_card_label(tag, 18, 0.7, ink))
+	box.add_child(_card_label(desc, 20, 0.95, ink))
+	return box
 
 
-func _card_label(text: String, font_size: int, alpha: float) -> Label:
+## The block's color, used as the card color.
+func _upgrade_color(id: String) -> Color:
+	return UPGRADE_COLORS.get(id, Color(0.35, 0.35, 0.4))
+
+
+func _card_style(color: Color) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = color
+	sb.set_corner_radius_all(18)
+	sb.set_content_margin_all(8)
+	return sb
+
+
+## Dark text on light cards, white text on dark ones.
+func _card_ink(bg: Color) -> Color:
+	return Color(0.07, 0.08, 0.12) if bg.get_luminance() > 0.5 else Color.WHITE
+
+
+## What a cursed block does, for its card in the pause menu.
+func _cursed_desc(card_name: String) -> String:
+	match card_name:
+		"Negative":
+			return "Takes away %dx the normal points." % NEGATIVE_MULT
+		"Small":
+			return "Arrives %d%% smaller than the block behind it." % int(SMALL_SHRINK * 100.0)
+		"Lockdown":
+			return "The next %d blocks can only be normal." % LOCKDOWN_BLOCKS
+		"Monster":
+			return "Takes %d taps. A miss cuts it, perfect taps pay out when it is slain." % MONSTER_TAPS
+		"Clutter":
+			return "Adds %d normal block to your bag for good." % CLUTTER_ADD
+	return ""
+
+
+func _card_label(text: String, font_size: int, alpha: float, ink := Color.WHITE) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_color", Color(1, 1, 1, alpha))
+	l.add_theme_color_override("font_color", Color(ink.r, ink.g, ink.b, alpha))
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
