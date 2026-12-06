@@ -282,8 +282,7 @@ func _vi() -> int:
 func _spawn_moving() -> void:
 	var top: Dictionary = tower.back()
 	var top_pos: Vector3 = top["pos"]
-	moving_immortal = randf() < _immortal_chance()
-	moving_magnet = not moving_immortal and _magnet_level() > 0 and randf() < MAGNET_CHANCE
+	_roll_block_type()
 	moving_size = START_SIZE if moving_immortal else top["size"]
 	moving_dir = 1.0
 	var pos := Vector3(top_pos.x, top_pos.y + BLOCK_HEIGHT, top_pos.z)
@@ -369,6 +368,21 @@ func _place() -> void:
 
 
 # ------------------------------------------------------------- upgrades ----
+
+## Picks this block's type with a single roll, so the types are mutually
+## exclusive and each keeps exactly its own chance (no type has priority).
+## If the chances ever add up to more than 100%, they are scaled down evenly.
+func _roll_block_type() -> void:
+	var p_immortal := _immortal_chance()
+	var p_magnet := MAGNET_CHANCE if _magnet_level() > 0 else 0.0
+	var total := p_immortal + p_magnet
+	if total > 1.0:
+		p_immortal /= total
+		p_magnet /= total
+	var r := randf()
+	moving_immortal = r < p_immortal
+	moving_magnet = not moving_immortal and r < p_immortal + p_magnet
+
 
 func _magnet_level() -> int:
 	return int(upgrade_levels.get("magnet", 0))
