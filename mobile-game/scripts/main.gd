@@ -2082,7 +2082,7 @@ func _cursed_desc(card_name: String) -> String:
 		"Monster":
 			return "Takes %d hit to place." % MONSTER_TAPS
 		"Clutter":
-			return "When placed, adds a normal block to your bag for good."
+			return "When placed, adds a normal block to your bag."
 	return ""
 
 
