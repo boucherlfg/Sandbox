@@ -33,7 +33,7 @@ A "See my bag" button on the game over screen lists every block that was in your
 counts) and closes again; tapping the button does not restart the game.
 
 ## Card text
-Every block description says when it takes effect: "When placed...", "When placed perfectly...", "While on screen..." or
+Descriptions carry no numbers (no percentages, counts or tables; those stay in the code). Every block description says when it takes effect: "When placed...", "When placed perfectly...", "While on screen..." or
 "When taken/arrives" for cursed bargains and cursed blocks.
 
 ## Pause

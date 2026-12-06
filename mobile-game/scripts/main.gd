@@ -1938,15 +1938,15 @@ func _card_ink(bg: Color) -> Color:
 func _cursed_desc(card_name: String) -> String:
 	match card_name:
 		"Negative":
-			return "When placed, takes away %dx the normal points." % NEGATIVE_MULT
+			return "When placed, takes away points instead of giving them."
 		"Small":
-			return "When it arrives, it is %d%% smaller than the block behind it." % int(SMALL_SHRINK * 100.0)
+			return "When it arrives, it is smaller than the block behind it."
 		"Lockdown":
-			return "When it arrives, the next %d blocks can only be normal." % LOCKDOWN_BLOCKS
+			return "When it arrives, the next few blocks can only be normal."
 		"Monster":
-			return "Takes %d taps to place. A miss cuts it; perfect taps pay out when it is placed." % MONSTER_TAPS
+			return "Takes several taps to place. A miss cuts it; perfect taps pay out when it is placed."
 		"Clutter":
-			return "When placed, adds %d normal block to your bag for good." % CLUTTER_ADD
+			return "When placed, adds a normal block to your bag for good."
 	return ""
 
 
@@ -1969,20 +1969,19 @@ func _upgrade_desc(id: String) -> String:
 		"magnet":
 			return "When placed perfectly, it pulls every block toward the middle for as long as it is on screen. Stacks."
 		"curse":
-			return "When taken: %d random special blocks, plus %d random cursed block go into your bag." % [
-				CURSE_GOOD_COUNT, CURSE_BAD_COUNT]
+			return "When taken, random special blocks and a random cursed block go into your bag."
 		"sacrifice":
-			return "When placed, you get bonus points for what it cuts off: 5% = +1, 10% = +3, 15% = +6, 20% = +10..."
+			return "When placed, you get bonus points for what it cuts off. The more it cuts, the more it pays."
 		"blackhole":
 			return "When placed, later blocks slow down as they near its center."
 		"jackpot":
-			return "When placed: %d%% to win the pot, times every miss so far. Otherwise its points go into the pot." % int(JACKPOT_CHANCE * 100.0)
+			return "When placed, it may win the pot, worth more for every miss so far. Otherwise its points go into the pot."
 		"speed":
 			return "When placed, speeds the game up a little and multiplies every block's score by the current speed (rounded up)."
 		"snail":
 			return "While on screen, adds to your score multiplier the slower the game is (cold blocks, black holes)."
 		"doctor":
-			return "When placed, it grows %d%%, plus %d%% for every extra life you have." % [int(DOCTOR_GROWTH * 100.0), int(DOCTOR_GROWTH_PER_LIFE * 100.0)]
+			return "When placed, it grows, and grows more for every extra life you have."
 		"destiny":
 			return "When placed perfectly, your next blocks are guaranteed special: as many as the wishes you hold."
 		"reaper":
@@ -1992,9 +1991,9 @@ func _upgrade_desc(id: String) -> String:
 		"socialist":
 			return "When placed, scores 1 point for every normal block on screen."
 		"extralife":
-			return "When placed, it is used up and gives you an extra life. Using that life saves you, but slows the game and grows the tower 25%."
+			return "When placed, it is used up and gives you an extra life. Using that life saves you, but slows the game and grows the tower."
 		"dice":
-			return "When placed, rolls 1 to 6 and scores that many times the base points."
+			return "When placed, rolls a die and scores that many times the base points."
 		"midas":
 			return "When placed, the next block you place scores double, special blocks included."
 		"eraser":
@@ -2004,7 +2003,7 @@ func _upgrade_desc(id: String) -> String:
 		"wish":
 			return "When placed, it is used up and gives you a wish: change the sliding block into another type."
 		"bomb":
-			return "When placed perfectly, it blows up the %d blocks under it: they score again, then disappear." % BOMB_BLOCKS
+			return "When placed perfectly, it blows up the blocks under it: they score again, then disappear."
 		"tower":
 			return "When placed, scores as many points as there are blocks in the tower."
 		"combo":
@@ -2012,17 +2011,15 @@ func _upgrade_desc(id: String) -> String:
 		"treasure":
 			return "When placed perfectly, it gives you an upgrade."
 		"cold":
-			return "When placed, slows the sliding block by %d%% for the rest of the run." % int(
-				round((1.0 - COLD_SLOW_FACTOR) * 100.0))
+			return "When placed, slows the sliding block for the rest of the run."
 		"prism":
-			return "While on screen, each prism adds +%dx to the base score of all blocks." % PRISM_MULT_STEP
+			return "While on screen, each prism adds to the base score of all blocks."
 		"rock":
-			return "When placed, every block scores +%d more for the rest of the run." % ROCK_BASE_STEP
+			return "When placed, every block scores more for the rest of the run."
 		"zoom":
 			return "When placed, every block in the tower grows in length and width (not height), and it scores points equal to the tower's girth."
 		"perfect":
-			return "When placed perfectly, it raises the multiplier on all your points by %.0fx, for good (now %.0fx)." % [
-				PERFECT_MULT_STEP, perfect_mult]
+			return "When placed perfectly, it raises the multiplier on all your points for good."
 	return ""
 
 
