@@ -75,6 +75,11 @@ After 5 blocks, then after 6 more, then 7 more, and so on (gaps grow by 1), the 
   shows the pot and the multiplier while the pot is above 0.
 - **Tower**: adds 1 tower block (teal) to the bag (unlimited picks). It scores as many points as there are
   blocks in the tower (counting itself), times the prism multiplier.
+- **Bomb**: adds 1 bomb block (brick red) to the bag (unlimited picks). Placed perfectly, it demolishes the 3 blocks
+  right under it (never the foundation): they are removed, each scores the points it earned when placed a second time,
+  and the bomb drops onto what is left, trimmed to fit (or disappears if it misses the new top completely). Prisms,
+  magnets and black holes among the demolished blocks stop working. Placed imperfectly it is a normal block. HEIGHT,
+  the Tower block and prism/magnet visibility follow the shorter tower; speed and upgrade timing still follow blocks placed.
 - **Cursed Bargain** (a risky card, unlimited): adds 3 random special blocks to the bag, plus 1 random bad outcome,
   and flashes what you got. The bad outcome is either a **Negative** block (takes away 2x the normal points; the
   score never goes below 0), a **Small** block (arrives 5% smaller than the block behind it; one that lands fully

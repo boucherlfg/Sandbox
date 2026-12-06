@@ -116,6 +116,13 @@ const JACKPOT_CHANCE := 0.25
 # itself), times the prism multiplier.
 const TOWER_COLOR := Color(0.2, 0.7, 0.75)
 
+# Bomb blocks: brick red. Placed perfectly, a bomb demolishes the BOMB_BLOCKS blocks right under
+# it (never the foundation): they are removed from the tower, and you score the points they
+# earned when they were placed a second time. The bomb then drops onto what is left (trimmed
+# to fit, or gone if it misses completely). Their effects (prism, magnet, black hole) go too.
+const BOMB_COLOR := Color(0.6, 0.18, 0.12)
+const BOMB_BLOCKS := 3
+
 # Treasure blocks: emerald. Placed perfectly, a treasure block gives you an upgrade
 # choice right away (on top of the regular scheduled ones).
 const TREASURE_COLOR := Color(0.2, 0.8, 0.5)
@@ -128,7 +135,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB }
 const BAG_START_NORMAL := 10
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -147,6 +154,7 @@ const BAG_PRISM_PER_UPGRADE := 1     # Added each time Prism Block is taken.
 const BAG_COLD_PER_UPGRADE := 1      # Added each time Cold Block is taken.
 const BAG_TREASURE_PER_UPGRADE := 1  # Added each time Treasure Block is taken.
 const BAG_TOWER_PER_UPGRADE := 1     # Added each time Tower Block is taken.
+const BAG_BOMB_PER_UPGRADE := 1      # Added each time Bomb is taken.
 const BAG_COMBO_PER_UPGRADE := 1     # Added each time Combo Block is taken.
 const BAG_JACKPOT_PER_UPGRADE := 1   # Added each time Jackpot Block is taken.
 const BAG_BLACKHOLE_PER_UPGRADE := 1 # Added each time Black Hole Block is taken.
@@ -160,6 +168,7 @@ const GOOD_TYPES := [
 	BlockType.IMMORTAL, BlockType.MAGNET, BlockType.PERFECT, BlockType.ZOOM, BlockType.PRISM,
 	BlockType.ROCK, BlockType.COLD, BlockType.TREASURE, BlockType.BLACKHOLE, BlockType.SACRIFICE,
 	BlockType.COMBO, BlockType.JACKPOT, BlockType.TOWER,
+	BlockType.BOMB,
 ]
 # What the curse can add. Each outcome puts `count` blocks of `type` in the bag.
 const BAD_OUTCOMES := [
@@ -171,7 +180,7 @@ const BAD_OUTCOMES := [
 const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
 	BlockType.ZOOM: "Zoom", BlockType.PRISM: "Prism", BlockType.ROCK: "Rock", BlockType.COLD: "Cold",
-	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower",
+	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb",
 }
 const PRISM_MULT_STEP := 1           # Multiplier added per visible prism block.
 const UNLIMITED := -1  # max_level value for upgrades that can be taken forever.
@@ -214,6 +223,11 @@ const UPGRADES := {
 	"jackpot": {
 		"name": "Jackpot",
 		"icon": "res://art/jackpot.svg",
+		"max_level": UNLIMITED,
+	},
+	"bomb": {
+		"name": "Bomb",
+		"icon": "res://art/bomb.svg",
 		"max_level": UNLIMITED,
 	},
 	"tower": {
@@ -275,6 +289,7 @@ var moving_cold := false
 var moving_treasure := false
 var moving_combo := false
 var moving_tower := false
+var moving_bomb := false
 var moving_jackpot := false
 var jackpot_pot := 0.0  # Points stored by jackpot blocks that missed.
 var jackpot_misses := 0  # Misses since the last win; multiplies the payout.
@@ -827,6 +842,7 @@ func _spawn_moving() -> void:
 	moving_treasure = type == BlockType.TREASURE
 	moving_combo = type == BlockType.COMBO
 	moving_tower = type == BlockType.TOWER
+	moving_bomb = type == BlockType.BOMB
 	moving_jackpot = type == BlockType.JACKPOT
 	moving_blackhole = type == BlockType.BLACKHOLE
 	moving_sacrifice = type == BlockType.SACRIFICE
@@ -865,6 +881,8 @@ func _spawn_moving() -> void:
 		block_color = COMBO_COLOR
 	elif moving_tower:
 		block_color = TOWER_COLOR
+	elif moving_bomb:
+		block_color = BOMB_COLOR
 	elif moving_jackpot:
 		block_color = JACKPOT_COLOR
 	elif moving_blackhole:
@@ -937,6 +955,7 @@ func _place() -> void:
 			base_points += ROCK_BASE_STEP
 		score += base_points * prism_mult
 		_add_tower_block(sp_pos, moving_size, blocks, sp_color)
+		tower.back()["points"] = float(base_points * prism_mult)
 		_set_background(blocks)
 		moving_axis = 1 - moving_axis
 		_after_place()
@@ -993,7 +1012,7 @@ func _place() -> void:
 
 	blocks += 1
 	if moving_tower:
-		points = float(blocks * prism_mult)
+		points = float(tower.size() * prism_mult)  # Tower height after this block (foundation not counted).
 	if moving_combo:
 		points = float((base_points + perfect_streak) * prism_mult)
 	if moving_jackpot:
@@ -1011,6 +1030,7 @@ func _place() -> void:
 		points = -float(base_points * prism_mult * NEGATIVE_MULT)
 	score = maxf(score + points, 0.0)  # The score never drops below zero.
 	var placed := _add_tower_block(new_pos, new_size, blocks, color)
+	tower.back()["points"] = points  # What this block earned (a bomb scores it again).
 	if perfect_placed:
 		_perfect_vfx(new_pos, new_size, color)
 	if moving_prism:
@@ -1031,7 +1051,8 @@ func _place() -> void:
 			treasure_pending = true
 	if moving_magnet and perfect_placed:
 		tower.back()["magnet"] = true  # Now a magnet while it stays in view.
-	if magnet_snap and not drop_pos.is_equal_approx(new_pos):
+	var blasted := moving_bomb and perfect_placed and _demolish(placed, color)
+	if magnet_snap and not blasted and not drop_pos.is_equal_approx(new_pos):
 		# Glide from where it was dropped to the middle instead of teleporting.
 		# (The tower data already holds the final position.)
 		placed.position = drop_pos
@@ -1040,6 +1061,52 @@ func _place() -> void:
 	_set_background(blocks)
 	moving_axis = 1 - moving_axis
 	_after_place()
+
+
+## Bomb effect. `bomb` is the node just placed on top of the tower. Removes up to BOMB_BLOCKS
+## blocks under it, scores them again, then drops the bomb onto what is left. Returns true if
+## anything blew up.
+func _demolish(bomb: MeshInstance3D, color: Color) -> bool:
+	var n := mini(BOMB_BLOCKS, tower.size() - 2)  # The foundation (index 0) is never removed.
+	if n <= 0:
+		return false
+	var bomb_entry: Dictionary = tower.pop_back()
+	var gained := 0.0
+	for i in n:
+		var entry: Dictionary = tower.pop_back()
+		gained += maxf(float(entry.get("points", 0.0)), 0.0)
+		var node = entry.get("node")
+		if is_instance_valid(node):
+			_make_debris(entry["pos"], entry["size"], node.get_meta("color"))
+			node.queue_free()
+		for j in range(blackholes.size() - 1, -1, -1):
+			if blackholes[j].is_equal_approx(entry["pos"]):
+				blackholes.remove_at(j)  # A demolished black hole stops working.
+	score += gained
+	_show_toast("BOOM!  +%s" % _fmt_points(gained))
+	# Drop the bomb onto the new top, trimmed to the part that overlaps it.
+	var top: Dictionary = tower.back()
+	var tp: Vector3 = top["pos"]
+	var ts: Vector2 = top["size"]
+	var bp: Vector3 = bomb_entry["pos"]
+	var bs: Vector2 = bomb_entry["size"]
+	var lo_x := maxf(tp.x - ts.x / 2.0, bp.x - bs.x / 2.0)
+	var hi_x := minf(tp.x + ts.x / 2.0, bp.x + bs.x / 2.0)
+	var lo_z := maxf(tp.z - ts.y / 2.0, bp.z - bs.y / 2.0)
+	var hi_z := minf(tp.z + ts.y / 2.0, bp.z + bs.y / 2.0)
+	if hi_x - lo_x <= 0.01 or hi_z - lo_z <= 0.01:
+		_make_debris(bp, bs, color)  # It missed the new top completely: the bomb is gone too.
+		bomb.queue_free()
+		return true
+	var new_pos := Vector3((lo_x + hi_x) / 2.0, tp.y + BLOCK_HEIGHT, (lo_z + hi_z) / 2.0)
+	var new_size := Vector2(hi_x - lo_x, hi_z - lo_z)
+	bomb_entry["pos"] = new_pos
+	bomb_entry["size"] = new_size
+	tower.append(bomb_entry)
+	(bomb.mesh as BoxMesh).size = Vector3(new_size.x, BLOCK_HEIGHT, new_size.y)
+	bomb.create_tween().tween_property(bomb, "position", new_pos, 0.3) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	return true
 
 
 # ------------------------------------------------------------- upgrades ----
@@ -1210,6 +1277,8 @@ func _upgrade_desc(id: String) -> String:
 			return "Once placed, later blocks slow down as they near its center."
 		"jackpot":
 			return "%d%% to win the pot, times every miss so far. Otherwise its points go into the pot." % int(JACKPOT_CHANCE * 100.0)
+		"bomb":
+			return "Placed perfectly, it blows up the %d blocks under it: they score again, then disappear." % BOMB_BLOCKS
 		"tower":
 			return "Scores as many points as there are blocks in the tower."
 		"combo":
@@ -1287,6 +1356,8 @@ func _on_upgrade_chosen(id: String) -> void:
 				_add_to_bag(BlockType.TREASURE, BAG_TREASURE_PER_UPGRADE)
 			"jackpot":
 				_add_to_bag(BlockType.JACKPOT, BAG_JACKPOT_PER_UPGRADE)
+			"bomb":
+				_add_to_bag(BlockType.BOMB, BAG_BOMB_PER_UPGRADE)
 			"tower":
 				_add_to_bag(BlockType.TOWER, BAG_TOWER_PER_UPGRADE)
 			"combo":
@@ -1318,7 +1389,7 @@ func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> Me
 	mat.roughness = 0.9
 	if color == IMMORTAL_COLOR or color == MAGNET_COLOR or color == PERFECT_COLOR \
 			or color == ZOOM_COLOR or color == PRISM_COLOR or color == COLD_COLOR \
-			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
+			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
 			or color == SACRIFICE_COLOR \
 			or color == ROCK_COLOR:
 		mat.emission_enabled = true
@@ -1354,6 +1425,8 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["cold"]["icon"]
 	if color == JACKPOT_COLOR:
 		return UPGRADES["jackpot"]["icon"]
+	if color == BOMB_COLOR:
+		return UPGRADES["bomb"]["icon"]
 	if color == TOWER_COLOR:
 		return UPGRADES["tower"]["icon"]
 	if color == COMBO_COLOR:
@@ -1405,8 +1478,8 @@ func _update_prism_hud() -> void:
 	lockdown_label.visible = lockdown_left > 0
 	if lockdown_left > 0:
 		lockdown_label.text = "LOCKDOWN  %d left" % lockdown_left
-	height_label.visible = blocks > 0
-	height_label.text = "HEIGHT  %d" % blocks
+	height_label.visible = tower.size() > 1
+	height_label.text = "HEIGHT  %d" % (tower.size() - 1)
 	streak_label.visible = perfect_streak > 0
 	if perfect_streak > 0:
 		streak_label.text = "STREAK  %d" % perfect_streak
