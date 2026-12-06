@@ -140,10 +140,10 @@ const GOOD_TYPES := [
 ]
 # What the curse can add. Each outcome puts `count` blocks of `type` in the bag.
 const BAD_OUTCOMES := [
-	{ "type": BlockType.NEGATIVE, "count": 1, "name": "Negative block" },
-	{ "type": BlockType.LOCKDOWN, "count": 1, "name": "Lockdown block" },
-	{ "type": BlockType.SMALL, "count": 1, "name": "Small block" },
-	{ "type": BlockType.MONSTER, "count": 1, "name": "Monster block" },
+	{ "type": BlockType.NEGATIVE, "count": 1, "name": "Negative block", "icon": NEGATIVE_ICON },
+	{ "type": BlockType.LOCKDOWN, "count": 1, "name": "Lockdown block", "icon": LOCKDOWN_ICON },
+	{ "type": BlockType.SMALL, "count": 1, "name": "Small block", "icon": SMALL_ICON },
+	{ "type": BlockType.MONSTER, "count": 1, "name": "Monster block", "icon": MONSTER_ICON },
 ]
 const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
@@ -261,7 +261,8 @@ var over_duration := 3.0
 var over_from_y := 0.0
 var view_scale := 1.0    # Camera view scale (1 = normal).
 var zoom_target := 1.0  # Camera view scale we are heading to (1 = default; smaller = closer).
-var upgrade_levels: Dictionary = {}  # upgrade id -> times taken
+var upgrade_levels: Dictionary = {}  # upgrade id -> times taken (blocks a curse gave count too)
+var cursed_taken: Dictionary = {}    # cursed outcome name -> times received
 var bag_template: Dictionary = {}    # BlockType -> how many are in a full bag
 var bag: Array[int] = []             # Block types still to be drawn this round
 var upgrade_gap := UPGRADE_FIRST_GAP
@@ -493,6 +494,7 @@ func _reset() -> void:
 	over_time = -1.0
 	view_scale = 1.0
 	upgrade_levels.clear()
+	cursed_taken.clear()
 	bag_template = { BlockType.NORMAL: BAG_START_NORMAL }
 	_refill_bag()
 	upgrade_gap = UPGRADE_FIRST_GAP
@@ -555,25 +557,16 @@ func _pause() -> void:
 	var owned := 0
 	for id in UPGRADES:
 		var level := int(upgrade_levels.get(id, 0))
-		if level <= 0:
+		if id == "curse" or level <= 0:
+			continue  # The curse card itself is not listed, only the blocks it gave.
+		owned += 1
+		pause_box.add_child(_pause_row(UPGRADES[id]["icon"], "%s  x%d" % [UPGRADES[id]["name"], level]))
+	for outcome in BAD_OUTCOMES:
+		var count := int(cursed_taken.get(outcome["name"], 0))
+		if count <= 0:
 			continue
 		owned += 1
-		var row := HBoxContainer.new()
-		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.add_theme_constant_override("separation", 16)
-		var tex := load(UPGRADES[id]["icon"]) as Texture2D
-		if tex:
-			var icon := TextureRect.new()
-			icon.texture = tex
-			icon.custom_minimum_size = Vector2(56, 56)
-			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			row.add_child(icon)
-		var label := Label.new()
-		label.text = "%s  x%d" % [UPGRADES[id]["name"], level]
-		label.add_theme_font_size_override("font_size", 30)
-		row.add_child(label)
-		pause_box.add_child(row)
+		pause_box.add_child(_pause_row(outcome["icon"], "%s  x%d" % [outcome["name"], count]))
 	if owned == 0:
 		var none := Label.new()
 		none.text = "No upgrades yet"
@@ -589,6 +582,25 @@ func _pause() -> void:
 	resume.pressed.connect(_resume)
 	pause_box.add_child(resume)
 	pause_root.visible = true
+
+
+func _pause_row(icon_path: String, text: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	var tex := load(icon_path) as Texture2D
+	if tex:
+		var icon := TextureRect.new()
+		icon.texture = tex
+		icon.custom_minimum_size = Vector2(56, 56)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		row.add_child(icon)
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", 30)
+	row.add_child(label)
+	return row
 
 
 func _resume() -> void:
@@ -1063,12 +1075,15 @@ func _apply_curse() -> String:
 	for n in CURSE_GOOD_COUNT:
 		var type: int = GOOD_TYPES.pick_random()
 		_add_to_bag(type, 1)
+		var good_id: String = BlockType.keys()[type].to_lower()  # Block type -> upgrade id.
+		upgrade_levels[good_id] = int(upgrade_levels.get(good_id, 0)) + 1
 		good.append(BLOCK_NAMES[type])
 	var bad: Array[String] = []
 	for n in CURSE_BAD_COUNT:
 		var outcome: Dictionary = BAD_OUTCOMES.pick_random()
 		_add_to_bag(int(outcome["type"]), int(outcome["count"]))
 		bad.append(str(outcome["name"]))
+		cursed_taken[outcome["name"]] = int(cursed_taken.get(outcome["name"], 0)) + 1
 	return "+ %s\nCURSED: %s" % [", ".join(good), ", ".join(bad)]
 
 
@@ -1082,7 +1097,8 @@ func _show_toast(text: String) -> void:
 
 func _on_upgrade_chosen(id: String) -> void:
 	if id != "":
-		upgrade_levels[id] = int(upgrade_levels.get(id, 0)) + 1
+		if id != "curse":  # A curse is listed by the blocks it gives (see _apply_curse).
+			upgrade_levels[id] = int(upgrade_levels.get(id, 0)) + 1
 		match id:
 			"immortal":
 				_add_to_bag(BlockType.IMMORTAL, BAG_IMMORTAL_PER_UPGRADE)

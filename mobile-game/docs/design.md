@@ -21,7 +21,8 @@ seconds, longer for taller towers) so you can admire it. Tapping restarts at any
 
 ## Pause
 A II button (top right, while playing) pauses everything and lists the upgrades you own with how many times you took
-each. Resume continues where you left off.
+each. A Cursed Bargain is not listed itself: the pause list shows the blocks it gave you instead (good blocks counted with
+their upgrade, cursed blocks on their own rows). Resume continues where you left off.
 
 ## Controls
 Single tap anywhere (touch emulated as left mouse click). Space/Enter on desktop.
