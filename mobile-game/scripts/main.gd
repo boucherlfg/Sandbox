@@ -40,12 +40,11 @@ const PERFECT_COLOR := Color(0.35, 0.8, 1.0)
 # Zoom blocks: orange. When one is placed, the whole tower grows in length and width (x and
 # z) by ZOOM_STRETCH_STEP for the rest of the run, like a zoom that leaves block height
 # alone, so the camera never moves. Positions grow with the sizes, later blocks follow the
-# new size, and the slide track grows too. The total is capped at ZOOM_STRETCH_MAX. A zoom block
+# new size, and the slide track grows too. There is no cap. A zoom block
 # scores points equal to the girth of the tower after it grows (times the multipliers).
 const ZOOM_COLOR := Color(1.0, 0.6, 0.25)
 const BuildInfo := preload("res://scripts/build_info.gd")
 const ZOOM_STRETCH_STEP := 1.2
-const ZOOM_STRETCH_MAX := 2.2
 const ZOOM_STRETCH_TIME := 0.25  # Seconds for existing blocks to grow.
 
 # Rock blocks: gray. When one is placed, the base score of every block goes up by
@@ -1566,7 +1565,7 @@ func _place() -> void:
 		points = float((1 + perfect_streak) * prism_mult)  # 1 + the streak; other amplifiers apply.
 	if moving_zoom:
 		# Girth of the tower after this zoom: the top block's average width and length.
-		var girth := (new_size.x + new_size.y) / 2.0 * minf(ZOOM_STRETCH_STEP, ZOOM_STRETCH_MAX / z_stretch)
+		var girth := (new_size.x + new_size.y) / 2.0 * ZOOM_STRETCH_STEP
 		points = girth * prism_mult
 	if moving_elite:
 		points = float((_visible_special_blocks(true) + 1) * prism_mult)  # +1 for itself.
@@ -2799,8 +2798,8 @@ func _life_resize_top() -> void:
 
 
 func _stretch_tower(forced_factor := 0.0) -> void:
-	# Zoom blocks stop at ZOOM_STRETCH_MAX; a used extra life grows the tower regardless.
-	var factor := forced_factor if forced_factor > 0.0 else minf(ZOOM_STRETCH_STEP, ZOOM_STRETCH_MAX / z_stretch)
+	# Zoom blocks have no limit: every one grows the tower by ZOOM_STRETCH_STEP.
+	var factor := forced_factor if forced_factor > 0.0 else ZOOM_STRETCH_STEP
 	if factor <= 1.0001:
 		return  # Already at the cap.
 	z_stretch *= factor
