@@ -47,6 +47,9 @@ const PERFECT_COLOR := Color(0.35, 0.8, 1.0)
 # new size, and the slide track grows too. There is no cap. A zoom block
 # scores points equal to the girth of the tower after it grows (times the multipliers).
 const ZOOM_COLOR := Color(1.0, 0.6, 0.25)
+# Every block, whatever its type, scores x PERFECT_PLACE_MULT on its own points when placed
+# perfectly, before the other modifiers.
+const PERFECT_PLACE_MULT := 2.0
 const BuildInfo := preload("res://scripts/build_info.gd")
 const ZOOM_STRETCH_STEP := 0.15  # Of the initial size, added by each zoom block.
 const ZOOM_STRETCH_TIME := 0.25  # Seconds for existing blocks to grow.
@@ -1532,13 +1535,17 @@ func _place() -> void:
 	var magnet_snap := absf(delta) <= _magnet_snap_range()
 	var perfect_placed := absf(delta) <= PERFECT_TOLERANCE or magnet_snap
 	perfect_streak = perfect_streak + 1 if perfect_placed else 0
+	# Placed perfectly, every block scores x2 on its own points, before any other modifier
+	# (prisms, midas, bonuses and the jackpot pot are added or applied on top).
+	var base_x := PERFECT_PLACE_MULT if perfect_placed else 1.0
+	points *= base_x
 	if perfect_placed:
 		# Perfect: snap onto the tower and keep full size. Only a perfect block
 		# placed this way scores the multiplier; other blocks still give 1 point.
 		new_pos[vi] = top_pos[vi]
 		if moving_perfect:
 			perfect_mult += PERFECT_MULT_STEP
-			points = base_points * _mult_without_perfect() * perfect_mult  # This block counts the new multiplier.
+			points = base_points * base_x * _mult_without_perfect() * perfect_mult  # This block counts the new multiplier.
 	else:
 		# Slice: keep the overlapping part, drop the overhang (if any hangs off).
 		var cut_len := move_len - overlap
@@ -1565,19 +1572,19 @@ func _place() -> void:
 
 	blocks += 1
 	if moving_karma:
-		points = float(cursed_placed * prism_mult)
+		points = float(cursed_placed * base_x * prism_mult)
 	if moving_tower:
-		points = float(tower.size() * prism_mult)  # Tower height after this block (foundation not counted).
+		points = float(tower.size() * base_x * prism_mult)  # Tower height after this block (foundation not counted).
 	if moving_combo:
-		points = float((1 + perfect_streak) * prism_mult)  # 1 + the streak; other amplifiers apply.
+		points = float((1 + perfect_streak) * base_x * prism_mult)  # 1 + the streak; other amplifiers apply.
 	if moving_zoom:
 		# Girth of the tower after this zoom: the top block's average width and length.
 		var girth := (new_size.x + new_size.y) / 2.0 * _zoom_factor()
-		points = girth * prism_mult
+		points = girth * base_x * prism_mult
 	if moving_elite:
-		points = float((_visible_special_blocks(true) + 1) * prism_mult)  # +1 for itself.
+		points = float((_visible_special_blocks(true) + 1) * base_x * prism_mult)  # +1 for itself.
 	if moving_socialist:
-		points = float(_visible_special_blocks(false) * prism_mult)
+		points = float(_visible_special_blocks(false) * base_x * prism_mult)
 	if moving_dice:
 		# Rolls once, plus once more for every dice block still visible (they retrigger).
 		var rolls: Array[int] = []
@@ -1586,12 +1593,12 @@ func _place() -> void:
 		var roll_sum := 0
 		for r in rolls:
 			roll_sum += r
-		points = float(roll_sum * base_points * prism_mult)
+		points = float(roll_sum * base_points * base_x * prism_mult)
 		_show_toast("DICE  %s" % " + ".join(rolls.map(func(r): return str(r))))
 	if moving_eraser:
 		if _erase_cursed():
 			erased_count += 1
-		points = float(erased_count * prism_mult)  # One point per cursed block erased so far.
+		points = float(erased_count * base_x * prism_mult)  # One point per cursed block erased so far.
 	if midas_active:
 		points *= midas_mult
 	var jackpot_won := false
@@ -1608,7 +1615,7 @@ func _place() -> void:
 			points = 0.0
 			_show_toast("POT  %s  x%d" % [str(jackpot_pot), jackpot_misses])
 	if moving_negative:
-		points = -float(base_points * prism_mult * NEGATIVE_MULT)
+		points = -float(base_points * base_x * prism_mult * NEGATIVE_MULT)
 	score = maxf(score + points, 0.0)  # The score never drops below zero.
 	if moving_doctor and perfect_placed:
 		new_size += START_SIZE * (DOCTOR_GROWTH + DOCTOR_GROWTH_PER_LIFE * lives)  # A share of the initial size, not of the current one.

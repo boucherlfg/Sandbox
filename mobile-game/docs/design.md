@@ -40,6 +40,9 @@ Descriptions stay simple: multipliers and extra points may be mentioned (e.g. +1
 Hovering the WISH button explains what a wish is; hovering the LIVES label explains what an extra life is.
 
 ## Tap guard and points
+Every block (normal, special or cursed) scores x2 on its own points when it is placed perfectly. That x2 is applied to
+the base amount before the other modifiers: prisms, the Perfect block multiplier, Midas and the Speed score multiplier
+then apply on top, while added amounts (such as winning the jackpot pot) are not doubled.
 Taps closer than 0.25 seconds apart are ignored while playing, so a double tap cannot place two blocks. Points shown
 anywhere (score, best, toasts, labels) are always rounded up to a whole number.
 
