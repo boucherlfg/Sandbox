@@ -467,10 +467,12 @@ func _build_ui() -> void:
 	root.add_child(streak_label)
 
 	pot_label = Label.new()
-	pot_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	pot_label.offset_top = 540
-	pot_label.offset_bottom = 580
-	pot_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pot_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	pot_label.offset_left = 24
+	pot_label.offset_top = 64  # Right under the streak label.
+	pot_label.offset_right = 384
+	pot_label.offset_bottom = 104
+	pot_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	pot_label.add_theme_font_size_override("font_size", 28)
 	pot_label.add_theme_color_override("font_color", JACKPOT_COLOR)
 	pot_label.mouse_filter = Control.MOUSE_FILTER_IGNORE

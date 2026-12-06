@@ -65,7 +65,7 @@ After 5 blocks, then after 6 more, then 7 more, and so on (gaps grow by 1), the 
   multiplier. A "STREAK n" label (top left) shows the streak whenever it is above 0; any non-perfect placement resets it.
 - **Jackpot Block**: adds 1 jackpot block (lime) to the bag (unlimited picks). Each one placed has a 25% chance to
   pay out the pot (plus its own points), multiplied by the number of misses since the last win (10 misses = 10x the pot).
-  Otherwise its points go into the pot instead of your score. The pot lasts for the run and a "JACKPOT POT n xM" label
+  Otherwise its points go into the pot instead of your score. The pot lasts for the run and a "JACKPOT POT n xM" label (top left, under the streak)
   shows the pot and the multiplier while the pot is above 0.
 - **Tower Block**: adds 1 tower block (teal) to the bag (unlimited picks). It scores as many points as there are
   blocks in the tower (counting itself), times the prism multiplier.
