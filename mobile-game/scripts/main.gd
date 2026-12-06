@@ -1341,7 +1341,8 @@ func _spawn_moving(forced_type := -1) -> void:
 	moving_size = top["size"]
 	if moving_small:
 		moving_size *= 1.0 - SMALL_SHRINK
-	slide_range = SLIDE_RANGE_FACTOR * moving_size[moving_axis]  # Depends only on the size of this block.
+	# Bigger blocks travel further, but smaller ones never get a shorter path than the first block.
+	slide_range = maxf(SLIDE_REFERENCE_RANGE, SLIDE_RANGE_FACTOR * moving_size[moving_axis])
 	moving_dir = 1.0
 	var pos := Vector3(top_pos.x, top_pos.y + BLOCK_HEIGHT, top_pos.z)
 	pos[_vi()] -= slide_range

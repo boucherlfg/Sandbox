@@ -60,11 +60,10 @@ Stacked in the top left corner (a label only takes room while it applies): HEIGH
 STREAK, the JACKPOT POT, the CURSED count, the PRISM multiplier and the MAGNET snap range.
 
 ## Slide path
-A block slides back and forth along its axis, centered on the block below. The path reaches 1.5 block lengths either
-side of the tower top (half-path = 1.5 x the sliding block's length along the sliding axis, so 4.5 for the first
-block). It depends only on the size of the current block: a bigger block (zoom, doctor) travels further, a smaller one
-less. It no longer depends on the zoom count itself. The speed scales with the path length too, so a trip across takes the
-same time whatever the size of the block (small blocks are not faster).
+A block slides back and forth along its axis, centered on the block below. The half-path is 1.5 x the sliding block's
+length along the sliding axis, but never less than 4.5 (the first block's). So bigger blocks (zoom, doctor) travel
+further, while smaller ones keep the standard path. The speed scales with the path length (path / 4.5), so a trip
+across takes the same time for a standard path and for a longer one.
 
 ## Controls
 Single tap anywhere (touch emulated as left mouse click). Space/Enter on desktop.
