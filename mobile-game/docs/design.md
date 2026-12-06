@@ -188,3 +188,8 @@ None for now.
 2. Polish: perfect streak, sounds, particles, title screen
 3. Android build + device testing
 4. Release
+
+## Speed ceiling
+The slide speed is 2.5 x 3^(blocks / 50), multiplied by the slows (cold blocks, used extra lives) and the speed boost,
+and only then capped at 20. Slows therefore only delay when the game reaches the ceiling; they can never hold it below
+the ceiling forever.

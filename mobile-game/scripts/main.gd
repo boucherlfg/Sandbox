@@ -2557,8 +2557,10 @@ func _magnet_snap_range() -> float:
 ## The slide speed (units/sec) before black holes: the growth with height, cold blocks and
 ## speed blocks. Black holes only slow the block near them, so they are not included.
 func _slide_speed() -> float:
-	var grown := minf(BASE_SPEED * pow(SPEED_GROWTH_FACTOR, maxi(blocks - removed_height, 0) / float(SPEED_GROWTH_BLOCKS)), MAX_SPEED)
-	return grown * _cold_speed_scale() * speed_boost * life_slow
+	# The slows (cold, extra lives) and the speed boost multiply the growing speed BEFORE the ceiling,
+	# so however many slows you took, the game still ends up reaching MAX_SPEED, just later.
+	var grown := BASE_SPEED * pow(SPEED_GROWTH_FACTOR, maxi(blocks - removed_height, 0) / float(SPEED_GROWTH_BLOCKS))
+	return minf(grown * _cold_speed_scale() * speed_boost * life_slow, MAX_SPEED)
 
 
 ## Score multiplier from blocks on screen: prisms (+1 each) and snails (+ the slowdown each).
