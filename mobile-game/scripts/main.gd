@@ -52,10 +52,14 @@ const COLD_MIN_SPEED_SCALE := 0.4
 # Cursed blocks (the "bad" blocks). They arrive in the bag through the Cursed Bargain
 # card. A cursed block is a block with a nasty twist, shown with an icon:
 #   Negative: scores NEGATIVE_MULT times the normal points, but as a loss.
-# The curse can also just dilute the bag with normal blocks (see BAD_OUTCOMES).
+#   Lockdown: for the next LOCKDOWN_BLOCKS blocks, only normal blocks arrive (the bag
+#             is left untouched, so your special blocks are delayed, not lost).
 const NEGATIVE_COLOR := Color(0.24, 0.26, 0.34)
 const NEGATIVE_ICON := "res://art/negative.svg"
 const NEGATIVE_MULT := 2  # A negative block takes away this many times the normal points.
+const LOCKDOWN_COLOR := Color(0.82, 0.78, 0.62)
+const LOCKDOWN_ICON := "res://art/lockdown.svg"
+const LOCKDOWN_BLOCKS := 10
 
 # Sacrifice blocks: crimson. The more of the block you cut off, the more points it
 # scores. Every SACRIFICE_STEP_PERCENT of the block's width that is cut off is one
@@ -86,7 +90,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN }
 const BAG_START_NORMAL := 10
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -118,7 +122,7 @@ const GOOD_TYPES := [
 # What the curse can add. Each outcome puts `count` blocks of `type` in the bag.
 const BAD_OUTCOMES := [
 	{ "type": BlockType.NEGATIVE, "count": 1, "name": "Negative block" },
-	{ "type": BlockType.NORMAL, "count": 5, "name": "5 normal blocks" },
+	{ "type": BlockType.LOCKDOWN, "count": 1, "name": "Lockdown block" },
 ]
 const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
@@ -213,6 +217,9 @@ var moving_treasure := false
 var moving_blackhole := false
 var moving_sacrifice := false
 var moving_negative := false
+var moving_lockdown := false
+var lockdown_left := 0  # Blocks left that can only be normal.
+var lockdown_label: Label
 var toast_text := ""  # Message to flash when play resumes after an upgrade choice.
 var blackholes: Array[Vector3] = []  # World positions of placed black holes.
 var treasure_pending := false      # A treasure block was just placed perfectly.
@@ -337,6 +344,17 @@ func _build_ui() -> void:
 	prism_label.visible = false
 	root.add_child(prism_label)
 
+	lockdown_label = Label.new()
+	lockdown_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	lockdown_label.offset_top = 450
+	lockdown_label.offset_bottom = 490
+	lockdown_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lockdown_label.add_theme_font_size_override("font_size", 28)
+	lockdown_label.add_theme_color_override("font_color", LOCKDOWN_COLOR)
+	lockdown_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lockdown_label.visible = false
+	root.add_child(lockdown_label)
+
 	magnet_label = Label.new()
 	magnet_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	magnet_label.offset_top = 405
@@ -392,6 +410,7 @@ func _reset() -> void:
 	base_points = 1
 	cold_count = 0
 	blackholes.clear()
+	lockdown_left = 0
 	treasure_pending = false
 	pending_offers.clear()
 	blocks = 0
@@ -528,6 +547,7 @@ func _spawn_moving() -> void:
 	moving_blackhole = type == BlockType.BLACKHOLE
 	moving_sacrifice = type == BlockType.SACRIFICE
 	moving_negative = type == BlockType.NEGATIVE
+	moving_lockdown = type == BlockType.LOCKDOWN
 	moving_size = top["size"]
 	moving_dir = 1.0
 	var pos := Vector3(top_pos.x, top_pos.y + BLOCK_HEIGHT, top_pos.z)
@@ -555,6 +575,8 @@ func _spawn_moving() -> void:
 		block_color = SACRIFICE_COLOR
 	elif moving_negative:
 		block_color = NEGATIVE_COLOR
+	elif moving_lockdown:
+		block_color = LOCKDOWN_COLOR
 	moving = _make_block(pos, moving_size, block_color)
 	tower_root.add_child(moving)
 
@@ -649,6 +671,8 @@ func _place() -> void:
 		tower.back()["prism"] = true
 	if moving_cold:
 		cold_count += 1
+	if moving_lockdown:
+		lockdown_left = LOCKDOWN_BLOCKS  # Placing another one restarts the count, it doesn't add up.
 	if moving_blackhole:
 		blackholes.append(new_pos)  # Final position, after any snap.
 	if moving_treasure and perfect_placed:
@@ -677,6 +701,9 @@ func _refill_bag() -> void:
 
 
 func _draw_block_type() -> int:
+	if lockdown_left > 0:
+		lockdown_left -= 1
+		return BlockType.NORMAL  # Locked down: nothing special, and the bag isn't touched.
 	if bag.is_empty():
 		_refill_bag()
 	return bag.pop_back()
@@ -964,6 +991,8 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["sacrifice"]["icon"]
 	if color == NEGATIVE_COLOR:
 		return NEGATIVE_ICON
+	if color == LOCKDOWN_COLOR:
+		return LOCKDOWN_ICON
 	return ""
 
 
@@ -994,6 +1023,9 @@ func _update_prism_hud() -> void:
 	prism_label.visible = count > 0
 	if count > 0:
 		prism_label.text = "PRISM  x%d" % (1 + PRISM_MULT_STEP * count)
+	lockdown_label.visible = lockdown_left > 0
+	if lockdown_left > 0:
+		lockdown_label.text = "LOCKDOWN  %d left" % lockdown_left
 	var magnets := _visible_count("magnet")
 	magnet_label.visible = magnets > 0
 	if magnets > 0:

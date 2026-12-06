@@ -48,7 +48,8 @@ Every 10 blocks (then every 12, 14, ...) the game pauses and offers up to 3 rand
   numbers). The bonus counts as base points (prism multiplier applies). No cut, no bonus.
 - **Cursed Bargain** (a risky card, unlimited): adds 3 random special blocks to the bag, plus 1 random bad outcome,
   and flashes what you got. The bad outcome is either a **Negative** block (takes away 2x the normal points; the
-  score never goes below 0) or **5 normal blocks**, which dilute your special blocks.
+  score never goes below 0) or a **Lockdown** block: once placed, the next 10 blocks can only be normal (the bag is untouched, so your
+  special blocks are delayed, not lost). A "LOCKDOWN N left" label counts it down.
 Upgrades are offered by blocks placed, not by score. New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
 
 ## Monetization

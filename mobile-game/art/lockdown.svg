@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Padlock -->
+  <path d="M82 112 V84 A46 46 0 0 1 174 84 V112" fill="none" stroke="#14141c" stroke-width="46" stroke-linecap="round"/>
+  <path d="M82 112 V84 A46 46 0 0 1 174 84 V112" fill="none" stroke="#d4d8e0" stroke-width="24" stroke-linecap="round"/>
+  <rect x="46" y="108" width="164" height="124" rx="22" fill="#14141c" stroke="#14141c" stroke-width="20"/>
+  <rect x="46" y="108" width="164" height="124" rx="22" fill="#f0c040"/>
+  <circle cx="128" cy="160" r="17" fill="#14141c"/>
+  <rect x="120" y="164" width="16" height="42" rx="5" fill="#14141c"/>
+</svg>
