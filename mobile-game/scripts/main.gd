@@ -5,6 +5,10 @@ extends Node3D
 
 const BLOCK_HEIGHT := 0.5
 const START_SIZE := Vector2(3.0, 3.0)
+# The slide speed is for a block with the reference half-path (the first block's); other blocks
+# move proportionally faster or slower in world units, so a trip across takes the same time
+# whatever the size of the block.
+const SLIDE_REFERENCE_RANGE := 4.5
 const SLIDE_RANGE_FACTOR := 1.5  # The block slides this many of its own lengths either side of the tower top.
 const PERFECT_TOLERANCE := 0.12
 const BASE_SPEED := 2.5       # Slide speed (units/sec) for the first block.
@@ -1268,7 +1272,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	if state == State.PLAYING and moving:
-		var speed := _slide_speed() * _blackhole_speed_scale(moving.position)
+		var speed := _slide_speed() * (slide_range / SLIDE_REFERENCE_RANGE) * _blackhole_speed_scale(moving.position)
 		var p := moving.position
 		var top_pos: Vector3 = tower.back()["pos"]
 		var center_axis: float = top_pos[_vi()]

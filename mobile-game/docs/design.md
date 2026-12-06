@@ -63,7 +63,8 @@ STREAK, the JACKPOT POT, the CURSED count, the PRISM multiplier and the MAGNET s
 A block slides back and forth along its axis, centered on the block below. The path reaches 1.5 block lengths either
 side of the tower top (half-path = 1.5 x the sliding block's length along the sliding axis, so 4.5 for the first
 block). It depends only on the size of the current block: a bigger block (zoom, doctor) travels further, a smaller one
-less. It no longer depends on the zoom count itself.
+less. It no longer depends on the zoom count itself. The speed scales with the path length too, so a trip across takes the
+same time whatever the size of the block (small blocks are not faster).
 
 ## Controls
 Single tap anywhere (touch emulated as left mouse click). Space/Enter on desktop.
