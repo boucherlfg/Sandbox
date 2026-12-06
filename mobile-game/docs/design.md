@@ -16,6 +16,12 @@ Single tap anywhere (touch emulated as left mouse click). Space/Enter on desktop
 ## Visuals
 Orthographic isometric camera, flat-shaded pastel blocks, hue shifts as the tower grows, background color follows.
 
+## Upgrades
+Every 10 blocks (then every 12, 14, ...) the game pauses and offers up to 3 random upgrades, or Skip.
+- **Immortal Block**: +5% chance per level (max 3 levels, 15%) that the next block is an immortal block:
+  golden, full-size, lands if it touches the tower at all, and regrows the tower to full width.
+New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
+
 ## Monetization
 None for now.
 

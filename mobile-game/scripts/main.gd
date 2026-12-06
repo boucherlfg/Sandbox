@@ -11,14 +11,25 @@ const BASE_SPEED := 4.0
 const MAX_SPEED := 9.0
 const VIEW_HEIGHT := 12.0  # World units visible vertically (minimum).
 const VIEW_WIDTH := 9.0   # World units visible horizontally (minimum).
-# Special blocks: golden, full-size, easy to land. First one comes after
-# SPECIAL_FIRST_GAP normal blocks; each following gap is SPECIAL_GAP_GROWTH longer.
-const SPECIAL_FIRST_GAP := 10
-const SPECIAL_GAP_GROWTH := 2
-const SPECIAL_COLOR := Color(1.0, 0.82, 0.25)
+# Immortal blocks: golden, full-size, and easy to land. Gained through upgrades.
+const IMMORTAL_COLOR := Color(1.0, 0.82, 0.25)
+
+# An upgrade choice is offered every UPGRADE_FIRST_GAP blocks, and each following
+# gap is UPGRADE_GAP_GROWTH blocks longer. Add new upgrades to this table
+# (and handle them where they take effect).
+const UPGRADE_FIRST_GAP := 10
+const UPGRADE_GAP_GROWTH := 2
+const CHOICES_PER_OFFER := 3
+const UPGRADES := {
+	"immortal": {
+		"name": "Immortal Block",
+		"max_level": 3,
+		"per_level": 0.05,  # +5% chance per level
+	},
+}
 const SAVE_PATH := "user://save.cfg"
 
-enum State { READY, PLAYING, OVER }
+enum State { READY, PLAYING, UPGRADE, OVER }
 
 var state: State = State.READY
 var score := 0
@@ -31,9 +42,12 @@ var moving_axis := 0          # 0 = slides along X, 1 = slides along Z
 var moving_dir := 1.0
 var moving_size := START_SIZE
 var debris: Array[Dictionary] = []
-var special_gap := SPECIAL_FIRST_GAP
-var next_special := SPECIAL_FIRST_GAP  # Score at which the next special block appears.
-var moving_special := false
+var moving_immortal := false
+var upgrade_levels: Dictionary = {}  # upgrade id -> times taken
+var upgrade_gap := UPGRADE_FIRST_GAP
+var next_upgrade := UPGRADE_FIRST_GAP  # Score at which the next choice is offered.
+var upgrade_root: Control
+var upgrade_box: VBoxContainer
 
 var camera: Camera3D
 var env: Environment
@@ -120,6 +134,26 @@ func _build_ui() -> void:
 	root.add_child(hint_label)
 
 
+	# Upgrade-choice overlay (hidden until a choice is offered).
+	upgrade_root = Control.new()
+	upgrade_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	upgrade_root.visible = false
+	root.add_child(upgrade_root)
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0, 0, 0, 0.55)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP  # Swallow taps so the game doesn't react.
+	upgrade_root.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	upgrade_root.add_child(center)
+	upgrade_box = VBoxContainer.new()
+	upgrade_box.custom_minimum_size = Vector2(560, 0)
+	upgrade_box.add_theme_constant_override("separation", 24)
+	center.add_child(upgrade_box)
+
+
 # ---------------------------------------------------------------- state ----
 
 func _reset() -> void:
@@ -130,8 +164,10 @@ func _reset() -> void:
 	score = 0
 	moving = null
 	moving_axis = 0
-	special_gap = SPECIAL_FIRST_GAP
-	next_special = SPECIAL_FIRST_GAP
+	upgrade_levels.clear()
+	upgrade_gap = UPGRADE_FIRST_GAP
+	next_upgrade = UPGRADE_FIRST_GAP
+	upgrade_root.visible = false
 	state = State.READY
 
 	# Foundation block.
@@ -189,6 +225,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_start()
 		State.PLAYING:
 			_place()
+		State.UPGRADE:
+			pass  # Handled by the overlay's buttons.
 		State.OVER:
 			_reset()
 
@@ -223,12 +261,12 @@ func _vi() -> int:
 func _spawn_moving() -> void:
 	var top: Dictionary = tower.back()
 	var top_pos: Vector3 = top["pos"]
-	moving_special = score == next_special
-	moving_size = START_SIZE if moving_special else top["size"]
+	moving_immortal = randf() < _immortal_chance()
+	moving_size = START_SIZE if moving_immortal else top["size"]
 	moving_dir = 1.0
 	var pos := Vector3(top_pos.x, top_pos.y + BLOCK_HEIGHT, top_pos.z)
 	pos[_vi()] -= SLIDE_RANGE
-	var block_color := SPECIAL_COLOR if moving_special else _block_color(tower.size())
+	var block_color := IMMORTAL_COLOR if moving_immortal else _block_color(tower.size())
 	moving = _make_block(pos, moving_size, block_color)
 	tower_root.add_child(moving)
 
@@ -242,8 +280,8 @@ func _place() -> void:
 	var top_len: float = top_size[moving_axis]
 	var overlap := top_len - absf(delta)
 
-	if moving_special:
-		# Special block: lands if it touches the tower at all, then the tower
+	if moving_immortal:
+		# Immortal block: lands if it touches the tower at all, then the tower
 		# regrows to full size, centered on the block below. No slicing.
 		if absf(delta) >= (top_len + moving_size[moving_axis]) / 2.0:
 			_game_over()
@@ -253,13 +291,10 @@ func _place() -> void:
 		moving.queue_free()
 		moving = null
 		score += 1
-		special_gap += SPECIAL_GAP_GROWTH
-		next_special = score + special_gap
-		_add_tower_block(sp_pos, START_SIZE, score, SPECIAL_COLOR)
+		_add_tower_block(sp_pos, START_SIZE, score, IMMORTAL_COLOR)
 		_set_background(score)
 		moving_axis = 1 - moving_axis
-		_spawn_moving()
-		_update_ui()
+		_after_place()
 		return
 
 	if overlap <= 0.0:
@@ -296,6 +331,81 @@ func _place() -> void:
 	_add_tower_block(new_pos, new_size, score, color)
 	_set_background(score)
 	moving_axis = 1 - moving_axis
+	_after_place()
+
+
+# ------------------------------------------------------------- upgrades ----
+
+func _immortal_chance() -> float:
+	var def: Dictionary = UPGRADES["immortal"]
+	return int(upgrade_levels.get("immortal", 0)) * float(def["per_level"])
+
+
+## Called after every placed block: offer an upgrade choice when one is due,
+## otherwise just send in the next block.
+func _after_place() -> void:
+	if score >= next_upgrade:
+		upgrade_gap += UPGRADE_GAP_GROWTH
+		next_upgrade = score + upgrade_gap
+		if _offer_upgrades():
+			return
+	_spawn_moving()
+	_update_ui()
+
+
+## Shows up to CHOICES_PER_OFFER random upgrades that aren't maxed out, plus Skip.
+## Returns false (and shows nothing) if every upgrade is maxed.
+func _offer_upgrades() -> bool:
+	var available: Array = []
+	for id in UPGRADES:
+		if int(upgrade_levels.get(id, 0)) < int(UPGRADES[id]["max_level"]):
+			available.append(id)
+	if available.is_empty():
+		return false
+	available.shuffle()
+	available = available.slice(0, CHOICES_PER_OFFER)
+
+	for c in upgrade_box.get_children():
+		c.queue_free()
+	var title := Label.new()
+	title.text = "CHOOSE AN UPGRADE"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 44)
+	upgrade_box.add_child(title)
+	for id in available:
+		var b := Button.new()
+		b.text = _upgrade_text(id)
+		b.custom_minimum_size = Vector2(560, 150)
+		b.add_theme_font_size_override("font_size", 30)
+		b.pressed.connect(_on_upgrade_chosen.bind(id))
+		upgrade_box.add_child(b)
+	var skip := Button.new()
+	skip.text = "Skip"
+	skip.custom_minimum_size = Vector2(560, 90)
+	skip.add_theme_font_size_override("font_size", 30)
+	skip.pressed.connect(_on_upgrade_chosen.bind(""))
+	upgrade_box.add_child(skip)
+
+	state = State.UPGRADE
+	hint_label.text = ""
+	upgrade_root.visible = true
+	return true
+
+
+func _upgrade_text(id: String) -> String:
+	var def: Dictionary = UPGRADES[id]
+	var level := int(upgrade_levels.get(id, 0))
+	var per := int(round(float(def["per_level"]) * 100.0))
+	return "%s  (%d/%d)\n+%d%% chance of immortal blocks\n(now %d%% -> %d%%)" % [
+		def["name"], level + 1, def["max_level"], per, level * per, (level + 1) * per]
+
+
+## id == "" means the player skipped.
+func _on_upgrade_chosen(id: String) -> void:
+	if id != "":
+		upgrade_levels[id] = int(upgrade_levels.get(id, 0)) + 1
+	upgrade_root.visible = false
+	state = State.PLAYING
 	_spawn_moving()
 	_update_ui()
 
@@ -308,9 +418,9 @@ func _make_block(pos: Vector3, size: Vector2, color: Color) -> MeshInstance3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
 	mat.roughness = 0.9
-	if color == SPECIAL_COLOR:
+	if color == IMMORTAL_COLOR:
 		mat.emission_enabled = true
-		mat.emission = SPECIAL_COLOR
+		mat.emission = IMMORTAL_COLOR
 		mat.emission_energy_multiplier = 0.4
 	mesh.material = mat
 	var mi := MeshInstance3D.new()
