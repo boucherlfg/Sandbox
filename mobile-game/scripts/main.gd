@@ -20,7 +20,7 @@ const MAGNET_COLOR := Color(0.95, 0.45, 0.8)
 const MAGNET_MIN_OVERLAP := 0.25
 
 # Perfect blocks: blue. Place one perfectly (within PERFECT_TOLERANCE of the
-# middle) to score a points multiplier that grows with each Perfect upgrade level.
+# middle) to score PERFECT_MULTIPLIER times the points.
 const PERFECT_COLOR := Color(0.35, 0.8, 1.0)
 
 # Block types come from a shuffled bag that is drawn without replacement and
@@ -37,9 +37,8 @@ const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
 const UPGRADE_FIRST_GAP := 10
 const UPGRADE_GAP_GROWTH := 2
 const CHOICES_PER_OFFER := 3
-# Points for a perfect block, indexed by Perfect Bonus level (0 = not taken): 1x, 2x, 3x, 5x.
-const PERFECT_MULTIPLIERS := [1, 2, 3, 5]
-const BAG_PERFECT_PER_UPGRADE := 3   # Added each time Perfect Block is taken.
+const PERFECT_MULTIPLIER := 5        # Points for a perfect block placed perfectly.
+const BAG_PERFECT_PER_UPGRADE := 1   # Added each time Perfect Block is taken.
 const UNLIMITED := -1  # max_level value for upgrades that can be taken forever.
 const UPGRADES := {
 	"immortal": {
@@ -55,7 +54,7 @@ const UPGRADES := {
 	"perfect": {
 		"name": "Perfect Block",
 		"icon": "res://art/perfect.svg",
-		"max_level": 3,  # See PERFECT_MULTIPLIERS: double, triple, quintuple.
+		"max_level": 3,
 	},
 }
 const SAVE_PATH := "user://save.cfg"
@@ -396,7 +395,7 @@ func _place() -> void:
 		# placed this way scores the multiplier; other blocks still give 1 point.
 		new_pos[vi] = top_pos[vi]
 		if moving_perfect:
-			points = PERFECT_MULTIPLIERS[int(upgrade_levels.get("perfect", 0))]
+			points = PERFECT_MULTIPLIER
 	else:
 		# Slice: keep the overlapping part, drop the overhang.
 		new_size[moving_axis] = overlap
@@ -567,8 +566,8 @@ func _upgrade_desc(id: String) -> String:
 			return "Adds %d magnet block to the bag. It snaps to the middle if %d%% of it lands on the tower" % [
 				BAG_MAGNET_PER_UPGRADE, int(MAGNET_MIN_OVERLAP * 100.0)]
 		"perfect":
-			return "Adds %d perfect blocks to the bag. Placed perfectly, they give %dx points\n(now %dx)" % [
-				BAG_PERFECT_PER_UPGRADE, PERFECT_MULTIPLIERS[level + 1], PERFECT_MULTIPLIERS[level]]
+			return "Adds %d perfect block to the bag. Placed perfectly, it gives %dx points" % [
+				BAG_PERFECT_PER_UPGRADE, PERFECT_MULTIPLIER]
 	return ""
 
 

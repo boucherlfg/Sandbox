@@ -24,8 +24,8 @@ Every 10 blocks (then every 12, 14, ...) the game pauses and offers up to 3 rand
   re-centering. The next block then slides centered on them.
 - **Magnet Block**: adds 1 magnet block (pink) to the bag (max 3 levels). A magnet block snaps to the middle as a
   perfect placement if at least 25% of it lands on the tower.
-- **Perfect Block**: each time, adds 3 perfect blocks (blue) to the bag (max 3 levels). Place one perfectly
-  and it scores 2x, then 3x, then 5x points. Other blocks always score 1.
+- **Perfect Block**: adds 1 perfect block (blue) to the bag (max 3 levels). Placed perfectly, it scores 5x points.
+  Other blocks always score 1.
 Upgrades are offered by blocks placed, not by score. New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
 
 ## Monetization
