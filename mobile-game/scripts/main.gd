@@ -75,9 +75,9 @@ const SACRIFICE_STEP_PERCENT := 5.0
 # (Gaussian: at BLACKHOLE_RADIUS the pull has fallen to about 37%).
 # Several holes multiply together, never below BLACKHOLE_MIN_SCALE.
 const BLACKHOLE_COLOR := Color(0.28, 0.12, 0.45)
-const BLACKHOLE_STRENGTH := 0.8
+const BLACKHOLE_STRENGTH := 0.5
 const BLACKHOLE_RADIUS := 2.5
-const BLACKHOLE_MIN_SCALE := 0.15
+const BLACKHOLE_MIN_SCALE := 0.4
 
 # Treasure blocks: emerald. Placed perfectly, a treasure block gives you an upgrade
 # choice right away (on top of the regular scheduled ones).
