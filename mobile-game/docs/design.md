@@ -26,6 +26,10 @@ A II button (top right, while playing) pauses everything and lists the upgrades 
 each. A Cursed Bargain is not listed itself: the pause list shows the blocks it gave you instead (good blocks counted with
 their upgrade, cursed blocks on their own rows). Resume continues where you left off.
 
+## Top left stats
+Stacked in the top left corner (a label only takes room while it applies): HEIGHT (blocks in the tower), the perfect
+STREAK, the JACKPOT POT, the PRISM multiplier and the MAGNET snap range.
+
 ## Controls
 Single tap anywhere (touch emulated as left mouse click). Space/Enter on desktop.
 
@@ -64,10 +68,10 @@ After 5 blocks, then after 6 more, then 7 more, and so on (gaps grow by 1), the 
   numbers). The bonus counts as base points (prism multiplier applies). No cut, no bonus.
 - **Combo**: adds 1 combo block (coral) to the bag (unlimited picks). It scores the base points plus your
   current perfect streak (blocks in a row placed perfectly, counting itself if it lands perfectly), times the prism
-  multiplier. A "STREAK n" label (top left) shows the streak whenever it is above 0; any non-perfect placement resets it.
+  multiplier. A "STREAK n" label shows the streak whenever it is above 0; any non-perfect placement resets it.
 - **Jackpot**: adds 1 jackpot block (lime) to the bag (unlimited picks). Each one placed has a 25% chance to
   pay out the pot (plus its own points), multiplied by the number of misses since the last win (10 misses = 10x the pot).
-  Otherwise its points go into the pot instead of your score. The pot lasts for the run and a "JACKPOT POT n xM" label (top left, under the streak)
+  Otherwise its points go into the pot instead of your score. The pot lasts for the run and a "JACKPOT POT n xM" label
   shows the pot and the multiplier while the pot is above 0.
 - **Tower**: adds 1 tower block (teal) to the bag (unlimited picks). It scores as many points as there are
   blocks in the tower (counting itself), times the prism multiplier.

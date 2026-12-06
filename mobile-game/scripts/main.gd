@@ -281,6 +281,7 @@ var jackpot_misses := 0  # Misses since the last win; multiplies the payout.
 var pot_label: Label
 var perfect_streak := 0  # Blocks in a row placed perfectly.
 var streak_label: Label
+var height_label: Label
 var moving_blackhole := false
 var moving_sacrifice := false
 var moving_negative := false
@@ -446,17 +447,6 @@ func _build_ui() -> void:
 	upgrade_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(upgrade_bar)
 
-	prism_label = Label.new()
-	prism_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	prism_label.offset_top = 315
-	prism_label.offset_bottom = 355
-	prism_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	prism_label.add_theme_font_size_override("font_size", 28)
-	prism_label.add_theme_color_override("font_color", PRISM_COLOR)
-	prism_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	prism_label.visible = false
-	root.add_child(prism_label)
-
 	lockdown_label = Label.new()
 	lockdown_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	lockdown_label.offset_top = 450
@@ -468,43 +458,19 @@ func _build_ui() -> void:
 	lockdown_label.visible = false
 	root.add_child(lockdown_label)
 
-	streak_label = Label.new()
-	streak_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	streak_label.offset_left = 24
-	streak_label.offset_top = 24
-	streak_label.offset_right = 324
-	streak_label.offset_bottom = 64
-	streak_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	streak_label.add_theme_font_size_override("font_size", 28)
-	streak_label.add_theme_color_override("font_color", COMBO_COLOR)
-	streak_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	streak_label.visible = false
-	root.add_child(streak_label)
-
-	pot_label = Label.new()
-	pot_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	pot_label.offset_left = 24
-	pot_label.offset_top = 64  # Right under the streak label.
-	pot_label.offset_right = 384
-	pot_label.offset_bottom = 104
-	pot_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	pot_label.add_theme_font_size_override("font_size", 28)
-	pot_label.add_theme_color_override("font_color", JACKPOT_COLOR)
-	pot_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pot_label.visible = false
-	root.add_child(pot_label)
-
-	magnet_label = Label.new()
-	magnet_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	magnet_label.offset_top = 405
-	magnet_label.offset_bottom = 445
-	magnet_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	magnet_label.add_theme_font_size_override("font_size", 28)
-	magnet_label.add_theme_color_override("font_color", MAGNET_COLOR)
-	magnet_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	magnet_label.visible = false
-	root.add_child(magnet_label)
-
+	# Stats in the top left corner, stacked. Hidden labels take no room.
+	var hud_box := VBoxContainer.new()
+	hud_box.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	hud_box.offset_left = 24
+	hud_box.offset_top = 24
+	hud_box.add_theme_constant_override("separation", 2)
+	hud_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(hud_box)
+	height_label = _hud_label(hud_box, Color(1, 1, 1, 0.9))
+	streak_label = _hud_label(hud_box, COMBO_COLOR)
+	pot_label = _hud_label(hud_box, JACKPOT_COLOR)
+	prism_label = _hud_label(hud_box, PRISM_COLOR)
+	magnet_label = _hud_label(hud_box, MAGNET_COLOR)
 	hint_label = Label.new()
 	hint_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	hint_label.offset_top = -260
@@ -755,6 +721,16 @@ func _resume() -> void:
 	get_tree().paused = false
 	state = State.PLAYING
 	_update_ui()
+
+
+func _hud_label(parent: Control, color: Color) -> Label:
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", 28)
+	l.add_theme_color_override("font_color", color)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.visible = false
+	parent.add_child(l)
+	return l
 
 
 func _update_ui() -> void:
@@ -1429,6 +1405,8 @@ func _update_prism_hud() -> void:
 	lockdown_label.visible = lockdown_left > 0
 	if lockdown_left > 0:
 		lockdown_label.text = "LOCKDOWN  %d left" % lockdown_left
+	height_label.visible = blocks > 0
+	height_label.text = "HEIGHT  %d" % blocks
 	streak_label.visible = perfect_streak > 0
 	if perfect_streak > 0:
 		streak_label.text = "STREAK  %d" % perfect_streak
