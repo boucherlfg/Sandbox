@@ -317,6 +317,8 @@ var last_upgrade := 0                  # Block count when the previous choice wa
 var upgrade_root: Control
 var upgrade_box: VBoxContainer
 var pause_button: Button
+var bag_button: Button  # Game over screen: shows what was in your bag.
+var bag_open := false
 var pause_root: Control
 var pause_box: VBoxContainer
 
@@ -411,6 +413,18 @@ func _build_ui() -> void:
 	pause_button.visible = false
 	pause_button.pressed.connect(_pause)
 	root.add_child(pause_button)
+
+	bag_button = Button.new()
+	bag_button.text = "See my bag"
+	bag_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	bag_button.offset_left = -160
+	bag_button.offset_right = 160
+	bag_button.offset_top = -110
+	bag_button.offset_bottom = -30
+	bag_button.add_theme_font_size_override("font_size", 34)
+	bag_button.visible = false
+	bag_button.pressed.connect(_show_bag)
+	root.add_child(bag_button)
 
 	upgrade_label = Label.new()
 	upgrade_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -547,6 +561,7 @@ func _build_ui() -> void:
 func _reset() -> void:
 	get_tree().paused = false
 	pause_root.visible = false
+	bag_open = false
 	for c in tower_root.get_children():
 		c.queue_free()
 	tower.clear()
@@ -663,7 +678,7 @@ func _pause_row(icon_path: String, text: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
-	var tex := load(icon_path) as Texture2D
+	var tex: Texture2D = load(icon_path) as Texture2D if icon_path != "" else null
 	if tex:
 		var icon := TextureRect.new()
 		icon.texture = tex
@@ -676,6 +691,63 @@ func _pause_row(icon_path: String, text: String) -> HBoxContainer:
 	label.add_theme_font_size_override("font_size", 30)
 	row.add_child(label)
 	return row
+
+
+## Game over screen: lists everything that was in your bag at the end of the run.
+func _show_bag() -> void:
+	if state != State.OVER:
+		return
+	bag_open = true
+	bag_button.visible = false
+	for c in pause_box.get_children():
+		c.queue_free()
+	var title := Label.new()
+	title.text = "YOUR BAG"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 52)
+	pause_box.add_child(title)
+	var total := 0
+	for type in BlockType.values():
+		var count := _bag_count(type)
+		if count <= 0:
+			continue
+		total += count
+		var info := _bag_row_info(type)
+		pause_box.add_child(_pause_row(info[1], "%s  x%d" % [info[0], count]))
+	var total_label := Label.new()
+	total_label.text = "%d blocks in total" % total
+	total_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	total_label.add_theme_font_size_override("font_size", 28)
+	total_label.modulate = Color(1, 1, 1, 0.7)
+	pause_box.add_child(total_label)
+	var close := Button.new()
+	close.text = "Close"
+	close.custom_minimum_size = Vector2(300, 90)
+	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	close.add_theme_font_size_override("font_size", 34)
+	close.pressed.connect(_close_bag)
+	pause_box.add_child(close)
+	pause_root.visible = true
+
+
+func _close_bag() -> void:
+	bag_open = false
+	pause_root.visible = false
+	_update_ui()
+
+
+## [name, icon path] for a block type in the bag list.
+func _bag_row_info(type: int) -> Array:
+	if type == BlockType.NORMAL:
+		return ["Normal", ""]
+	for outcome in BAD_OUTCOMES:
+		if int(outcome["type"]) == type:
+			return [str(outcome["name"]), str(outcome["icon"])]
+	var id: String = BlockType.keys()[type].to_lower()
+	var icon := ""
+	if UPGRADES.has(id):
+		icon = str(UPGRADES[id]["icon"])
+	return [str(BLOCK_NAMES.get(type, id.capitalize())), icon]
 
 
 func _resume() -> void:
@@ -698,6 +770,7 @@ func _update_ui() -> void:
 		upgrade_bar.max_value = next_upgrade - last_upgrade
 		upgrade_bar.value = blocks - last_upgrade
 	pause_button.visible = state == State.PLAYING
+	bag_button.visible = state == State.OVER and not bag_open
 	match state:
 		State.READY:
 			hint_label.text = "TAP TO START"
@@ -730,7 +803,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		State.UPGRADE, State.PAUSED:
 			pass  # Handled by the overlay's buttons.
 		State.OVER:
-			_reset()
+			if not bag_open:
+				_reset()
 
 
 # ------------------------------------------------------------- gameplay ----
