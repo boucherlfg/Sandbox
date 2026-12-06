@@ -8,8 +8,9 @@ const START_SIZE := Vector2(3.0, 3.0)
 const SLIDE_RANGE := 4.5
 const PERFECT_TOLERANCE := 0.12
 const BASE_SPEED := 2.5       # Slide speed (units/sec) for the first block.
-const SPEED_DOUBLING_BLOCKS := 20  # The speed doubles every this many blocks.
-const MAX_SPEED := 10.0       # Cap on the slide speed (reached at block 40 with these values).
+const SPEED_GROWTH_FACTOR := 3.0  # The speed is multiplied by this...
+const SPEED_GROWTH_BLOCKS := 50   # ...every this many blocks.
+const MAX_SPEED := 20.0       # Cap on the slide speed (reached around block 95 with these values).
 const VIEW_HEIGHT := 12.0  # World units visible vertically (minimum).
 const VIEW_WIDTH := 9.0   # World units visible horizontally (minimum).
 # Immortal blocks: golden, never cut, and easy to land. Gained through upgrades.
@@ -405,7 +406,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	if state == State.PLAYING and moving:
-		var speed := minf(BASE_SPEED * pow(2.0, blocks / float(SPEED_DOUBLING_BLOCKS)), MAX_SPEED) * _cold_speed_scale()
+		var speed := minf(BASE_SPEED * pow(SPEED_GROWTH_FACTOR, blocks / float(SPEED_GROWTH_BLOCKS)), MAX_SPEED) * _cold_speed_scale()
 		var p := moving.position
 		var top_pos: Vector3 = tower.back()["pos"]
 		var center_axis: float = top_pos[_vi()]
