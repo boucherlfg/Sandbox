@@ -10,6 +10,10 @@ Tap to place -> overhang is cut off -> block shrinks -> repeat. Score is points:
 - [x] Android (primary target)
 - [ ] iOS
 
+## Feedback
+A perfect placement (within tolerance, or snapped by a magnet) flashes a bright plate out from the block's top
+face and bursts sparkles upward.
+
 ## Controls
 Single tap anywhere (touch emulated as left mouse click). Space/Enter on desktop.
 

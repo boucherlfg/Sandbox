@@ -664,6 +664,8 @@ func _place() -> void:
 		points = -float(base_points * prism_mult * NEGATIVE_MULT)
 	score = maxf(score + points, 0.0)  # The score never drops below zero.
 	var placed := _add_tower_block(new_pos, new_size, blocks, color)
+	if perfect_placed:
+		_perfect_vfx(new_pos, new_size, color)
 	if moving_prism:
 		tower.back()["prism"] = true
 	if moving_cold:
@@ -1102,6 +1104,68 @@ func _camera_target(y_offset: float) -> Vector3:
 	# Look exactly at the center of the last block of the stack.
 	var top_pos: Vector3 = tower.back()["pos"]
 	return Vector3(top_pos.x, top_pos.y + y_offset, top_pos.z)
+
+
+## Perfect-placement effect: a bright plate flashes out from the block's top face and a
+## burst of sparkles shoots up. Everything frees itself and lives under tower_root.
+func _perfect_vfx(pos: Vector3, size: Vector2, color: Color) -> void:
+	var top := Vector3(pos.x, pos.y + BLOCK_HEIGHT / 2.0 + 0.02, pos.z)
+
+	# 1) Expanding, fading plate matching the block's footprint.
+	var plate_mat := StandardMaterial3D.new()
+	plate_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	plate_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	plate_mat.albedo_color = Color(1, 1, 1, 0.85).lerp(color, 0.25)
+	var plate_mesh := BoxMesh.new()
+	plate_mesh.size = Vector3(size.x, 0.02, size.y)
+	plate_mesh.material = plate_mat
+	var plate := MeshInstance3D.new()
+	plate.mesh = plate_mesh
+	plate.position = top
+	tower_root.add_child(plate)
+	var tween := plate.create_tween().set_parallel(true)
+	tween.tween_property(plate, "scale", Vector3(1.7, 1.0, 1.7), 0.45) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(plate_mat, "albedo_color:a", 0.0, 0.45)
+	tween.finished.connect(plate.queue_free)
+
+	# 2) Sparkle burst.
+	var fx := CPUParticles3D.new()
+	fx.position = top
+	fx.one_shot = true
+	fx.amount = 28
+	fx.lifetime = 0.7
+	fx.explosiveness = 1.0
+	fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	fx.emission_box_extents = Vector3(size.x / 2.0, 0.02, size.y / 2.0)
+	fx.direction = Vector3.UP
+	fx.spread = 55.0
+	fx.gravity = Vector3(0, -7, 0)
+	fx.initial_velocity_min = 2.0
+	fx.initial_velocity_max = 4.5
+	fx.scale_amount_min = 0.6
+	fx.scale_amount_max = 1.2
+	fx.color = Color.WHITE.lerp(color, 0.3)
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 1))
+	fade.set_color(1, Color(1, 1, 1, 0))
+	fx.color_ramp = fade
+	var spark := SphereMesh.new()
+	spark.radius = 0.07
+	spark.height = 0.14
+	spark.radial_segments = 6
+	spark.rings = 3
+	var spark_mat := StandardMaterial3D.new()
+	spark_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	spark_mat.vertex_color_use_as_albedo = true
+	spark_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	spark.material = spark_mat
+	fx.mesh = spark
+	tower_root.add_child(fx)
+	fx.emitting = true
+	get_tree().create_timer(1.5).timeout.connect(func() -> void:
+		if is_instance_valid(fx):
+			fx.queue_free())
 
 
 ## Zoom block effect: grows the footprint of every block already in the tower, and
