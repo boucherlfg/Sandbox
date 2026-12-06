@@ -2080,7 +2080,7 @@ func _cursed_desc(card_name: String) -> String:
 		"Lockdown":
 			return "The next %d blocks are guaranteed normal." % LOCKDOWN_BLOCKS
 		"Monster":
-			return "Takes several taps to place. A miss cuts it; perfect taps pay out when it is placed."
+			return "Takes %d hit to place." % MONSTER_TAPS
 		"Clutter":
 			return "When placed, adds a normal block to your bag for good."
 	return ""
