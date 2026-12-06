@@ -643,7 +643,7 @@ func _pause() -> void:
 		pause_box.add_child(_pause_row(outcome["icon"], "%s  x%d" % [outcome["name"], count]))
 	if owned == 0:
 		var none := Label.new()
-		none.text = "No upgrades yet"
+		none.text = "No blocks yet"
 		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		none.add_theme_font_size_override("font_size", 28)
 		none.modulate = Color(1, 1, 1, 0.7)
@@ -1026,7 +1026,7 @@ func _after_place() -> void:
 		upgrade_gap += UPGRADE_GAP_GROWTH
 		last_upgrade = blocks
 		next_upgrade = blocks + upgrade_gap
-		offers.append("CHOOSE AN UPGRADE")
+		offers.append("CHOOSE A BLOCK")
 	if treasure_pending:
 		treasure_pending = false
 		offers.append("TREASURE FOUND!")
@@ -1057,7 +1057,7 @@ func _available_upgrades() -> Array:
 
 ## Shows up to CHOICES_PER_OFFER random upgrades that aren't maxed out, plus Skip.
 ## Returns false (and shows nothing) if every upgrade is maxed.
-func _offer_upgrades(title_text: String = "CHOOSE AN UPGRADE") -> bool:
+func _offer_upgrades(title_text: String = "CHOOSE A BLOCK") -> bool:
 	var available := _available_upgrades()
 	if available.is_empty():
 		return false
