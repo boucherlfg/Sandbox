@@ -33,41 +33,41 @@ Orthographic isometric camera, flat-shaded pastel blocks, hue shifts as the towe
 ## Upgrades
 Block types are drawn from a shuffled bag (no replacement, refilled when empty) that starts with 10 normal blocks.
 After 5 blocks, then after 6 more, then 7 more, and so on (gaps grow by 1), the game pauses and offers up to 3 random upgrades, or Skip.
-- **Immortal Block**: adds 1 immortal block to the bag. Immortal blocks are
+- **Immortal**: adds 1 immortal block to the bag. Immortal blocks are
   golden and never cut: they keep the current tower width. They stop wherever you drop them as long as they touch the tower, with no slicing and no
   re-centering. The next block then slides centered on them.
-- **Magnet Block**: adds 1 magnet block (pink) to the bag (unlimited picks). Placed perfectly, it becomes a magnet:
+- **Magnet**: adds 1 magnet block (pink) to the bag (unlimited picks). Placed perfectly, it becomes a magnet:
   while it is visible on camera, any block dropped within the snap range of the middle glides to the middle and
   counts as a perfect placement. Each visible magnet adds 0.4 units of range, so they stack. A "MAGNET" label
   shows the range. A magnet block placed imperfectly does nothing special.
-- **Perfect Block**: adds 1 perfect block (blue) to the bag (unlimited picks). Each one placed perfectly raises the
+- **Perfect**: adds 1 perfect block (blue) to the bag (unlimited picks). Each one placed perfectly raises the
   perfect multiplier by 1x (2x, 3x, 4x, ...) and scores that many points. Imperfect placements score 1 and
   change nothing. Other blocks always score 1. Scores can be fractional.
-- **Zoom Block**: adds 1 zoom block (orange) to the bag (unlimited picks). When placed, the camera zooms in 10%
+- **Zoom**: adds 1 zoom block (orange) to the bag (unlimited picks). When placed, the camera zooms in 10%
   for the rest of the run (down to 60% of the default view), but never so far that the sliding block's path no
   longer fits on screen. That limit follows the current block size, so smaller blocks allow more zoom.
-- **Prism Block**: adds 1 prism block (pale white) to the bag (unlimited picks). Every placed prism block that is
+- **Prism**: adds 1 prism block (pale white) to the bag (unlimited picks). Every placed prism block that is
   visible on camera adds +1x to a score multiplier applied to the base score of all blocks (0 visible = 1x,
   2 visible = 3x). A "PRISM xN" label shows it while any prism is on screen.
-- **Cold Block**: adds 1 cold block (indigo) to the bag (unlimited picks). Every cold block placed slows the sliding
+- **Cold**: adds 1 cold block (indigo) to the bag (unlimited picks). Every cold block placed slows the sliding
   block by 15% for the rest of the run (multiplicatively, never below 40% speed).
-- **Treasure Block**: adds 1 treasure block (emerald) to the bag (unlimited picks). Placed perfectly (or snapped
+- **Treasure**: adds 1 treasure block (emerald) to the bag (unlimited picks). Placed perfectly (or snapped
   perfectly by a magnet), it immediately offers an upgrade choice ("TREASURE FOUND!"), in addition to the
   scheduled ones. Placed imperfectly it is just a normal block.
-- **Black Hole Block**: adds 1 black hole block (dark violet) to the bag (unlimited picks). Once placed, it slows
+- **Black Hole**: adds 1 black hole block (dark violet) to the bag (unlimited picks). Once placed, it slows
   every later sliding block as it nears the hole's center: up to 50% slower right at the center, fading smoothly
   with distance (about 2.5 units). Several holes multiply, never below 40% speed.
-- **Sacrifice Block**: adds 1 sacrifice block (crimson) to the bag (unlimited picks). The more of it you cut off,
+- **Sacrifice**: adds 1 sacrifice block (crimson) to the bag (unlimited picks). The more of it you cut off,
   the more it pays, in steps of 5% of its width: 5% -> +1 point, 10% -> +3, 15% -> +6, 20% -> +10 (triangular
   numbers). The bonus counts as base points (prism multiplier applies). No cut, no bonus.
-- **Combo Block**: adds 1 combo block (coral) to the bag (unlimited picks). It scores the base points plus your
+- **Combo**: adds 1 combo block (coral) to the bag (unlimited picks). It scores the base points plus your
   current perfect streak (blocks in a row placed perfectly, counting itself if it lands perfectly), times the prism
   multiplier. A "STREAK n" label (top left) shows the streak whenever it is above 0; any non-perfect placement resets it.
-- **Jackpot Block**: adds 1 jackpot block (lime) to the bag (unlimited picks). Each one placed has a 25% chance to
+- **Jackpot**: adds 1 jackpot block (lime) to the bag (unlimited picks). Each one placed has a 25% chance to
   pay out the pot (plus its own points), multiplied by the number of misses since the last win (10 misses = 10x the pot).
   Otherwise its points go into the pot instead of your score. The pot lasts for the run and a "JACKPOT POT n xM" label (top left, under the streak)
   shows the pot and the multiplier while the pot is above 0.
-- **Tower Block**: adds 1 tower block (teal) to the bag (unlimited picks). It scores as many points as there are
+- **Tower**: adds 1 tower block (teal) to the bag (unlimited picks). It scores as many points as there are
   blocks in the tower (counting itself), times the prism multiplier.
 - **Cursed Bargain** (a risky card, unlimited): adds 3 random special blocks to the bag, plus 1 random bad outcome,
   and flashes what you got. The bad outcome is either a **Negative** block (takes away 2x the normal points; the

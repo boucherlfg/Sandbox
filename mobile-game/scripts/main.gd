@@ -162,10 +162,10 @@ const GOOD_TYPES := [
 ]
 # What the curse can add. Each outcome puts `count` blocks of `type` in the bag.
 const BAD_OUTCOMES := [
-	{ "type": BlockType.NEGATIVE, "count": 1, "name": "Negative block", "icon": NEGATIVE_ICON },
-	{ "type": BlockType.LOCKDOWN, "count": 1, "name": "Lockdown block", "icon": LOCKDOWN_ICON },
-	{ "type": BlockType.SMALL, "count": 1, "name": "Small block", "icon": SMALL_ICON },
-	{ "type": BlockType.MONSTER, "count": 1, "name": "Monster block", "icon": MONSTER_ICON },
+	{ "type": BlockType.NEGATIVE, "count": 1, "name": "Negative", "icon": NEGATIVE_ICON },
+	{ "type": BlockType.LOCKDOWN, "count": 1, "name": "Lockdown", "icon": LOCKDOWN_ICON },
+	{ "type": BlockType.SMALL, "count": 1, "name": "Small", "icon": SMALL_ICON },
+	{ "type": BlockType.MONSTER, "count": 1, "name": "Monster", "icon": MONSTER_ICON },
 ]
 const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
@@ -176,22 +176,22 @@ const PRISM_MULT_STEP := 1           # Multiplier added per visible prism block.
 const UNLIMITED := -1  # max_level value for upgrades that can be taken forever.
 const UPGRADES := {
 	"immortal": {
-		"name": "Immortal Block",
+		"name": "Immortal",
 		"icon": "res://art/immortal.svg",
 		"max_level": UNLIMITED,
 	},
 	"magnet": {
-		"name": "Magnet Block",
+		"name": "Magnet",
 		"icon": "res://art/magnet.svg",
 		"max_level": UNLIMITED,
 	},
 	"rock": {
-		"name": "Rock Block",
+		"name": "Rock",
 		"icon": "res://art/rock.svg",
 		"max_level": UNLIMITED,
 	},
 	"zoom": {
-		"name": "Zoom Block",
+		"name": "Zoom",
 		"icon": "res://art/zoom.svg",
 		"max_level": UNLIMITED,
 	},
@@ -201,47 +201,47 @@ const UPGRADES := {
 		"max_level": UNLIMITED,
 	},
 	"sacrifice": {
-		"name": "Sacrifice Block",
+		"name": "Sacrifice",
 		"icon": "res://art/sacrifice.svg",
 		"max_level": UNLIMITED,
 	},
 	"blackhole": {
-		"name": "Black Hole Block",
+		"name": "Black Hole",
 		"icon": "res://art/blackhole.svg",
 		"max_level": UNLIMITED,
 	},
 	"jackpot": {
-		"name": "Jackpot Block",
+		"name": "Jackpot",
 		"icon": "res://art/jackpot.svg",
 		"max_level": UNLIMITED,
 	},
 	"tower": {
-		"name": "Tower Block",
+		"name": "Tower",
 		"icon": "res://art/tower.svg",
 		"max_level": UNLIMITED,
 	},
 	"combo": {
-		"name": "Combo Block",
+		"name": "Combo",
 		"icon": "res://art/combo.svg",
 		"max_level": UNLIMITED,
 	},
 	"treasure": {
-		"name": "Treasure Block",
+		"name": "Treasure",
 		"icon": "res://art/treasure.svg",
 		"max_level": UNLIMITED,
 	},
 	"cold": {
-		"name": "Cold Block",
+		"name": "Cold",
 		"icon": "res://art/cold.svg",
 		"max_level": UNLIMITED,
 	},
 	"prism": {
-		"name": "Prism Block",
+		"name": "Prism",
 		"icon": "res://art/prism.svg",
 		"max_level": UNLIMITED,
 	},
 	"perfect": {
-		"name": "Perfect Block",
+		"name": "Perfect",
 		"icon": "res://art/perfect.svg",
 		"max_level": UNLIMITED,
 	},
