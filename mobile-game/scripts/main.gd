@@ -123,8 +123,8 @@ const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
 # An upgrade choice is offered every UPGRADE_FIRST_GAP blocks, and each following
 # gap is UPGRADE_GAP_GROWTH blocks longer. Add new upgrades to this table
 # (and handle them where they take effect).
-const UPGRADE_FIRST_GAP := 10
-const UPGRADE_GAP_GROWTH := 2
+const UPGRADE_FIRST_GAP := 5
+const UPGRADE_GAP_GROWTH := 1
 const CHOICES_PER_OFFER := 3
 const PERFECT_MULT_STEP := 1.0       # Added to the multiplier per perfect block placed perfectly.
 const BAG_PERFECT_PER_UPGRADE := 1   # Added each time Perfect Block is taken.
@@ -223,7 +223,7 @@ const UPGRADES := {
 }
 const SAVE_PATH := "user://save.cfg"
 
-enum State { READY, PLAYING, UPGRADE, OVER }
+enum State { READY, PLAYING, UPGRADE, PAUSED, OVER }
 
 var state: State = State.READY
 var score := 0.0 # Points shown to the player (and saved as the best). Can be fractional.
@@ -281,6 +281,9 @@ var next_upgrade := UPGRADE_FIRST_GAP  # Block count at which the next choice is
 var last_upgrade := 0                  # Block count when the previous choice was offered.
 var upgrade_root: Control
 var upgrade_box: VBoxContainer
+var pause_button: Button
+var pause_root: Control
+var pause_box: VBoxContainer
 
 var camera: Camera3D
 var env: Environment
@@ -334,6 +337,7 @@ func _build_world() -> void:
 
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS  # The UI keeps working while the game is paused.
 	add_child(layer)
 
 	var root := Control.new()
@@ -360,6 +364,18 @@ func _build_ui() -> void:
 	best_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
 	best_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(best_label)
+
+	pause_button = Button.new()
+	pause_button.text = "II"
+	pause_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	pause_button.offset_left = -96
+	pause_button.offset_right = -16
+	pause_button.offset_top = 16
+	pause_button.offset_bottom = 96
+	pause_button.add_theme_font_size_override("font_size", 36)
+	pause_button.visible = false
+	pause_button.pressed.connect(_pause)
+	root.add_child(pause_button)
 
 	upgrade_label = Label.new()
 	upgrade_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -445,10 +461,31 @@ func _build_ui() -> void:
 	upgrade_box.add_theme_constant_override("separation", 24)
 	center.add_child(upgrade_box)
 
+	# Pause overlay: lists the upgrades you own. Rebuilt every time it opens.
+	pause_root = Control.new()
+	pause_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pause_root.visible = false
+	root.add_child(pause_root)
+	var pause_dim := ColorRect.new()
+	pause_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pause_dim.color = Color(0, 0, 0, 0.65)
+	pause_dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	pause_root.add_child(pause_dim)
+	var pause_center := CenterContainer.new()
+	pause_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pause_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pause_root.add_child(pause_center)
+	pause_box = VBoxContainer.new()
+	pause_box.custom_minimum_size = Vector2(560, 0)
+	pause_box.add_theme_constant_override("separation", 14)
+	pause_center.add_child(pause_box)
+
 
 # ---------------------------------------------------------------- state ----
 
 func _reset() -> void:
+	get_tree().paused = false
+	pause_root.visible = false
 	for c in tower_root.get_children():
 		c.queue_free()
 	tower.clear()
@@ -513,6 +550,66 @@ func _fmt_points(value: float) -> String:
 	return "%.1f" % value
 
 
+## Pauses the game and shows the upgrades you own.
+func _pause() -> void:
+	if state != State.PLAYING:
+		return
+	state = State.PAUSED
+	get_tree().paused = true
+	pause_button.visible = false
+	for c in pause_box.get_children():
+		c.queue_free()
+	var title := Label.new()
+	title.text = "PAUSED"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 52)
+	pause_box.add_child(title)
+	var owned := 0
+	for id in UPGRADES:
+		var level := int(upgrade_levels.get(id, 0))
+		if level <= 0:
+			continue
+		owned += 1
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 16)
+		var tex := load(UPGRADES[id]["icon"]) as Texture2D
+		if tex:
+			var icon := TextureRect.new()
+			icon.texture = tex
+			icon.custom_minimum_size = Vector2(56, 56)
+			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			row.add_child(icon)
+		var label := Label.new()
+		label.text = "%s  x%d" % [UPGRADES[id]["name"], level]
+		label.add_theme_font_size_override("font_size", 30)
+		row.add_child(label)
+		pause_box.add_child(row)
+	if owned == 0:
+		var none := Label.new()
+		none.text = "No upgrades yet"
+		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		none.add_theme_font_size_override("font_size", 28)
+		none.modulate = Color(1, 1, 1, 0.7)
+		pause_box.add_child(none)
+	var resume := Button.new()
+	resume.text = "Resume"
+	resume.custom_minimum_size = Vector2(300, 90)
+	resume.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	resume.add_theme_font_size_override("font_size", 34)
+	resume.pressed.connect(_resume)
+	pause_box.add_child(resume)
+	pause_root.visible = true
+
+
+func _resume() -> void:
+	pause_root.visible = false
+	get_tree().paused = false
+	state = State.PLAYING
+	_update_ui()
+
+
 func _update_ui() -> void:
 	score_label.text = _fmt_points(score)
 	best_label.text = "BEST  %s" % _fmt_points(best)
@@ -525,6 +622,7 @@ func _update_ui() -> void:
 		upgrade_label.text = "UPGRADE IN %d BLOCK%s" % [left, "" if left == 1 else "S"]
 		upgrade_bar.max_value = next_upgrade - last_upgrade
 		upgrade_bar.value = blocks - last_upgrade
+	pause_button.visible = state == State.PLAYING
 	match state:
 		State.READY:
 			hint_label.text = "TAP TO START"
@@ -551,7 +649,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_start()
 		State.PLAYING:
 			_place()
-		State.UPGRADE:
+		State.UPGRADE, State.PAUSED:
 			pass  # Handled by the overlay's buttons.
 		State.OVER:
 			_reset()
@@ -869,6 +967,7 @@ func _offer_upgrades(title_text: String = "CHOOSE AN UPGRADE") -> bool:
 	upgrade_box.add_child(skip)
 
 	state = State.UPGRADE
+	pause_button.visible = false
 	hint_label.text = ""
 	upgrade_root.visible = true
 	return true

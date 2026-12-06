@@ -19,6 +19,10 @@ warm up the renderer, to avoid stutter.
 The camera zooms back to normal size and glides slowly from the top of the tower down to the foundation (2.5 to 9
 seconds, longer for taller towers) so you can admire it. Tapping restarts at any time.
 
+## Pause
+A II button (top right, while playing) pauses everything and lists the upgrades you own with how many times you took
+each. Resume continues where you left off.
+
 ## Controls
 Single tap anywhere (touch emulated as left mouse click). Space/Enter on desktop.
 
@@ -27,7 +31,7 @@ Orthographic isometric camera, flat-shaded pastel blocks, hue shifts as the towe
 
 ## Upgrades
 Block types are drawn from a shuffled bag (no replacement, refilled when empty) that starts with 10 normal blocks.
-Every 10 blocks (then every 12, 14, ...) the game pauses and offers up to 3 random upgrades, or Skip.
+After 5 blocks, then after 6 more, then 7 more, and so on (gaps grow by 1), the game pauses and offers up to 3 random upgrades, or Skip.
 - **Immortal Block**: adds 1 immortal block to the bag. Immortal blocks are
   golden and never cut: they keep the current tower width. They stop wherever you drop them as long as they touch the tower, with no slicing and no
   re-centering. The next block then slides centered on them.
