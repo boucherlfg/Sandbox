@@ -2076,7 +2076,7 @@ func _cursed_desc(card_name: String) -> String:
 		"Negative":
 			return "When placed, takes away %dx the normal points instead of giving them." % NEGATIVE_MULT
 		"Small":
-			return "When it arrives, it is smaller than the block behind it."
+			return "Smaller."
 		"Lockdown":
 			return "When it arrives, the next few blocks can only be normal."
 		"Monster":
