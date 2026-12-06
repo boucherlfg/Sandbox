@@ -97,7 +97,7 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   shows the pot and the multiplier while the pot is above 0.
 - **Tower**: adds 1 tower block (teal) to the bag (unlimited picks). It scores as many points as there are
   blocks in the tower (counting itself), times the prism multiplier.
-- **Bomb**: adds 1 bomb block (brick red) to the bag (unlimited picks). Placed perfectly, it demolishes the 3 blocks
+- **Bomb**: adds 1 bomb block (brick red) to the bag (unlimited picks). Placed perfectly, it demolishes the 5 blocks
   right under it (never the foundation): they are removed, each scores the points it earned when placed a second time,
   and the bomb drops onto what is left, trimmed to fit (or disappears if it misses the new top completely). Prisms,
   magnets and black holes among the demolished blocks stop working. Placed imperfectly it is a normal block. HEIGHT,

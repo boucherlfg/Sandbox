@@ -126,7 +126,7 @@ const TOWER_COLOR := Color(0.2, 0.7, 0.75)
 # earned when they were placed a second time. The bomb then drops onto what is left (trimmed
 # to fit, or gone if it misses completely). Their effects (prism, magnet, black hole) go too.
 const BOMB_COLOR := Color(0.6, 0.18, 0.12)
-const BOMB_BLOCKS := 3
+const BOMB_BLOCKS := 5
 
 # Wish blocks: lavender. Placed perfectly, a wish block gives you 1 wish point. The WISH
 # button (top right, left of pause) spends a point to change the block that is sliding right
@@ -2112,7 +2112,7 @@ func _upgrade_desc(id: String) -> String:
 		"wish":
 			return "When placed, it is used up and gives you a wish: change the sliding block into another type."
 		"bomb":
-			return "When placed perfectly, it blows up the blocks under it: they score again, then disappear."
+			return "When placed perfectly, blows up %d blocks under it, except the foundation. They score again." % BOMB_BLOCKS
 		"tower":
 			return "When placed, scores as many points as there are blocks in the tower."
 		"combo":
