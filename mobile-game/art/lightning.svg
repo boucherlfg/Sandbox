@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Two chained lightning bolts -->
+  <path d="M96 18 L28 120 H76 L58 190 L124 98 H84 Z" fill="#2a2208" stroke="#2a2208" stroke-width="24" stroke-linejoin="round"/>
+  <path d="M170 66 L102 168 H150 L132 238 L198 146 H158 Z" fill="#2a2208" stroke="#2a2208" stroke-width="24" stroke-linejoin="round"/>
+  <path d="M96 18 L28 120 H76 L58 190 L124 98 H84 Z" fill="#ffee4d"/>
+  <path d="M170 66 L102 168 H150 L132 238 L198 146 H158 Z" fill="#ffee4d"/>
+</svg>

@@ -105,6 +105,12 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   the block sliding right now becomes that type, keeping its place on the track. Cancel keeps your point.
 - **Karma**: adds 1 karma block (plum) to the bag (unlimited picks). It scores as many points as the number of cursed
   blocks you have placed this run (0 if none yet), times the prism multiplier. A "CURSED n" label in the top left counts them.
+- **Lightning**: adds 1 lightning block (electric yellow) to the bag (unlimited picks). When placed, it strikes the last
+  3 special blocks you placed again, one after the other (about half a second apart, each with a flash and a toast):
+  their effects repeat (rock, cold, speed, perfect, Midas, destiny, wish, extra life, eraser, reaper, karma, tower,
+  combo, zoom, elite, socialist, dice, jackpot, sacrifice, black hole). Blocks with no repeatable effect (immortal,
+  magnet, prism, treasure, snail, bomb, doctor) are not counted as "special blocks" for this. A lightning block in that
+  list strikes the 3 blocks before it as well, so lightning blocks compound (depth and total strikes are capped).
 - **Extra Life**: adds 1 extra life block (pale pink) to the bag (unlimited picks). Placing it (perfect or not) gives
   you 1 extra life and uses the block up: it is removed from your bag for good, so the pick is spent (a "LIVES n" label shows them; they stack). The next time you would die (a
   block that misses the tower), that block just falls away and a new one starts, but using the life has a price: the

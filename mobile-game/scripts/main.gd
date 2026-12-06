@@ -191,6 +191,14 @@ const SOCIALIST_COLOR := Color(0.8, 0.1, 0.35)
 # every block's score is multiplied by the current slide speed rounded up, so the faster
 # the game gets, the more each block is worth.
 const SPEED_COLOR := Color(0.1, 0.85, 0.9)
+# Lightning blocks: electric yellow. When placed, they strike the last LIGHTNING_STRIKES special
+# blocks you placed again, one after the other, repeating their effects (see _reactivate).
+# A lightning in that list strikes the blocks before it too, so lightning blocks compound.
+const LIGHTNING_COLOR := Color(1.0, 0.93, 0.3)
+const LIGHTNING_STRIKES := 3
+const LIGHTNING_DELAY := 0.45      # Seconds between strikes.
+const LIGHTNING_MAX_DEPTH := 3     # How deep lightning blocks may chain.
+const LIGHTNING_MAX_STRIKES := 30  # Safety cap for one placement.
 const SPEED_BLOCK_STEP := 1.1
 const SPEED_BLOCK_MAX := 2.5
 
@@ -212,7 +220,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA, EXTRALIFE, DICE, MIDAS, ERASER, CLUTTER, SNAIL, DOCTOR, DESTINY, REAPER, ELITE, SOCIALIST, SPEED }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA, EXTRALIFE, DICE, MIDAS, ERASER, CLUTTER, SNAIL, DOCTOR, DESTINY, REAPER, ELITE, SOCIALIST, SPEED, LIGHTNING }
 const BAG_START_NORMAL := 10
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -246,6 +254,7 @@ const BAG_REAPER_PER_UPGRADE := 1
 const BAG_ELITE_PER_UPGRADE := 1
 const BAG_SOCIALIST_PER_UPGRADE := 1
 const BAG_SPEED_PER_UPGRADE := 1
+const BAG_LIGHTNING_PER_UPGRADE := 1
 # Whenever blocks are added to your bag, a card pops up over the game for each one (special,
 # normal or cursed), one after the other.
 const GAIN_MAX_SHOWN := 3     # Cards shown at most per add (a card per block).
@@ -266,7 +275,7 @@ const GOOD_TYPES := [
 	BlockType.COMBO, BlockType.JACKPOT, BlockType.TOWER,
 	BlockType.BOMB, BlockType.WISH, BlockType.KARMA,
 	BlockType.EXTRALIFE, BlockType.DICE, BlockType.MIDAS, BlockType.ERASER,
-	BlockType.SNAIL, BlockType.DOCTOR, BlockType.DESTINY, BlockType.REAPER, BlockType.ELITE, BlockType.SOCIALIST, BlockType.SPEED,
+	BlockType.SNAIL, BlockType.DOCTOR, BlockType.DESTINY, BlockType.REAPER, BlockType.ELITE, BlockType.SOCIALIST, BlockType.SPEED, BlockType.LIGHTNING,
 ]
 # What the curse can add. Each outcome puts `count` blocks of `type` in the bag.
 const BAD_OUTCOMES := [
@@ -279,7 +288,7 @@ const BAD_OUTCOMES := [
 const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
 	BlockType.ZOOM: "Zoom", BlockType.PRISM: "Prism", BlockType.ROCK: "Rock", BlockType.COLD: "Cold",
-	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish", BlockType.KARMA: "Karma", BlockType.EXTRALIFE: "Extra Life", BlockType.DICE: "Dice", BlockType.MIDAS: "Midas", BlockType.ERASER: "Eraser", BlockType.SNAIL: "Snail", BlockType.DOCTOR: "Doctor", BlockType.DESTINY: "Destiny", BlockType.REAPER: "Reaper", BlockType.ELITE: "Elite", BlockType.SOCIALIST: "Socialist", BlockType.SPEED: "Speed",
+	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish", BlockType.KARMA: "Karma", BlockType.EXTRALIFE: "Extra Life", BlockType.DICE: "Dice", BlockType.MIDAS: "Midas", BlockType.ERASER: "Eraser", BlockType.SNAIL: "Snail", BlockType.DOCTOR: "Doctor", BlockType.DESTINY: "Destiny", BlockType.REAPER: "Reaper", BlockType.ELITE: "Elite", BlockType.SOCIALIST: "Socialist", BlockType.SPEED: "Speed", BlockType.LIGHTNING: "Lightning",
 }
 const UPGRADE_COLORS := {
 	"immortal": IMMORTAL_COLOR,
@@ -309,6 +318,7 @@ const UPGRADE_COLORS := {
 	"elite": ELITE_COLOR,
 	"socialist": SOCIALIST_COLOR,
 	"speed": SPEED_COLOR,
+	"lightning": LIGHTNING_COLOR,
 	"curse": Color(0.55, 0.12, 0.2),
 }
 const PRISM_MULT_STEP := 1           # Multiplier added per visible prism block.
@@ -387,6 +397,11 @@ const UPGRADES := {
 	"socialist": {
 		"name": "Socialist",
 		"icon": "res://art/socialist.svg",
+		"max_level": UNLIMITED,
+	},
+	"lightning": {
+		"name": "Lightning",
+		"icon": "res://art/lightning.svg",
 		"max_level": UNLIMITED,
 	},
 	"extralife": {
@@ -499,6 +514,9 @@ var moving_reaper := false
 var moving_elite := false
 var moving_socialist := false
 var moving_speed := false
+var moving_lightning := false
+var special_history: Array = []  # Replayable special blocks placed this run: { type, perfect, points }.
+var run_gen := 0  # Bumped on every restart so old lightning strikes stop.
 var speed_boost := 1.0  # Slide speed multiplier from speed blocks.
 var life_slow := 1.0    # Slide speed multiplier from used extra lives (below 1).
 var speed_blocks := 0   # Speed blocks placed this run.
@@ -859,6 +877,8 @@ func _reset() -> void:
 	jackpot_pot = 0.0
 	jackpot_misses = 0
 	treasure_pending = false
+	special_history.clear()
+	run_gen += 1
 	pending_offers.clear()
 	blocks = 0
 	wish_points = 0
@@ -1268,6 +1288,7 @@ func _spawn_moving(forced_type := -1) -> void:
 	moving_elite = type == BlockType.ELITE
 	moving_socialist = type == BlockType.SOCIALIST
 	moving_speed = type == BlockType.SPEED
+	moving_lightning = type == BlockType.LIGHTNING
 	moving_immortal = type == BlockType.IMMORTAL
 	moving_magnet = type == BlockType.MAGNET
 	moving_perfect = type == BlockType.PERFECT
@@ -1347,6 +1368,8 @@ func _spawn_moving(forced_type := -1) -> void:
 		block_color = SOCIALIST_COLOR
 	elif moving_speed:
 		block_color = SPEED_COLOR
+	elif moving_lightning:
+		block_color = LIGHTNING_COLOR
 	elif moving_jackpot:
 		block_color = JACKPOT_COLOR
 	elif moving_blackhole:
@@ -1623,9 +1646,111 @@ func _place() -> void:
 		placed.create_tween().tween_property(placed, "position", new_pos, MAGNET_SNAP_TIME) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_effect_vfx(new_pos, new_size, color, perfect_placed, midas_active, jackpot_won)
+	if moving_lightning:
+		_lightning(special_history.size(), 0, [LIGHTNING_MAX_STRIKES])  # Not awaited: strikes play out over time.
+	if moving_type in LIGHTNING_REPLAYABLE:
+		special_history.append({ "type": moving_type, "perfect": perfect_placed, "points": points })
 	_set_background(blocks)
 	moving_axis = 1 - moving_axis
 	_after_place()
+
+
+const LIGHTNING_REPLAYABLE := [
+	BlockType.ROCK, BlockType.COLD, BlockType.SPEED, BlockType.PERFECT, BlockType.MIDAS,
+	BlockType.DESTINY, BlockType.WISH, BlockType.EXTRALIFE, BlockType.ERASER, BlockType.REAPER,
+	BlockType.KARMA, BlockType.TOWER, BlockType.COMBO, BlockType.ZOOM, BlockType.ELITE,
+	BlockType.SOCIALIST, BlockType.DICE, BlockType.JACKPOT, BlockType.SACRIFICE,
+	BlockType.BLACKHOLE, BlockType.LIGHTNING,
+]
+
+
+## Lightning: strikes the (up to) LIGHTNING_STRIKES special blocks placed before history index
+## `upto`, one after the other. `budget` is a one-item array counting strikes left.
+func _lightning(upto: int, depth: int, budget: Array) -> void:
+	var gen := run_gen
+	var targets: Array = special_history.slice(maxi(upto - LIGHTNING_STRIKES, 0), upto)
+	if targets.is_empty():
+		if depth == 0:
+			_show_toast("LIGHTNING  nothing to strike", LIGHTNING_COLOR)
+		return
+	for i in targets.size():
+		await get_tree().create_timer(LIGHTNING_DELAY, false).timeout
+		if gen != run_gen or state == State.OVER or budget[0] <= 0:
+			return
+		budget[0] -= 1
+		var at := maxi(upto - targets.size() + i, 0)
+		await _reactivate(targets[i], at, depth, budget)
+
+
+## Repeats the effect of one earlier special block (`entry` sits at `index` in the history).
+func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> void:
+	var type: int = entry["type"]
+	var perfect: bool = entry["perfect"]
+	var mult := _mult_without_perfect() * perfect_mult
+	var pts := 0.0
+	var label: String = BLOCK_NAMES[type]
+	match type:
+		BlockType.ROCK:
+			base_points += ROCK_BASE_STEP
+		BlockType.COLD:
+			cold_count += 1
+		BlockType.SPEED:
+			speed_blocks += 1
+			speed_boost = minf(speed_boost * SPEED_BLOCK_STEP, SPEED_BLOCK_MAX)
+		BlockType.PERFECT:
+			if perfect:
+				perfect_mult += PERFECT_MULT_STEP
+		BlockType.MIDAS:
+			midas_pending = true
+		BlockType.DESTINY:
+			if perfect:
+				destiny_left += wish_points
+		BlockType.WISH:
+			wish_points += 1
+		BlockType.EXTRALIFE:
+			lives += 1
+		BlockType.ERASER:
+			_erase_cursed()
+		BlockType.REAPER:
+			_reap()
+		BlockType.KARMA:
+			pts = float(cursed_placed) * mult
+		BlockType.TOWER:
+			pts = float(tower.size()) * mult
+		BlockType.COMBO:
+			pts = float(base_points + perfect_streak) * mult
+		BlockType.ELITE:
+			pts = float(_visible_special_blocks(true)) * mult
+		BlockType.SOCIALIST:
+			pts = float(_visible_special_blocks(false)) * mult
+		BlockType.DICE:
+			pts = float(randi_range(1, DICE_SIDES) * base_points) * mult
+		BlockType.SACRIFICE:
+			pts = float(entry["points"])
+		BlockType.ZOOM:
+			var tsize: Vector2 = tower.back()["size"]
+			pts = (tsize.x + tsize.y) / 2.0 * mult
+			_stretch_tower()
+		BlockType.BLACKHOLE:
+			blackholes.append(tower.back()["pos"])
+		BlockType.JACKPOT:
+			if randf() < JACKPOT_CHANCE:
+				pts = jackpot_pot * maxi(jackpot_misses, 1)
+				jackpot_pot = 0.0
+				jackpot_misses = 0
+			else:
+				jackpot_pot += float(base_points) * mult
+				jackpot_misses += 1
+		BlockType.LIGHTNING:
+			if depth < LIGHTNING_MAX_DEPTH:
+				await _lightning(index, depth + 1, budget)  # It strikes the blocks before it.
+	score = maxf(score + pts, 0.0)
+	var tt: Dictionary = tower.back()
+	var vcolor: Color = LIGHTNING_COLOR
+	_perfect_vfx(tt["pos"], tt["size"], vcolor, 0.9)
+	_flash(vcolor, 0.2)
+	_show_toast("LIGHTNING  %s%s" % [label, ("  +%s" % _fmt_points(pts)) if pts > 0.0 else ""], LIGHTNING_COLOR)
+	_update_ui()
 
 
 ## Eraser effect: removes one random cursed block from the bag (and the pause list).
@@ -1976,6 +2101,8 @@ func _upgrade_desc(id: String) -> String:
 			return "When placed, later blocks slow down as they near its center."
 		"jackpot":
 			return "When placed, it may win the pot, worth more for every miss so far. Otherwise its points go into the pot."
+		"lightning":
+			return "When placed, it strikes the last three special blocks you placed again, one after the other. Lightning blocks compound."
 		"speed":
 			return "When placed, speeds the game up a little and multiplies every block's score by the current speed (rounded up)."
 		"snail":
@@ -2073,6 +2200,9 @@ func _effect_vfx(pos: Vector3, size: Vector2, color: Color, perfect: bool, midas
 			alpha = 0.45 if jackpot_won else 0.0
 		BlockType.SPEED, BlockType.ZOOM, BlockType.MIDAS:
 			alpha = 0.25
+		BlockType.LIGHTNING:
+			alpha = 0.4
+			big = 0.3
 		BlockType.DICE, BlockType.ERASER, BlockType.DOCTOR, BlockType.BLACKHOLE:
 			alpha = 0.15
 	if fired:
@@ -2132,6 +2262,8 @@ func _on_upgrade_chosen(id: String) -> void:
 				_add_to_bag(BlockType.JACKPOT, BAG_JACKPOT_PER_UPGRADE)
 			"speed":
 				_add_to_bag(BlockType.SPEED, BAG_SPEED_PER_UPGRADE)
+			"lightning":
+				_add_to_bag(BlockType.LIGHTNING, BAG_LIGHTNING_PER_UPGRADE)
 			"snail":
 				_add_to_bag(BlockType.SNAIL, BAG_SNAIL_PER_UPGRADE)
 			"doctor":
@@ -2189,7 +2321,7 @@ func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> Me
 	mat.roughness = 0.9
 	if color == IMMORTAL_COLOR or color == MAGNET_COLOR or color == PERFECT_COLOR \
 			or color == ZOOM_COLOR or color == PRISM_COLOR or color == COLD_COLOR \
-			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == WISH_COLOR or color == KARMA_COLOR or color == EXTRALIFE_COLOR or color == DICE_COLOR or color == MIDAS_COLOR or color == ERASER_COLOR or color == SNAIL_COLOR or color == SPEED_COLOR or color == DOCTOR_COLOR or color == DESTINY_COLOR or color == REAPER_COLOR or color == ELITE_COLOR or color == SOCIALIST_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
+			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == WISH_COLOR or color == KARMA_COLOR or color == EXTRALIFE_COLOR or color == DICE_COLOR or color == MIDAS_COLOR or color == ERASER_COLOR or color == SNAIL_COLOR or color == SPEED_COLOR or color == LIGHTNING_COLOR or color == DOCTOR_COLOR or color == DESTINY_COLOR or color == REAPER_COLOR or color == ELITE_COLOR or color == SOCIALIST_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
 			or color == SACRIFICE_COLOR \
 			or color == ROCK_COLOR:
 		mat.emission_enabled = true
@@ -2227,6 +2359,8 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["jackpot"]["icon"]
 	if color == SPEED_COLOR:
 		return UPGRADES["speed"]["icon"]
+	if color == LIGHTNING_COLOR:
+		return UPGRADES["lightning"]["icon"]
 	if color == SNAIL_COLOR:
 		return UPGRADES["snail"]["icon"]
 	if color == DOCTOR_COLOR:
