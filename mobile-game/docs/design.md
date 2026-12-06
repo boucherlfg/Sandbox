@@ -75,7 +75,10 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   visible on camera adds +1x to a score multiplier applied to the base score of all blocks (0 visible = 1x,
   2 visible = 3x). A "PRISM xN" label shows it while any prism is on screen.
 - **Cold**: adds 1 cold block (indigo) to the bag (unlimited picks). Every cold block placed slows the sliding
-  block by 15% for the rest of the run (multiplicatively, never below 40% speed).
+  block by 15% for the rest of the run (multiplicatively, never below 40% speed). While a placed cold block is on
+  screen it also adds to the score multiplier by how slow the game is: each one adds (1 / speed scale - 1), where the
+  speed scale comes from cold blocks and black holes (0 with no slowdown, up to +1.5 at the 40% floor). A "COLD +x"
+  label shows it. (This was the Snail block, now removed.)
 - **Treasure**: adds 1 treasure block (emerald) to the bag (unlimited picks). Placed perfectly (or snapped
   perfectly by a magnet), it immediately offers an upgrade choice ("TREASURE FOUND!"), in addition to the
   scheduled ones. In 20% of those cases the chest is cursed: no choice is offered and 1 random cursed block goes into the bag instead (a red screen flash, a short camera shake and a red "CURSED CHEST!" message say which). Placed imperfectly it is just a normal block.
@@ -109,7 +112,7 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   3 special blocks you placed again, one after the other (about half a second apart, each with a flash and a toast):
   their effects repeat (rock, cold, speed, perfect, Midas, destiny, wish, extra life, eraser, reaper, karma, tower,
   combo, zoom, elite, socialist, dice, jackpot, sacrifice, black hole). Blocks with no repeatable effect (immortal,
-  magnet, prism, treasure, snail, bomb, doctor) are not counted as "special blocks" for this. A lightning block in that
+  magnet, prism, treasure, bomb, doctor) are not counted as "special blocks" for this. A lightning block in that
   list strikes the 3 blocks before it as well, so lightning blocks compound (depth and total strikes are capped).
 - **Extra Life**: adds 1 extra life block (pale pink) to the bag (unlimited picks). Placing it (perfect or not) gives
   you 1 extra life and uses the block up: it is removed from your bag for good, so the pick is spent (a "LIVES n" label shows them; they stack). The next time you would die (a
@@ -122,9 +125,6 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   placed right after another Midas is doubled and passes the touch on.
 - **Eraser**: adds 1 eraser block (pale teal) to the bag (unlimited picks). Placed, it removes one random cursed block
   from your bag (and from the pause list), or does nothing if there is none.
-- **Snail**: adds 1 snail block (sand) to the bag (unlimited picks). While a placed snail is on screen it adds to the
-  score multiplier by how slow the game is: each one adds (1 / speed scale - 1), where the speed scale comes from cold
-  blocks and black holes (0 with no slowdown, up to +1.5 at the 40% floor). A "SNAIL +x" label shows it.
 - **Doctor**: adds 1 doctor block (rose) to the bag (unlimited picks). When placed it grows in length and width by
   5%, plus 5% for each extra life you have.
 - **Destiny**: adds 1 destiny block (violet) to the bag (unlimited picks). Placed perfectly, the next N blocks are

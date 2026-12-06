@@ -54,7 +54,8 @@ const ROCK_BASE_STEP := 1
 
 # Cold blocks: indigo. Every cold block you place slows the sliding block for the
 # rest of the run: each multiplies its speed by COLD_SLOW_FACTOR, never below
-# COLD_MIN_SPEED_SCALE.
+# COLD_MIN_SPEED_SCALE. While a placed cold block is on screen it also adds to the score
+# multiplier according to how slow the game is: 1 / speed scale - 1 each (no slowdown, no bonus).
 const COLD_COLOR := Color(0.45, 0.55, 1.0)
 const COLD_SLOW_FACTOR := 0.85
 const COLD_MIN_SPEED_SCALE := 0.4
@@ -156,11 +157,6 @@ const MIDAS_MULT := 2.0
 # Eraser blocks: pale teal. Placed, it removes one random cursed block from your bag.
 const ERASER_COLOR := Color(0.6, 0.85, 0.85)
 
-# Snail blocks: sand. While a snail block is on screen, it adds to the score multiplier
-# according to how slow the game is right now: each one adds (1 / speed scale - 1), where
-# the speed scale is what cold blocks and black holes have slowed the slide down to.
-# No slowdown means no bonus.
-const SNAIL_COLOR := Color(0.85, 0.75, 0.55)
 
 # Doctor blocks: rose. When placed, the block grows in length and width by DOCTOR_GROWTH
 # plus DOCTOR_GROWTH_PER_LIFE for every extra life you have.
@@ -220,7 +216,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA, EXTRALIFE, DICE, MIDAS, ERASER, CLUTTER, SNAIL, DOCTOR, DESTINY, REAPER, ELITE, SOCIALIST, SPEED, LIGHTNING }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA, EXTRALIFE, DICE, MIDAS, ERASER, CLUTTER, DOCTOR, DESTINY, REAPER, ELITE, SOCIALIST, SPEED, LIGHTNING }
 const BAG_START_NORMAL := 10
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -247,7 +243,6 @@ const BAG_EXTRALIFE_PER_UPGRADE := 1
 const BAG_DICE_PER_UPGRADE := 1
 const BAG_MIDAS_PER_UPGRADE := 1
 const BAG_ERASER_PER_UPGRADE := 1
-const BAG_SNAIL_PER_UPGRADE := 1
 const BAG_DOCTOR_PER_UPGRADE := 1
 const BAG_DESTINY_PER_UPGRADE := 1
 const BAG_REAPER_PER_UPGRADE := 1
@@ -275,7 +270,7 @@ const GOOD_TYPES := [
 	BlockType.COMBO, BlockType.JACKPOT, BlockType.TOWER,
 	BlockType.BOMB, BlockType.WISH, BlockType.KARMA,
 	BlockType.EXTRALIFE, BlockType.DICE, BlockType.MIDAS, BlockType.ERASER,
-	BlockType.SNAIL, BlockType.DOCTOR, BlockType.DESTINY, BlockType.REAPER, BlockType.ELITE, BlockType.SOCIALIST, BlockType.SPEED, BlockType.LIGHTNING,
+	BlockType.DOCTOR, BlockType.DESTINY, BlockType.REAPER, BlockType.ELITE, BlockType.SOCIALIST, BlockType.SPEED, BlockType.LIGHTNING,
 ]
 # What the curse can add. Each outcome puts `count` blocks of `type` in the bag.
 const BAD_OUTCOMES := [
@@ -288,7 +283,7 @@ const BAD_OUTCOMES := [
 const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
 	BlockType.ZOOM: "Zoom", BlockType.PRISM: "Prism", BlockType.ROCK: "Rock", BlockType.COLD: "Cold",
-	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish", BlockType.KARMA: "Karma", BlockType.EXTRALIFE: "Extra Life", BlockType.DICE: "Dice", BlockType.MIDAS: "Midas", BlockType.ERASER: "Eraser", BlockType.SNAIL: "Snail", BlockType.DOCTOR: "Doctor", BlockType.DESTINY: "Destiny", BlockType.REAPER: "Reaper", BlockType.ELITE: "Elite", BlockType.SOCIALIST: "Socialist", BlockType.SPEED: "Speed", BlockType.LIGHTNING: "Lightning",
+	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish", BlockType.KARMA: "Karma", BlockType.EXTRALIFE: "Extra Life", BlockType.DICE: "Dice", BlockType.MIDAS: "Midas", BlockType.ERASER: "Eraser", BlockType.DOCTOR: "Doctor", BlockType.DESTINY: "Destiny", BlockType.REAPER: "Reaper", BlockType.ELITE: "Elite", BlockType.SOCIALIST: "Socialist", BlockType.SPEED: "Speed", BlockType.LIGHTNING: "Lightning",
 }
 const UPGRADE_COLORS := {
 	"immortal": IMMORTAL_COLOR,
@@ -311,7 +306,6 @@ const UPGRADE_COLORS := {
 	"dice": DICE_COLOR,
 	"midas": MIDAS_COLOR,
 	"eraser": ERASER_COLOR,
-	"snail": SNAIL_COLOR,
 	"doctor": DOCTOR_COLOR,
 	"destiny": DESTINY_COLOR,
 	"reaper": REAPER_COLOR,
@@ -367,11 +361,6 @@ const UPGRADES := {
 	"speed": {
 		"name": "Speed",
 		"icon": "res://art/speed.svg",
-		"max_level": UNLIMITED,
-	},
-	"snail": {
-		"name": "Snail",
-		"icon": "res://art/snail.svg",
 		"max_level": UNLIMITED,
 	},
 	"doctor": {
@@ -507,7 +496,6 @@ var moving_dice := false
 var moving_midas := false
 var moving_eraser := false
 var moving_clutter := false
-var moving_snail := false
 var moving_doctor := false
 var moving_destiny := false
 var moving_reaper := false
@@ -753,7 +741,7 @@ func _build_ui() -> void:
 	lives_label = _hud_label(hud_box, EXTRALIFE_COLOR)
 	speed_label = _hud_label(hud_box, SPEED_COLOR)
 	destiny_label = _hud_label(hud_box, DESTINY_COLOR.lightened(0.4))
-	snail_label = _hud_label(hud_box, SNAIL_COLOR)
+	snail_label = _hud_label(hud_box, COLD_COLOR)
 	midas_label = _hud_label(hud_box, MIDAS_COLOR)
 	prism_label = _hud_label(hud_box, PRISM_COLOR)
 	magnet_label = _hud_label(hud_box, MAGNET_COLOR)
@@ -1281,7 +1269,6 @@ func _spawn_moving(forced_type := -1) -> void:
 	moving_eraser = type == BlockType.ERASER
 	moving_clutter = type == BlockType.CLUTTER
 	moving_type = type
-	moving_snail = type == BlockType.SNAIL
 	moving_doctor = type == BlockType.DOCTOR
 	moving_destiny = type == BlockType.DESTINY
 	moving_reaper = type == BlockType.REAPER
@@ -1354,8 +1341,6 @@ func _spawn_moving(forced_type := -1) -> void:
 		block_color = ERASER_COLOR
 	elif moving_clutter:
 		block_color = CLUTTER_COLOR
-	elif moving_snail:
-		block_color = SNAIL_COLOR
 	elif moving_doctor:
 		block_color = DOCTOR_COLOR
 	elif moving_destiny:
@@ -1574,14 +1559,13 @@ func _place() -> void:
 	var placed := _add_tower_block(new_pos, new_size, blocks, color)
 	tower.back()["points"] = points  # What this block earned (a bomb scores it again).
 	tower.back()["special"] = moving_type != BlockType.NORMAL
-	if moving_snail:
-		tower.back()["snail"] = true
 	if perfect_placed:
 		_perfect_vfx(new_pos, new_size, color)
 	if moving_prism:
 		tower.back()["prism"] = true
 	if moving_cold:
 		cold_count += 1
+		tower.back()["snail"] = true  # While on screen, a cold block adds to the multiplier (see _snail_bonus).
 	if moving_zoom:
 		_stretch_tower()
 	if moving_lockdown:
@@ -2105,8 +2089,6 @@ func _upgrade_desc(id: String) -> String:
 			return "When placed, it strikes the last three special blocks you placed again, one after the other. Lightning blocks compound."
 		"speed":
 			return "When placed, speeds the game up a little and multiplies every block's score by the current speed (rounded up)."
-		"snail":
-			return "While on screen, adds to your score multiplier the slower the game is (cold blocks, black holes)."
 		"doctor":
 			return "When placed, it grows, and grows more for every extra life you have."
 		"destiny":
@@ -2136,17 +2118,17 @@ func _upgrade_desc(id: String) -> String:
 		"combo":
 			return "When placed, scores the base points plus your current perfect streak."
 		"treasure":
-			return "When placed perfectly, it gives you an upgrade."
+			return "When placed perfectly, you gain an upgrade. %d%% chance to get a random cursed block instead." % int(TREASURE_CURSE_CHANCE * 100.0)
 		"cold":
-			return "When placed, slows the sliding block for the rest of the run."
+			return "When placed, slows the game for the rest of the run. While on screen, it adds to your score multiplier the slower the game is."
 		"prism":
-			return "While on screen, each prism adds +%dx to the multiplier on all blocks." % PRISM_MULT_STEP
+			return "While on screen, each prism raises the multiplier on all blocks by +%dx." % PRISM_MULT_STEP
 		"rock":
-			return "When placed, every block scores +%d point more for the rest of the run." % ROCK_BASE_STEP
+			return "When placed, raises the base score of every block by +%d for the rest of the run." % ROCK_BASE_STEP
 		"zoom":
 			return "When placed, grows the tower by %d%%." % int(round((ZOOM_STRETCH_STEP - 1.0) * 100.0))
 		"perfect":
-			return "When placed perfectly, it adds +%dx to the multiplier on all your points for good (now %dx)." % [int(PERFECT_MULT_STEP), int(perfect_mult)]
+			return "When placed perfectly, raises the multiplier on all your points by +%dx for good (now %dx)." % [int(PERFECT_MULT_STEP), int(perfect_mult)]
 	return ""
 
 
@@ -2264,8 +2246,6 @@ func _on_upgrade_chosen(id: String) -> void:
 				_add_to_bag(BlockType.SPEED, BAG_SPEED_PER_UPGRADE)
 			"lightning":
 				_add_to_bag(BlockType.LIGHTNING, BAG_LIGHTNING_PER_UPGRADE)
-			"snail":
-				_add_to_bag(BlockType.SNAIL, BAG_SNAIL_PER_UPGRADE)
 			"doctor":
 				_add_to_bag(BlockType.DOCTOR, BAG_DOCTOR_PER_UPGRADE)
 			"destiny":
@@ -2321,7 +2301,7 @@ func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> Me
 	mat.roughness = 0.9
 	if color == IMMORTAL_COLOR or color == MAGNET_COLOR or color == PERFECT_COLOR \
 			or color == ZOOM_COLOR or color == PRISM_COLOR or color == COLD_COLOR \
-			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == WISH_COLOR or color == KARMA_COLOR or color == EXTRALIFE_COLOR or color == DICE_COLOR or color == MIDAS_COLOR or color == ERASER_COLOR or color == SNAIL_COLOR or color == SPEED_COLOR or color == LIGHTNING_COLOR or color == DOCTOR_COLOR or color == DESTINY_COLOR or color == REAPER_COLOR or color == ELITE_COLOR or color == SOCIALIST_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
+			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == WISH_COLOR or color == KARMA_COLOR or color == EXTRALIFE_COLOR or color == DICE_COLOR or color == MIDAS_COLOR or color == ERASER_COLOR or color == SPEED_COLOR or color == LIGHTNING_COLOR or color == DOCTOR_COLOR or color == DESTINY_COLOR or color == REAPER_COLOR or color == ELITE_COLOR or color == SOCIALIST_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
 			or color == SACRIFICE_COLOR \
 			or color == ROCK_COLOR:
 		mat.emission_enabled = true
@@ -2361,8 +2341,6 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["speed"]["icon"]
 	if color == LIGHTNING_COLOR:
 		return UPGRADES["lightning"]["icon"]
-	if color == SNAIL_COLOR:
-		return UPGRADES["snail"]["icon"]
 	if color == DOCTOR_COLOR:
 		return UPGRADES["doctor"]["icon"]
 	if color == DESTINY_COLOR:
@@ -2450,7 +2428,7 @@ func _update_prism_hud() -> void:
 	destiny_label.text = "DESTINY  %d" % destiny_left
 	var snails := _visible_count("snail")
 	snail_label.visible = snails > 0
-	snail_label.text = "SNAIL  +%s" % _fmt_points(snails * _snail_bonus())
+	snail_label.text = "COLD  +%s" % _fmt_points(snails * _snail_bonus())
 	lives_label.visible = lives > 0
 	lives_label.text = "LIVES  %d" % lives
 	midas_label.visible = midas_pending
