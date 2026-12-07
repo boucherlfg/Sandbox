@@ -248,3 +248,8 @@ Sounds: a thud for a normal placement, a duller one for a cut, a chime for a per
 with your perfect streak, game over (falling tones), the upgrade offer and pick, wish, extra life, lucky, bomb, lightning,
 monster hit, a card added to your bag, option select, and menu clicks. A SOUND ON/OFF button (top left of the title and
 game over screens, under CODEX) mutes everything; the choice is saved with the other settings.
+
+Music (`scripts/music.gd`) is a calm, slightly dreamy chiptune loop (Am - F - C - G, 84 bpm, four bars) also synthesized in code,
+rendered a little each frame at startup and started when ready. It has four layers that play in sync: a pad and a soft bass
+always, an arpeggio that fades in after about 10 blocks and a melody after about 22, so it gets busier as the run goes on.
+It calms down again in menus. The SOUND button mutes it together with the effects.

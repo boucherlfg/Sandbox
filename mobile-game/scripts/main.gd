@@ -52,6 +52,7 @@ const ZOOM_COLOR := Color(1.0, 0.6, 0.25)
 const PERFECT_PLACE_MULT := 2.0
 const BuildInfo := preload("res://scripts/build_info.gd")
 const Sfx := preload("res://scripts/sfx.gd")
+const Music := preload("res://scripts/music.gd")
 const ZOOM_STRETCH_STEP := 0.15  # Of the initial size, added by each zoom block.
 const ZOOM_STRETCH_TIME := 0.25  # Seconds for existing blocks to grow.
 
@@ -575,6 +576,7 @@ var stat_best_block := 0.0          # Most points from a single block.
 var stat_runs := 0                  # Runs played.
 var codex_open := false
 var sfx: Sfx             # Sound effects (sfx.gd).
+var music: Music         # Background music (music.gd).
 var sound_on := true     # Saved: the sound toggle.
 var sound_button: Button
 var codex_button: Button
@@ -730,8 +732,11 @@ var upgrade_bar: ProgressBar
 func _ready() -> void:
 	sfx = Sfx.new()
 	add_child(sfx)
+	music = Music.new()
+	add_child(music)
 	_load_best()
 	sfx.enabled = sound_on
+	music.enabled = sound_on
 	_build_world()
 	_build_ui()
 	_setup_vfx()
@@ -1643,6 +1648,14 @@ func _hud_label(parent: Control, color: Color) -> Label:
 
 
 func _update_ui() -> void:
+	# The music gets busier as the run goes on, and calms down in menus.
+	match state:
+		State.PLAYING:
+			music.level = clampf(float(blocks) / 12.0, 0.4, 3.0)
+		State.READY:
+			music.level = 0.2
+		_:
+			music.level = 0.4
 	hud_layer.visible = state == State.PLAYING
 	over_label.visible = state == State.OVER and not bag_open and not codex_open
 	score_label.text = _fmt_points(score)
@@ -1681,6 +1694,7 @@ func _update_ui() -> void:
 func _toggle_sound() -> void:
 	sound_on = not sound_on
 	sfx.enabled = sound_on
+	music.enabled = sound_on
 	sfx.play("click")
 	_save_best()
 	_update_ui()
