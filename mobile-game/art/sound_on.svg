@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Speaker with waves -->
+  <path d="M30 98 H78 L136 48 V208 L78 158 H30 Z" fill="#e8f4f8" stroke="#111820" stroke-width="14" stroke-linejoin="round"/>
+  <g fill="none" stroke="#111820" stroke-width="30" stroke-linecap="round">
+    <path d="M172 96 C190 116 190 140 172 160"/>
+    <path d="M200 66 C236 100 236 156 200 190"/>
+  </g>
+  <g fill="none" stroke="#e8f4f8" stroke-width="12" stroke-linecap="round">
+    <path d="M172 96 C190 116 190 140 172 160"/>
+    <path d="M200 66 C236 100 236 156 200 190"/>
+  </g>
+</svg>

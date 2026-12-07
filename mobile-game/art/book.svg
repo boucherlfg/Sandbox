@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Open book -->
+  <g fill="#e8f4f8" stroke="#111820" stroke-width="14" stroke-linejoin="round">
+    <path d="M128 70 C100 48 60 44 28 54 V196 C60 186 100 190 128 212 Z"/>
+    <path d="M128 70 C156 48 196 44 228 54 V196 C196 186 156 190 128 212 Z"/>
+  </g>
+  <g stroke="#111820" stroke-width="10" stroke-linecap="round" fill="none">
+    <path d="M52 92 C72 88 94 92 108 102"/>
+    <path d="M52 122 C72 118 94 122 108 132"/>
+    <path d="M204 92 C184 88 162 92 148 102"/>
+    <path d="M204 122 C184 118 162 122 148 132"/>
+  </g>
+</svg>

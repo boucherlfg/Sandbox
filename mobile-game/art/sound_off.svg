@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Speaker with a cross (muted) -->
+  <path d="M30 98 H78 L136 48 V208 L78 158 H30 Z" fill="#e8f4f8" stroke="#111820" stroke-width="14" stroke-linejoin="round"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M176 100 L236 156 M236 100 L176 156" stroke="#111820" stroke-width="30"/>
+    <path d="M176 100 L236 156 M236 100 L176 156" stroke="#ff6b6b" stroke-width="14"/>
+  </g>
+</svg>

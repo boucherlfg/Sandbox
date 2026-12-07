@@ -598,6 +598,7 @@ var sfx: Sfx             # Sound effects (sfx.gd).
 var music: Music         # Background music (music.gd).
 var sound_on := true     # Saved: the sound toggle.
 var sound_button: Button
+var pause_sound_button: Button  # Sound toggle inside the pause menu.
 var codex_button: Button
 var perfect_mult := 1.0  # Multiplier on every block's points; perfect blocks placed perfectly raise it for the rest of the run.
 
@@ -888,13 +889,14 @@ func _build_ui() -> void:
 	root.add_child(play_button)
 
 	codex_button = Button.new()
-	codex_button.text = "CODEX"
+	codex_button.icon = load("res://art/book.svg") as Texture2D
+	codex_button.expand_icon = true
+	codex_button.tooltip_text = "Codex"
 	codex_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	codex_button.offset_left = 16
-	codex_button.offset_right = 216
+	codex_button.offset_right = 96
 	codex_button.offset_top = 16
 	codex_button.offset_bottom = 96
-	codex_button.add_theme_font_size_override("font_size", 32)
 	codex_button.visible = false
 	codex_button.pressed.connect(_open_codex)
 	root.add_child(codex_button)
@@ -902,10 +904,11 @@ func _build_ui() -> void:
 	sound_button = Button.new()
 	sound_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	sound_button.offset_left = 16
-	sound_button.offset_right = 216
+	sound_button.offset_right = 96
 	sound_button.offset_top = 106
 	sound_button.offset_bottom = 186
-	sound_button.add_theme_font_size_override("font_size", 28)
+	sound_button.expand_icon = true
+	sound_button.tooltip_text = "Sound"
 	sound_button.visible = false
 	sound_button.pressed.connect(_toggle_sound)
 	root.add_child(sound_button)
@@ -1300,7 +1303,18 @@ func _pause() -> void:
 	resume.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	resume.add_theme_font_size_override("font_size", 34)
 	resume.pressed.connect(_resume)
-	pause_box.add_child(resume)
+	pause_sound_button = Button.new()
+	pause_sound_button.custom_minimum_size = Vector2(90, 90)
+	pause_sound_button.expand_icon = true
+	pause_sound_button.icon = _sound_icon()
+	pause_sound_button.tooltip_text = "Sound"
+	pause_sound_button.pressed.connect(_toggle_sound)
+	var pause_row := HBoxContainer.new()
+	pause_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	pause_row.add_theme_constant_override("separation", 20)
+	pause_row.add_child(resume)
+	pause_row.add_child(pause_sound_button)
+	pause_box.add_child(pause_row)
 	pause_root.visible = true
 
 
@@ -1761,7 +1775,7 @@ func _update_ui() -> void:
 		seed_edit.offset_bottom = -270
 	codex_button.visible = (state == State.READY or state == State.OVER) and not bag_open and not codex_open
 	sound_button.visible = codex_button.visible
-	sound_button.text = "SOUND ON" if sound_on else "SOUND OFF"
+	sound_button.icon = _sound_icon()
 	wish_button.visible = state == State.PLAYING and wish_points > 0
 	hand_scroll.visible = state == State.PLAYING and not hand.is_empty()
 	wish_button.text = "WISH  %d" % wish_points
@@ -1777,12 +1791,18 @@ func _update_ui() -> void:
 
 # ---------------------------------------------------------------- input ----
 
+func _sound_icon() -> Texture2D:
+	return load("res://art/sound_on.svg" if sound_on else "res://art/sound_off.svg") as Texture2D
+
+
 func _toggle_sound() -> void:
 	sound_on = not sound_on
 	sfx.enabled = sound_on
 	music.enabled = sound_on
 	sfx.play("click")
 	_save_best()
+	if pause_sound_button and is_instance_valid(pause_sound_button):
+		pause_sound_button.icon = _sound_icon()
 	_update_ui()
 
 

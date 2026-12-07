@@ -31,7 +31,7 @@ The camera zooms back to normal size and glides slowly from the top of the tower
 seconds, longer for taller towers) so you can admire it. Dragging up or down at any time (also during the glide) slides
 the view along the tower to look at other levels. A RETRY button restarts (tapping the screen no longer does). The title
 screen has a PLAY button instead of "tap to start". Space/Enter still start and retry on a keyboard.
-**Codex and saved bests.** A CODEX button (top left of the title and game over screens) opens the codex: your best stats
+**Codex and saved bests.** A book icon button (top left of the title and game over screens) opens the codex: your best stats
 (high score, tallest tower, longest perfect streak, best single block, runs played) and a card for every block you
 have discovered, shown as a grid of compact cards (smaller icon and text, only as tall as the description needs) that scrolls up and down. Undiscovered blocks are dark "?" cards. A block is discovered
 the first time it is offered on an upgrade card, added to your bag or dealt to you. All of it is saved on the device
@@ -262,8 +262,9 @@ Sound effects are synthesized in code (`scripts/sfx.gd`, no audio files): short 
 AudioStreamWAV at startup and played through a pool of 8 players, so they overlap and keep playing in menus.
 Sounds: a thud for a normal placement, a duller one for a cut, a chime for a perfect placement that climbs a pentatonic scale
 with your perfect streak, game over (falling tones), the upgrade offer and pick, wish, extra life, lucky, bomb, lightning,
-monster hit, a card added to your bag, option select, and menu clicks. A SOUND ON/OFF button (top left of the title and
-game over screens, under CODEX) mutes everything; the choice is saved with the other settings.
+monster hit, a card added to your bag, option select, and menu clicks. A speaker icon button (top left of the title and
+game over screens, under the book, and next to Resume in the pause menu) mutes everything (a crossed-out speaker when
+muted); the choice is saved with the other settings.
 
 Music (`scripts/music.gd`) is a calm, slightly dreamy chiptune loop (Am - F - C - G, 84 bpm, four bars) also synthesized in code,
 rendered a little each frame at startup and started when ready. It has four layers that play in sync: a pad and a soft bass
