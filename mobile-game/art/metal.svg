@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Metal ingot with a shine -->
+  <path d="M60 96 H196 L236 192 H20 Z" fill="#111820" stroke="#111820" stroke-width="26" stroke-linejoin="round"/>
+  <path d="M60 96 H196 L236 192 H20 Z" fill="#e8f4f8"/>
+  <path d="M60 96 H196 L206 120 H50 Z" fill="#ffffff"/>
+  <path d="M20 192 H236" stroke="#111820" stroke-width="10"/>
+  <path d="M96 140 L112 124 M128 150 L152 126" stroke="#111820" stroke-width="10" stroke-linecap="round"/>
+</svg>

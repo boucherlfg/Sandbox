@@ -213,7 +213,7 @@ const RECYCLE_COLOR := Color(0.6, 0.6, 0.2)
 # and choose which one slides in by tapping its card.
 const OPTION_COLOR := Color(0.25, 0.85, 0.8)
 
-# Precision blocks: steel, the one metal block (shiny). When placed, a precision block raises the
+# Metal blocks (BlockType.PRECISION): steel, shiny. When placed, a precision block raises the
 # perfect placement multiplier (the x2 every block gets for a perfect placement) by PRECISION_STEP
 # for the rest of the run.
 const PRECISION_COLOR := Color(0.7, 0.74, 0.8)
@@ -329,7 +329,7 @@ const BAD_OUTCOMES := [
 const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
 	BlockType.ZOOM: "Zoom", BlockType.PRISM: "Prism", BlockType.ROCK: "Rock", BlockType.COLD: "Cold",
-	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish", BlockType.KARMA: "Karma", BlockType.EXTRALIFE: "Extra Life", BlockType.DICE: "Dice", BlockType.MIDAS: "Midas", BlockType.ERASER: "Eraser", BlockType.DOCTOR: "Doctor", BlockType.DESTINY: "Destiny", BlockType.REAPER: "Reaper", BlockType.ELITE: "Elite", BlockType.SOCIALIST: "Socialist", BlockType.SPEED: "Speed", BlockType.LIGHTNING: "Lightning", BlockType.RECYCLE: "Recycle", BlockType.OPTION: "Option", BlockType.PRECISION: "Precision", BlockType.CRIT: "Crit", BlockType.LUCKY: "Lucky",
+	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish", BlockType.KARMA: "Karma", BlockType.EXTRALIFE: "Extra Life", BlockType.DICE: "Dice", BlockType.MIDAS: "Midas", BlockType.ERASER: "Eraser", BlockType.DOCTOR: "Doctor", BlockType.DESTINY: "Destiny", BlockType.REAPER: "Reaper", BlockType.ELITE: "Elite", BlockType.SOCIALIST: "Socialist", BlockType.SPEED: "Speed", BlockType.LIGHTNING: "Lightning", BlockType.RECYCLE: "Recycle", BlockType.OPTION: "Option", BlockType.PRECISION: "Metal", BlockType.CRIT: "Crit", BlockType.LUCKY: "Lucky",
 }
 const UPGRADE_COLORS := {
 	"immortal": IMMORTAL_COLOR,
@@ -450,8 +450,8 @@ const UPGRADES := {
 		"max_level": UNLIMITED,
 	},
 	"precision": {
-		"name": "Precision",
-		"icon": "res://art/precision.svg",
+		"name": "Metal",
+		"icon": "res://art/metal.svg",
 		"max_level": UNLIMITED,
 	},
 	"crit": {
@@ -1916,7 +1916,7 @@ func _place() -> void:
 	# (prisms, midas, bonuses and the jackpot pot are added or applied on top).
 	if moving_precision:
 		perfect_place_mult += PRECISION_STEP  # This block already scores with the new value.
-		_show_toast("PRECISION  perfect placements are x%s" % _fmt_points(perfect_place_mult), PRECISION_COLOR)
+		_show_toast("METAL  perfect placements are x%s" % _fmt_points(perfect_place_mult), PRECISION_COLOR)
 	var base_x := _perfect_place_total() if perfect_placed else 1.0
 	if lucky_chance > 0.0 and randf() < lucky_chance:
 		base_x *= LUCKY_MULT  # A lucky block: it scores more, before the other modifiers.
