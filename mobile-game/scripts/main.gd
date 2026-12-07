@@ -217,6 +217,11 @@ const OPTION_COLOR := Color(0.25, 0.85, 0.8)
 # multiplier (the x2 every block gets for a perfect placement) by PRECISION_STEP for the rest of the run.
 const PRECISION_COLOR := Color(0.8, 0.45, 0.2)
 const PRECISION_STEP := 1.0
+
+# Crit blocks: fire red. When placed, while a crit block is visible it adds CRIT_BONUS to the
+# perfect placement multiplier (the x2 every block gets for a perfect placement). Several add up.
+const CRIT_COLOR := Color(1.0, 0.3, 0.05)
+const CRIT_BONUS := 10.0
 const LIGHTNING_COLOR := Color(1.0, 0.93, 0.3)
 const LIGHTNING_STRIKES := 3
 const LIGHTNING_DELAY := 0.45      # Seconds between strikes.
@@ -243,7 +248,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA, EXTRALIFE, DICE, MIDAS, ERASER, CLUTTER, DOCTOR, DESTINY, REAPER, ELITE, SOCIALIST, SPEED, LIGHTNING, RECYCLE, OPTION, SHACKLE, PRECISION }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA, EXTRALIFE, DICE, MIDAS, ERASER, CLUTTER, DOCTOR, DESTINY, REAPER, ELITE, SOCIALIST, SPEED, LIGHTNING, RECYCLE, OPTION, SHACKLE, PRECISION, CRIT }
 const BAG_START_NORMAL := 5
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -280,6 +285,7 @@ const BAG_LIGHTNING_PER_UPGRADE := 1
 const BAG_RECYCLE_PER_UPGRADE := 1
 const BAG_OPTION_PER_UPGRADE := 1
 const BAG_PRECISION_PER_UPGRADE := 1
+const BAG_CRIT_PER_UPGRADE := 1
 # Whenever blocks are added to your bag, a card pops up over the game for each one (special,
 # normal or cursed), one after the other.
 const GAIN_MAX_SHOWN := 3     # Cards shown at most per add (a card per block).
@@ -300,7 +306,7 @@ const GOOD_TYPES := [
 	BlockType.COMBO, BlockType.JACKPOT, BlockType.TOWER,
 	BlockType.BOMB, BlockType.WISH, BlockType.KARMA,
 	BlockType.EXTRALIFE, BlockType.DICE, BlockType.MIDAS, BlockType.ERASER,
-	BlockType.DOCTOR, BlockType.DESTINY, BlockType.REAPER, BlockType.ELITE, BlockType.SOCIALIST, BlockType.SPEED, BlockType.LIGHTNING, BlockType.RECYCLE, BlockType.OPTION, BlockType.PRECISION,
+	BlockType.DOCTOR, BlockType.DESTINY, BlockType.REAPER, BlockType.ELITE, BlockType.SOCIALIST, BlockType.SPEED, BlockType.LIGHTNING, BlockType.RECYCLE, BlockType.OPTION, BlockType.PRECISION, BlockType.CRIT,
 ]
 # What the curse can add. Each outcome puts `count` blocks of `type` in the bag.
 const BAD_OUTCOMES := [
@@ -314,7 +320,7 @@ const BAD_OUTCOMES := [
 const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
 	BlockType.ZOOM: "Zoom", BlockType.PRISM: "Prism", BlockType.ROCK: "Rock", BlockType.COLD: "Cold",
-	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish", BlockType.KARMA: "Karma", BlockType.EXTRALIFE: "Extra Life", BlockType.DICE: "Dice", BlockType.MIDAS: "Midas", BlockType.ERASER: "Eraser", BlockType.DOCTOR: "Doctor", BlockType.DESTINY: "Destiny", BlockType.REAPER: "Reaper", BlockType.ELITE: "Elite", BlockType.SOCIALIST: "Socialist", BlockType.SPEED: "Speed", BlockType.LIGHTNING: "Lightning", BlockType.RECYCLE: "Recycle", BlockType.OPTION: "Option", BlockType.PRECISION: "Precision",
+	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish", BlockType.KARMA: "Karma", BlockType.EXTRALIFE: "Extra Life", BlockType.DICE: "Dice", BlockType.MIDAS: "Midas", BlockType.ERASER: "Eraser", BlockType.DOCTOR: "Doctor", BlockType.DESTINY: "Destiny", BlockType.REAPER: "Reaper", BlockType.ELITE: "Elite", BlockType.SOCIALIST: "Socialist", BlockType.SPEED: "Speed", BlockType.LIGHTNING: "Lightning", BlockType.RECYCLE: "Recycle", BlockType.OPTION: "Option", BlockType.PRECISION: "Precision", BlockType.CRIT: "Crit",
 }
 const UPGRADE_COLORS := {
 	"immortal": IMMORTAL_COLOR,
@@ -347,6 +353,7 @@ const UPGRADE_COLORS := {
 	"recycle": RECYCLE_COLOR,
 	"option": OPTION_COLOR,
 	"precision": PRECISION_COLOR,
+	"crit": CRIT_COLOR,
 	"curse": Color(0.55, 0.12, 0.2),
 }
 const PRISM_MULT_STEP := 1           # Multiplier added per visible prism block.
@@ -435,6 +442,11 @@ const UPGRADES := {
 	"precision": {
 		"name": "Precision",
 		"icon": "res://art/precision.svg",
+		"max_level": UNLIMITED,
+	},
+	"crit": {
+		"name": "Crit",
+		"icon": "res://art/crit.svg",
 		"max_level": UNLIMITED,
 	},
 	"lightning": {
@@ -564,6 +576,7 @@ var moving_lightning := false
 var moving_recycle := false
 var moving_option := false
 var moving_precision := false
+var moving_crit := false
 var perfect_place_mult := PERFECT_PLACE_MULT  # What a perfect placement multiplies a block's points by.
 var option_count := 1          # Blocks you are dealt each turn; you play one of them.
 var hand: Array[int] = []      # This turn's block options (BlockType each).
@@ -1640,6 +1653,7 @@ func _spawn_moving(forced_type := -1) -> void:
 	moving_recycle = type == BlockType.RECYCLE
 	moving_option = type == BlockType.OPTION
 	moving_precision = type == BlockType.PRECISION
+	moving_crit = type == BlockType.CRIT
 	moving_immortal = type == BlockType.IMMORTAL
 	moving_magnet = type == BlockType.MAGNET
 	moving_perfect = type == BlockType.PERFECT
@@ -1729,6 +1743,8 @@ func _spawn_moving(forced_type := -1) -> void:
 		block_color = OPTION_COLOR
 	elif moving_precision:
 		block_color = PRECISION_COLOR
+	elif moving_crit:
+		block_color = CRIT_COLOR
 	elif moving_jackpot:
 		block_color = JACKPOT_COLOR
 	elif moving_blackhole:
@@ -1868,7 +1884,7 @@ func _place() -> void:
 	if moving_precision and perfect_placed:
 		perfect_place_mult += PRECISION_STEP  # This block already scores with the new value.
 		_show_toast("PRECISION  perfect placements are x%s" % _fmt_points(perfect_place_mult), PRECISION_COLOR)
-	var base_x := perfect_place_mult if perfect_placed else 1.0
+	var base_x := _perfect_place_total() if perfect_placed else 1.0
 	points *= base_x
 	if perfect_placed:
 		# Perfect: snap onto the tower and keep full size. Only a perfect block
@@ -1959,6 +1975,8 @@ func _place() -> void:
 		_perfect_vfx(new_pos, new_size, color)
 	if moving_prism:
 		tower.back()["prism"] = true
+	if moving_crit:
+		tower.back()["crit"] = true  # Adds to perfect placements while it stays in view.
 	if moving_dice:
 		tower.back()["dice"] = true  # Retriggers whenever a new dice block is placed while this one is visible.
 	if moving_cold:
@@ -2067,7 +2085,7 @@ const LIGHTNING_REPLAYABLE := [
 	BlockType.KARMA, BlockType.TOWER, BlockType.COMBO, BlockType.ZOOM, BlockType.ELITE,
 	BlockType.SOCIALIST, BlockType.DICE, BlockType.JACKPOT, BlockType.SACRIFICE,
 	BlockType.BLACKHOLE, BlockType.LIGHTNING, BlockType.RECYCLE, BlockType.DOCTOR, BlockType.TREASURE,
-	BlockType.BOMB, BlockType.PRISM, BlockType.MAGNET, BlockType.OPTION, BlockType.PRECISION,
+	BlockType.BOMB, BlockType.PRISM, BlockType.MAGNET, BlockType.OPTION, BlockType.PRECISION, BlockType.CRIT,
 ]
 
 
@@ -2185,6 +2203,8 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 					_demolish(top_node, top_node.get_meta("color"))  # The top block acts as the bomb.
 		BlockType.PRISM:
 			_boost_visible(entry, "prism")  # Worth one more prism.
+		BlockType.CRIT:
+			_boost_visible(entry, "crit")  # Worth one more crit.
 		BlockType.MAGNET:
 			if perfect:
 				_boost_visible(entry, "magnet")  # Worth one more magnet.
@@ -2621,6 +2641,8 @@ func _upgrade_desc(id: String) -> String:
 			return "When placed, later blocks slow down as they near its center."
 		"jackpot":
 			return "When placed, you have %d%% to win the pot. Otherwise, the score is added to the pot. The pot is worth +1x per miss." % int(JACKPOT_CHANCE * 100.0)
+		"crit":
+			return "When placed, while visible, adds 10x to the multiplier of placing a block perfectly."
 		"precision":
 			return "When placed perfectly, raises the multiplier of placing a block perfectly for good."
 		"option":
@@ -2801,6 +2823,8 @@ func _on_upgrade_chosen(id: String) -> void:
 				_add_to_bag(BlockType.OPTION, BAG_OPTION_PER_UPGRADE)
 			"precision":
 				_add_to_bag(BlockType.PRECISION, BAG_PRECISION_PER_UPGRADE)
+			"crit":
+				_add_to_bag(BlockType.CRIT, BAG_CRIT_PER_UPGRADE)
 			"doctor":
 				_add_to_bag(BlockType.DOCTOR, BAG_DOCTOR_PER_UPGRADE)
 			"destiny":
@@ -2856,7 +2880,7 @@ func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> Me
 	mat.roughness = 0.9
 	if color == IMMORTAL_COLOR or color == MAGNET_COLOR or color == PERFECT_COLOR \
 			or color == ZOOM_COLOR or color == PRISM_COLOR or color == COLD_COLOR \
-			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == WISH_COLOR or color == KARMA_COLOR or color == EXTRALIFE_COLOR or color == DICE_COLOR or color == MIDAS_COLOR or color == ERASER_COLOR or color == SPEED_COLOR or color == LIGHTNING_COLOR or color == RECYCLE_COLOR or color == OPTION_COLOR or color == PRECISION_COLOR or color == DOCTOR_COLOR or color == DESTINY_COLOR or color == REAPER_COLOR or color == ELITE_COLOR or color == SOCIALIST_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
+			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == WISH_COLOR or color == KARMA_COLOR or color == EXTRALIFE_COLOR or color == DICE_COLOR or color == MIDAS_COLOR or color == ERASER_COLOR or color == SPEED_COLOR or color == LIGHTNING_COLOR or color == RECYCLE_COLOR or color == OPTION_COLOR or color == PRECISION_COLOR or color == CRIT_COLOR or color == DOCTOR_COLOR or color == DESTINY_COLOR or color == REAPER_COLOR or color == ELITE_COLOR or color == SOCIALIST_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
 			or color == SACRIFICE_COLOR \
 			or color == ROCK_COLOR:
 		mat.emission_enabled = true
@@ -2902,6 +2926,8 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["option"]["icon"]
 	if color == PRECISION_COLOR:
 		return UPGRADES["precision"]["icon"]
+	if color == CRIT_COLOR:
+		return UPGRADES["crit"]["icon"]
 	if color == DOCTOR_COLOR:
 		return UPGRADES["doctor"]["icon"]
 	if color == DESTINY_COLOR:
@@ -3117,6 +3143,12 @@ func _visible_prism_count() -> int:
 
 
 ## How many placed blocks flagged with `key` are inside the camera's view.
+## What a perfect placement multiplies points by: the base (raised by precision blocks) plus
+## CRIT_BONUS for every visible crit block.
+func _perfect_place_total() -> float:
+	return perfect_place_mult + CRIT_BONUS * _visible_count("crit")
+
+
 func _visible_count(key: String) -> int:
 	var count := 0
 	for entry in tower:

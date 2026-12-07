@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Starburst -->
+  <path d="M128 12 L154 78 L222 58 L180 116 L244 148 L170 160 L184 232 L128 186 L72 232 L86 160 L12 148 L76 116 L34 58 L102 78 Z" fill="#111820" stroke="#111820" stroke-width="22" stroke-linejoin="round"/>
+  <path d="M128 12 L154 78 L222 58 L180 116 L244 148 L170 160 L184 232 L128 186 L72 232 L86 160 L12 148 L76 116 L34 58 L102 78 Z" fill="#e8f4f8"/>
+</svg>
