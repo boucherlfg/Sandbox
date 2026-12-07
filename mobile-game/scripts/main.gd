@@ -959,13 +959,14 @@ func _build_ui() -> void:
 	root.add_child(retry_button)
 
 	bag_button = Button.new()
-	bag_button.text = "See my bag"
-	bag_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	bag_button.offset_left = -160
-	bag_button.offset_right = 160
-	bag_button.offset_top = -110
-	bag_button.offset_bottom = -30
-	bag_button.add_theme_font_size_override("font_size", 34)
+	bag_button.icon = load("res://art/bag.svg") as Texture2D
+	bag_button.expand_icon = true
+	bag_button.tooltip_text = "See my bag"
+	bag_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	bag_button.offset_left = 16
+	bag_button.offset_right = 96
+	bag_button.offset_top = 196
+	bag_button.offset_bottom = 276
 	bag_button.visible = false
 	bag_button.pressed.connect(_show_bag)
 	root.add_child(bag_button)

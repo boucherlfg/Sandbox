@@ -39,7 +39,7 @@ the first time it is offered on an upgrade card, added to your bag or dealt to y
 A "Clear data" button next to Close in the codex wipes the best stats and the discovered blocks (it asks for a second tap within
 3 seconds first: "Sure? Tap again"). The sound setting is kept.
 
-A "See my bag" button on the game over screen shows your blocks with the same scrolling cards as the pause menu
+A bag icon button on the game over screen (top left, under the book and the speaker) shows your blocks with the same scrolling cards as the pause menu
 and closes again.
 
 ## Card text
