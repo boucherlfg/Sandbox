@@ -213,9 +213,10 @@ const RECYCLE_COLOR := Color(0.6, 0.6, 0.2)
 # and choose which one slides in by tapping its card.
 const OPTION_COLOR := Color(0.25, 0.85, 0.8)
 
-# Precision blocks: copper. Placed perfectly, a precision block raises the perfect placement
-# multiplier (the x2 every block gets for a perfect placement) by PRECISION_STEP for the rest of the run.
-const PRECISION_COLOR := Color(0.8, 0.45, 0.2)
+# Precision blocks: steel, the one metal block (shiny). When placed, a precision block raises the
+# perfect placement multiplier (the x2 every block gets for a perfect placement) by PRECISION_STEP
+# for the rest of the run.
+const PRECISION_COLOR := Color(0.7, 0.74, 0.8)
 const PRECISION_STEP := 1.0
 
 # Crit blocks: fire red. When placed, while a crit block is visible it adds CRIT_BONUS to the
@@ -1881,7 +1882,7 @@ func _place() -> void:
 	stat_best_streak = maxi(stat_best_streak, perfect_streak)
 	# Placed perfectly, every block scores x2 on its own points, before any other modifier
 	# (prisms, midas, bonuses and the jackpot pot are added or applied on top).
-	if moving_precision and perfect_placed:
+	if moving_precision:
 		perfect_place_mult += PRECISION_STEP  # This block already scores with the new value.
 		_show_toast("PRECISION  perfect placements are x%s" % _fmt_points(perfect_place_mult), PRECISION_COLOR)
 	var base_x := _perfect_place_total() if perfect_placed else 1.0
@@ -2144,8 +2145,7 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 			if perfect:
 				option_count += 1
 		BlockType.PRECISION:
-			if perfect:
-				perfect_place_mult += PRECISION_STEP
+			perfect_place_mult += PRECISION_STEP
 		BlockType.EXTRALIFE:
 			lives += 1
 		BlockType.ERASER:
@@ -2644,7 +2644,7 @@ func _upgrade_desc(id: String) -> String:
 		"crit":
 			return "When placed, while visible, adds 10x to the multiplier of placing a block perfectly."
 		"precision":
-			return "When placed perfectly, raises the multiplier of placing a block perfectly for good."
+			return "When placed, adds 1x to the multiplier of placing a block perfectly, forever."
 		"option":
 			return "When placed perfectly, the block is removed from your bag. You get an extra block option."
 		"recycle":
@@ -2737,7 +2737,7 @@ func _effect_vfx(pos: Vector3, size: Vector2, color: Color, perfect: bool, midas
 			fired = perfect
 			alpha = 0.45
 			big = 0.4
-		BlockType.WISH, BlockType.DESTINY, BlockType.EXTRALIFE, BlockType.MAGNET, BlockType.OPTION, BlockType.PRECISION:
+		BlockType.WISH, BlockType.DESTINY, BlockType.EXTRALIFE, BlockType.MAGNET, BlockType.OPTION:
 			fired = perfect
 			alpha = 0.0 if moving_type == BlockType.MAGNET else 0.3
 		BlockType.TREASURE:
@@ -2878,9 +2878,15 @@ func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> Me
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
 	mat.roughness = 0.9
+	if color == PRECISION_COLOR:
+		# The metal block: shiny steel, with only a faint glow.
+		mat.metallic = 0.85
+		mat.roughness = 0.28
+		mat.emission_enabled = true
+		mat.emission = color * 0.3
 	if color == IMMORTAL_COLOR or color == MAGNET_COLOR or color == PERFECT_COLOR \
 			or color == ZOOM_COLOR or color == PRISM_COLOR or color == COLD_COLOR \
-			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == WISH_COLOR or color == KARMA_COLOR or color == EXTRALIFE_COLOR or color == DICE_COLOR or color == MIDAS_COLOR or color == ERASER_COLOR or color == SPEED_COLOR or color == LIGHTNING_COLOR or color == RECYCLE_COLOR or color == OPTION_COLOR or color == PRECISION_COLOR or color == CRIT_COLOR or color == DOCTOR_COLOR or color == DESTINY_COLOR or color == REAPER_COLOR or color == ELITE_COLOR or color == SOCIALIST_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
+			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == WISH_COLOR or color == KARMA_COLOR or color == EXTRALIFE_COLOR or color == DICE_COLOR or color == MIDAS_COLOR or color == ERASER_COLOR or color == SPEED_COLOR or color == LIGHTNING_COLOR or color == RECYCLE_COLOR or color == OPTION_COLOR or color == CRIT_COLOR or color == DOCTOR_COLOR or color == DESTINY_COLOR or color == REAPER_COLOR or color == ELITE_COLOR or color == SOCIALIST_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
 			or color == SACRIFICE_COLOR \
 			or color == ROCK_COLOR:
 		mat.emission_enabled = true

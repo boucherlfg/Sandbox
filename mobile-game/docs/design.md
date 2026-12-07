@@ -136,9 +136,9 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   discard the block option you have selected (it goes back to the bottom of the bag) and draw a new one in its place.
 - **Option**: adds 1 option block (teal) to the bag (unlimited picks). Placed perfectly, it is used up (removed from your
   bag for good) and gives you one more block option. A miss or imperfect placement leaves it in the bag.
-- **Precision**: adds 1 precision block (copper) to the bag (unlimited picks). Placed perfectly, it raises the perfect
-  placement multiplier (the x2 every block gets for a perfect placement) by +1 for the rest of the run (x3, x4...), and
-  scores with the new value itself. Otherwise a normal block. The block stays in the bag.
+- **Precision**: adds 1 precision block to the bag (unlimited picks). It is the metal block: shiny steel. When placed
+  (perfectly or not), it raises the perfect placement multiplier (the x2 every block gets for a perfect placement) by +1 for
+  the rest of the run (x3, x4...), and scores with the new value itself if it was placed perfectly. The block stays in the bag.
 - **Crit**: adds 1 crit block (fire red) to the bag (unlimited picks). Once placed, while it is visible on screen, it adds
   +10 to the perfect placement multiplier (x2 base, so x12 with one crit visible; several add up). It takes effect for
   the blocks placed after it. A lightning strike on it counts as one more crit while visible. Otherwise a normal block.
