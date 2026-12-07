@@ -1456,12 +1456,43 @@ func _open_codex() -> void:
 	pause_box.add_child(scroll)
 	var close := Button.new()
 	close.text = "Close"
-	close.custom_minimum_size = Vector2(300, 90)
-	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	close.custom_minimum_size = Vector2(240, 90)
 	close.add_theme_font_size_override("font_size", 34)
 	close.pressed.connect(_close_codex)
-	pause_box.add_child(close)
+	var clear := Button.new()
+	clear.text = "Clear data"
+	clear.custom_minimum_size = Vector2(240, 90)
+	clear.add_theme_font_size_override("font_size", 28)
+	clear.pressed.connect(_on_clear_data_pressed.bind(clear))
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("separation", 20)
+	buttons.add_child(close)
+	buttons.add_child(clear)
+	pause_box.add_child(buttons)
 	pause_root.visible = true
+
+
+## Clear data: asks for a second tap (within 3 seconds) before wiping the best stats and the
+## discovered blocks. The sound setting stays.
+func _on_clear_data_pressed(button: Button) -> void:
+	sfx.play("click")
+	if not button.has_meta("armed"):
+		button.set_meta("armed", true)
+		button.text = "Sure? Tap again"
+		get_tree().create_timer(3.0).timeout.connect(func() -> void:
+			if is_instance_valid(button) and button.has_meta("armed"):
+				button.remove_meta("armed")
+				button.text = "Clear data")
+		return
+	best = 0.0
+	stat_best_blocks = 0
+	stat_best_streak = 0
+	stat_best_block = 0.0
+	stat_runs = 0
+	discovered.clear()
+	_save_best()
+	_open_codex()  # Rebuilds the codex: empty stats, every card hidden again.
 
 
 func _close_codex() -> void:

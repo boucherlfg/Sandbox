@@ -36,6 +36,8 @@ screen has a PLAY button instead of "tap to start". Space/Enter still start and 
 have discovered, shown as a grid of compact cards (smaller icon and text, only as tall as the description needs) that scrolls up and down. Undiscovered blocks are dark "?" cards. A block is discovered
 the first time it is offered on an upgrade card, added to your bag or dealt to you. All of it is saved on the device
 (`user://save.cfg`) and kept between runs.
+A "Clear data" button next to Close in the codex wipes the best stats and the discovered blocks (it asks for a second tap within
+3 seconds first: "Sure? Tap again"). The sound setting is kept.
 
 A "See my bag" button on the game over screen shows your blocks with the same scrolling cards as the pause menu
 and closes again.
