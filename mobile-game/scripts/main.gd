@@ -2514,7 +2514,11 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 			if perfect and tower.size() > 2:
 				var top_node = tower.back().get("node")
 				if is_instance_valid(top_node):
-					_demolish(top_node, top_node.get_meta("color"))  # The top block acts as the bomb.
+					if _demolish(top_node, top_node.get_meta("color")):  # The top block acts as the bomb.
+						# The next block was already spawned above the old, taller tower: it would
+						# hover in the air. Bring it down onto the new top (same size and slide).
+						if state == State.PLAYING and moving and not moving_monster:
+							_swap_moving(moving_type)
 		BlockType.PRISM:
 			_boost_visible(entry, "prism")  # Worth one more prism.
 		BlockType.LUCKY:
