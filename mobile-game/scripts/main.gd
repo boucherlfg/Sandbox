@@ -724,6 +724,9 @@ var upgrade_root: Control
 var upgrade_box: VBoxContainer
 var pause_button: Button
 var play_button: Button   # Title screen.
+var seed_edit: LineEdit   # Seed of the next run (title and game over screens). Empty = random.
+var run_seed := 0         # Seed of the current run.
+var fx_rng := RandomNumberGenerator.new()  # Randomness that must not touch the run's seeded dice (shake, new seeds).
 var retry_button: Button  # Game over screen.
 var over_manual := false  # Game over: the player is sliding the view up and down the tower.
 var over_cam_y := 0.0     # Game over: the height the camera looks at.
@@ -906,6 +909,15 @@ func _build_ui() -> void:
 	sound_button.visible = false
 	sound_button.pressed.connect(_toggle_sound)
 	root.add_child(sound_button)
+
+	seed_edit = LineEdit.new()
+	seed_edit.placeholder_text = "Seed (random)"
+	seed_edit.max_length = 12
+	seed_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	seed_edit.add_theme_font_size_override("font_size", 34)
+	seed_edit.visible = false
+	seed_edit.text_submitted.connect(_on_seed_submitted)
+	root.add_child(seed_edit)
 
 	retry_button = Button.new()
 	retry_button.text = "RETRY"
@@ -1123,6 +1135,7 @@ func _build_ui() -> void:
 # ---------------------------------------------------------------- state ----
 
 func _reset() -> void:
+	_apply_seed()
 	gain_queue.clear()
 	get_tree().paused = false
 	pause_root.visible = false
@@ -1186,6 +1199,37 @@ func _reset() -> void:
 	_spawn_moving()
 	_update_ui()
 	camera.look_at_from_position(_camera_target(0.0) + Vector3(10, 10, 10), _camera_target(0.0))
+
+
+## Starts the run's random numbers from the seed in the seed box: a number is used as is, other
+## text is hashed, and an empty box picks a fresh random seed. The same seed deals the same bag
+## order and rolls (it diverges once you make different choices).
+func _apply_seed() -> void:
+	var text := seed_edit.text.strip_edges() if seed_edit else ""
+	if text.is_empty():
+		fx_rng.randomize()
+		run_seed = fx_rng.randi() % 1000000
+	elif text.is_valid_int():
+		run_seed = absi(text.to_int())
+	else:
+		run_seed = absi(hash(text))
+	seed(run_seed)
+
+
+func _on_seed_submitted(_text: String) -> void:
+	if state == State.READY:
+		_begin_run()
+	else:
+		seed_edit.release_focus()
+
+
+## Starts a run from the title screen: rebuilds the tower from the chosen seed first.
+func _begin_run() -> void:
+	if state != State.READY or codex_open:
+		return
+	seed_edit.release_focus()
+	_reset()
+	_start()
 
 
 func _start() -> void:
@@ -1326,6 +1370,7 @@ func _open_codex() -> void:
 	codex_button.visible = false
 	play_button.visible = false
 	retry_button.visible = false
+	seed_edit.visible = false
 	bag_button.visible = false
 	for c in pause_box.get_children():
 		c.queue_free()
@@ -1701,6 +1746,19 @@ func _update_ui() -> void:
 	bag_button.visible = state == State.OVER and not bag_open and not codex_open
 	play_button.visible = state == State.READY and not codex_open
 	retry_button.visible = state == State.OVER and not bag_open and not codex_open
+	seed_edit.visible = (state == State.READY and not codex_open) or retry_button.visible
+	if state == State.READY:
+		seed_edit.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		seed_edit.offset_left = -170
+		seed_edit.offset_right = 170
+		seed_edit.offset_top = -70
+		seed_edit.offset_bottom = 10
+	else:
+		seed_edit.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+		seed_edit.offset_left = -170
+		seed_edit.offset_right = 170
+		seed_edit.offset_top = -350
+		seed_edit.offset_bottom = -270
 	codex_button.visible = (state == State.READY or state == State.OVER) and not bag_open and not codex_open
 	sound_button.visible = codex_button.visible
 	sound_button.text = "SOUND ON" if sound_on else "SOUND OFF"
@@ -1714,7 +1772,7 @@ func _update_ui() -> void:
 			hint_label.text = ""
 		State.OVER:
 			hint_label.text = ""
-			over_label.text = "GAME OVER\nSCORE  %s\nBEST  %s" % [_fmt_points(score), _fmt_points(best)]
+			over_label.text = "GAME OVER\nSCORE  %s\nBEST  %s\nSEED  %d" % [_fmt_points(score), _fmt_points(best), run_seed]
 
 
 # ---------------------------------------------------------------- input ----
@@ -1730,13 +1788,13 @@ func _toggle_sound() -> void:
 
 func _on_play_pressed() -> void:
 	sfx.play("click")
-	if state == State.READY:
-		_start()
+	_begin_run()
 
 
 func _on_retry_pressed() -> void:
 	sfx.play("click")
 	if state == State.OVER and not bag_open and not codex_open:
+		seed_edit.release_focus()
 		_reset()
 
 
@@ -1768,7 +1826,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	match state:
 		State.READY:
 			if keyed and not codex_open:
-				_start()
+				_begin_run()
 		State.PLAYING:
 			if moving_monster:
 				_monster_tap()
@@ -3663,7 +3721,7 @@ func _update_camera(delta: float) -> void:
 	var desired := target + Vector3(10, 10, 10)
 	camera.position = camera.position.lerp(desired, clampf(delta * 4.0, 0.0, 1.0))
 	if shake > 0.0:
-		camera.position += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * shake
+		camera.position += Vector3(fx_rng.randf_range(-1, 1), fx_rng.randf_range(-1, 1), fx_rng.randf_range(-1, 1)) * shake
 		shake = maxf(shake - delta * 0.8, 0.0)
 	camera.rotation_degrees = Vector3(-35.264, 45, 0)  # True isometric angle.
 

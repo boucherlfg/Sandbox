@@ -6,6 +6,9 @@ const RATE := 22050
 # A pentatonic scale for the perfect-placement chime: it climbs with your perfect streak.
 const CHIME_NOTES := [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51]
 
+# Its own random numbers: the game's seeded runs must not be disturbed by sound.
+var _rng := RandomNumberGenerator.new()
+
 var enabled := true
 var _streams: Dictionary = {}
 var _players: Array[AudioStreamPlayer] = []
@@ -82,11 +85,11 @@ func _note(f0: float, f1: float, dur: float, wave: int, vol: float, noise: float
 				s = 1.0 if fmod(phase, 1.0) < 0.5 else -1.0
 				s *= 0.6
 			2:
-				s = randf() * 2.0 - 1.0
+				s = _rng.randf() * 2.0 - 1.0
 			3:
 				s = 4.0 * absf(fmod(phase, 1.0) - 0.5) - 1.0
 		if noise > 0.0:
-			s = lerpf(s, randf() * 2.0 - 1.0, noise)
+			s = lerpf(s, _rng.randf() * 2.0 - 1.0, noise)
 		var attack := minf(float(i) / (RATE * 0.004), 1.0)
 		var env := attack * pow(1.0 - t, 1.6)
 		data.encode_s16(i * 2, int(clampf(s * env * vol, -1.0, 1.0) * 32767.0))
