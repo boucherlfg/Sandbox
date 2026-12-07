@@ -1037,6 +1037,20 @@ func _pause() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 52)
 	pause_box.add_child(title)
+	pause_box.add_child(_owned_cards_view())
+	var resume := Button.new()
+	resume.text = "Resume"
+	resume.custom_minimum_size = Vector2(300, 90)
+	resume.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	resume.add_theme_font_size_override("font_size", 34)
+	resume.pressed.connect(_resume)
+	pause_box.add_child(resume)
+	pause_root.visible = true
+
+
+## The blocks you own as a row of cards that scrolls sideways (used by the pause menu and the
+## game over bag).
+func _owned_cards_view() -> Control:
 	var owned := 0
 	var cards := HBoxContainer.new()
 	cards.add_theme_constant_override("separation", 14)
@@ -1058,7 +1072,7 @@ func _pause() -> void:
 		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		none.add_theme_font_size_override("font_size", 28)
 		none.modulate = Color(1, 1, 1, 0.7)
-		pause_box.add_child(none)
+		return none
 	else:
 		# The cards scroll sideways (swipe or drag).
 		var scroll := ScrollContainer.new()
@@ -1070,15 +1084,7 @@ func _pause() -> void:
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		scroll.add_child(cards)
-		pause_box.add_child(scroll)
-	var resume := Button.new()
-	resume.text = "Resume"
-	resume.custom_minimum_size = Vector2(300, 90)
-	resume.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	resume.add_theme_font_size_override("font_size", 34)
-	resume.pressed.connect(_resume)
-	pause_box.add_child(resume)
-	pause_root.visible = true
+		return scroll
 
 
 ## Card color of a cursed block: the color it has in the game.
@@ -1131,20 +1137,7 @@ func _show_bag() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 52)
 	pause_box.add_child(title)
-	var total := 0
-	for type in BlockType.values():
-		var count := _bag_count(type)
-		if count <= 0:
-			continue
-		total += count
-		var info := _bag_row_info(type)
-		pause_box.add_child(_pause_row(info[1], "%s  x%d" % [info[0], count]))
-	var total_label := Label.new()
-	total_label.text = "%d blocks in total" % total
-	total_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	total_label.add_theme_font_size_override("font_size", 28)
-	total_label.modulate = Color(1, 1, 1, 0.7)
-	pause_box.add_child(total_label)
+	pause_box.add_child(_owned_cards_view())
 	var close := Button.new()
 	close.text = "Close"
 	close.custom_minimum_size = Vector2(300, 90)
