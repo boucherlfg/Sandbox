@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Eye -->
+  <path d="M16 128 Q128 28 240 128 Q128 228 16 128 Z" fill="#111820" stroke="#111820" stroke-width="24" stroke-linejoin="round"/>
+  <path d="M16 128 Q128 28 240 128 Q128 228 16 128 Z" fill="#e8f4f8"/>
+  <circle cx="128" cy="128" r="46" fill="#111820"/>
+  <circle cx="144" cy="112" r="14" fill="#e8f4f8"/>
+</svg>
