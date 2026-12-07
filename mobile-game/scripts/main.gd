@@ -111,7 +111,7 @@ const SACRIFICE_STEP_PERCENT := 5.0
 # (Gaussian: at BLACKHOLE_RADIUS from the center the slowdown has fallen to about 37%). The speed never
 # drops below BLACKHOLE_MIN_SPEED because of it. Several visible holes each slow by that much.
 const BLACKHOLE_COLOR := Color(0.28, 0.12, 0.45)
-const BLACKHOLE_SLOW := 5.0
+const BLACKHOLE_SLOW := 2.0
 const BLACKHOLE_RADIUS := 2.5
 const BLACKHOLE_MIN_SPEED := 2.5
 
@@ -2776,7 +2776,7 @@ func _upgrade_desc(id: String) -> String:
 		"sacrifice":
 			return "When placed, you get extra points for what it cuts off. The more it cuts, the more it pays."
 		"blackhole":
-			return "When placed, while visible, slows by 5 when close to center."
+			return "When placed, while visible, slows by 2 when close to center."
 		"jackpot":
 			return "When placed, you have %d%% to win the pot. Otherwise, the score is added to the pot. The pot is worth +1x per miss." % int(JACKPOT_CHANCE * 100.0)
 		"hand":
