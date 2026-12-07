@@ -2787,39 +2787,39 @@ func _upgrade_desc(id: String) -> String:
 		"immortal":
 			return "When placed, it is never cut: it stays where you drop it and keeps the tower's width."
 		"magnet":
-			return "Perfect Aura: all blocks snap. The effect stacks."
+			return "PERFECT AURA\nAll blocks snap. The effect stacks."
 		"curse":
 			return "When taken, random special blocks and a random cursed block go into your bag."
 		"sacrifice":
 			return "When placed, you get extra points for what it cuts off. The more it cuts, the more it pays."
 		"blackhole":
-			return "Aura: later blocks slow down as they near its center. Several multiply."
+			return "AURA\nLater blocks slow down as they near its center. Several multiply."
 		"jackpot":
 			return "When placed, you have %d%% to win the pot. Otherwise, the score is added to the pot. The pot is worth +1x per miss." % int(JACKPOT_CHANCE * 100.0)
 		"hand":
 			return "When placed, scores 1 point for every block option you have."
 		"focus":
-			return "Perfect: adds three options to the next turn."
+			return "PERFECT\nAdds three options to the next turn."
 		"lucky":
 			return "When placed, adds 1% chance to get 5x score when placing a block."
 		"crit":
-			return "Perfect Aura: adds 10x to the multiplier of placing a block perfectly."
+			return "PERFECT AURA\nAdds 10x to the multiplier of placing a block perfectly."
 		"precision":
 			return "When placed, adds 1x to the multiplier of placing a block perfectly, forever."
 		"option":
-			return "Perfect: the block is removed from your bag. You get an extra block option."
+			return "PERFECT\nThe block is removed from your bag. You get an extra block option."
 		"recycle":
 			return "When placed, adds a copy of the last special block you placed to your bag. The recycle block stays in your bag."
 		"lightning":
-			return "Perfect: retrigger up to the last three visible special blocks you placed, including lightning blocks."
+			return "PERFECT\nRetrigger up to the last three visible special blocks you placed, including lightning blocks."
 		"speed":
 			return "When placed, speeds the game up a little and multiplies every block's score by the current speed (rounded up)."
 		"doctor":
-			return "Perfect: grows by %d%% of the initial size, plus %d%% per extra life you have." % [int(DOCTOR_GROWTH * 100.0), int(DOCTOR_GROWTH_PER_LIFE * 100.0)]
+			return "PERFECT\nGrows by %d%% of the initial size, plus %d%% per extra life you have." % [int(DOCTOR_GROWTH * 100.0), int(DOCTOR_GROWTH_PER_LIFE * 100.0)]
 		"destiny":
-			return "Perfect: the next block is guaranteed to be special, + 1 per wish you have."
+			return "PERFECT\nThe next block is guaranteed to be special, + 1 per wish you have."
 		"reaper":
-			return "Perfect: destroys one block from your bag and doubles the base score forever."
+			return "PERFECT\nDestroys one block from your bag and doubles the base score forever."
 		"elite":
 			return "When placed, scores 1 point for every visible special block."
 		"socialist":
@@ -2837,23 +2837,23 @@ func _upgrade_desc(id: String) -> String:
 		"wish":
 			return "When placed, the block is removed from your bag. You get a wish."
 		"bomb":
-			return "Perfect: blows up %d blocks under it, except the foundation. They score again." % BOMB_BLOCKS
+			return "PERFECT\nBlows up %d blocks under it, except the foundation. They score again." % BOMB_BLOCKS
 		"tower":
 			return "When placed, scores as many points as there are blocks in the tower."
 		"combo":
 			return "When placed, it scores 1 + your current perfect streak. Other score amplifiers apply."
 		"treasure":
-			return "Perfect: you gain an upgrade. %d%% chance to get a random cursed block instead." % int(TREASURE_CURSE_CHANCE * 100.0)
+			return "PERFECT\nYou gain an upgrade. %d%% chance to get a random cursed block instead." % int(TREASURE_CURSE_CHANCE * 100.0)
 		"cold":
-			return "When placed, slows the game for the rest of the run. Aura: adds to your score multiplier the slower the game is."
+			return "When placed, slows the game for the rest of the run.\nAURA\nAdds to your score multiplier the slower the game is."
 		"prism":
-			return "Aura: each prism raises the multiplier on all blocks by +%dx." % PRISM_MULT_STEP
+			return "AURA\nEach prism raises the multiplier on all blocks by +%dx." % PRISM_MULT_STEP
 		"rock":
 			return "When placed, raises the base score of every block by +%d for the rest of the run." % ROCK_BASE_STEP
 		"zoom":
 			return "When placed, grows the tower by %d%%." % int(round(ZOOM_STRETCH_STEP * 100.0))
 		"perfect":
-			return "Perfect: raises the multiplier on all your points by +%dx for good (now %dx)." % [int(PERFECT_MULT_STEP), int(perfect_mult)]
+			return "PERFECT\nRaises the base score multiplier by %dx." % int(PERFECT_MULT_STEP)
 	return ""
 
 

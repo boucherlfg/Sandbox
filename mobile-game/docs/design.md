@@ -242,7 +242,7 @@ Like keywords in Magic: card text uses two short words that always mean the same
 - **Perfect**: the effect happens when the block is placed perfectly ("Perfect: the next block is guaranteed to be special").
 - **Aura**: the effect lasts while the block is visible on screen. "Perfect Aura" means it starts when placed perfectly,
   then lasts while visible (Magnet, Crit). Prism and Cold's multiplier are auras too.
-Effects without a keyword read "When placed, ...". A note under the cards in the upgrade offer, pause menu, game over bag and
+The keyword sits on its own line above the effect text ("PERFECT" / "AURA" / "PERFECT AURA"). Effects without a keyword read "When placed, ...". A note under the cards in the upgrade offer, pause menu, game over bag and
 codex explains both words.
 
 The count on a card ("x3") is shown at the bottom of the card, in the upgrade offer (how many you will have after taking
