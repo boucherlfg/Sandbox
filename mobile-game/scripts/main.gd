@@ -240,6 +240,12 @@ const FOCUS_OPTIONS := 3
 # Hand blocks: peach. When placed, a hand block scores 1 point for every block option you have
 # this turn (the cards along the bottom), times the usual amplifiers.
 const HAND_COLOR := Color(0.9, 0.62, 0.45)
+
+# Swift blocks: violet. When placed, a swift block raises your swift bonus by 1, forever. Every
+# block you place scores that many extra points (times the usual amplifiers), minus 1 for every
+# time its block turned around at the end of the track before you placed it.
+const SWIFT_COLOR := Color(0.7, 0.55, 1.0)
+const SWIFT_STEP := 1
 const LIGHTNING_COLOR := Color(1.0, 0.93, 0.3)
 const LIGHTNING_STRIKES := 3
 const LIGHTNING_DELAY := 0.45      # Seconds between strikes.
@@ -266,7 +272,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA, EXTRALIFE, DICE, MIDAS, ERASER, CLUTTER, DOCTOR, DESTINY, REAPER, ELITE, SOCIALIST, SPEED, LIGHTNING, RECYCLE, OPTION, SHACKLE, PRECISION, CRIT, LUCKY, FOCUS, HAND }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA, EXTRALIFE, DICE, MIDAS, ERASER, CLUTTER, DOCTOR, DESTINY, REAPER, ELITE, SOCIALIST, SPEED, LIGHTNING, RECYCLE, OPTION, SHACKLE, PRECISION, CRIT, LUCKY, FOCUS, HAND, SWIFT }
 const BAG_START_NORMAL := 5
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -307,6 +313,7 @@ const BAG_CRIT_PER_UPGRADE := 1
 const BAG_LUCKY_PER_UPGRADE := 1
 const BAG_FOCUS_PER_UPGRADE := 1
 const BAG_HAND_PER_UPGRADE := 1
+const BAG_SWIFT_PER_UPGRADE := 1
 # Whenever blocks are added to your bag, a card pops up over the game for each one (special,
 # normal or cursed), one after the other.
 const GAIN_MAX_SHOWN := 3     # Cards shown at most per add (a card per block).
@@ -327,7 +334,7 @@ const GOOD_TYPES := [
 	BlockType.COMBO, BlockType.JACKPOT, BlockType.TOWER,
 	BlockType.BOMB, BlockType.WISH, BlockType.KARMA,
 	BlockType.EXTRALIFE, BlockType.DICE, BlockType.MIDAS, BlockType.ERASER,
-	BlockType.DOCTOR, BlockType.DESTINY, BlockType.REAPER, BlockType.ELITE, BlockType.SOCIALIST, BlockType.SPEED, BlockType.LIGHTNING, BlockType.RECYCLE, BlockType.OPTION, BlockType.PRECISION, BlockType.CRIT, BlockType.LUCKY, BlockType.FOCUS, BlockType.HAND,
+	BlockType.DOCTOR, BlockType.DESTINY, BlockType.REAPER, BlockType.ELITE, BlockType.SOCIALIST, BlockType.SPEED, BlockType.LIGHTNING, BlockType.RECYCLE, BlockType.OPTION, BlockType.PRECISION, BlockType.CRIT, BlockType.LUCKY, BlockType.FOCUS, BlockType.HAND, BlockType.SWIFT,
 ]
 # What the curse can add. Each outcome puts `count` blocks of `type` in the bag.
 const BAD_OUTCOMES := [
@@ -341,7 +348,7 @@ const BAD_OUTCOMES := [
 const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
 	BlockType.ZOOM: "Zoom", BlockType.PRISM: "Prism", BlockType.ROCK: "Rock", BlockType.COLD: "Cold",
-	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish", BlockType.KARMA: "Karma", BlockType.EXTRALIFE: "Extra Life", BlockType.DICE: "Dice", BlockType.MIDAS: "Midas", BlockType.ERASER: "Eraser", BlockType.DOCTOR: "Doctor", BlockType.DESTINY: "Destiny", BlockType.REAPER: "Reaper", BlockType.ELITE: "Elite", BlockType.SOCIALIST: "Socialist", BlockType.SPEED: "Speed", BlockType.LIGHTNING: "Lightning", BlockType.RECYCLE: "Recycle", BlockType.OPTION: "Option", BlockType.PRECISION: "Metal", BlockType.CRIT: "Crit", BlockType.LUCKY: "Lucky", BlockType.FOCUS: "Focus", BlockType.HAND: "Hand",
+	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish", BlockType.KARMA: "Karma", BlockType.EXTRALIFE: "Extra Life", BlockType.DICE: "Dice", BlockType.MIDAS: "Midas", BlockType.ERASER: "Eraser", BlockType.DOCTOR: "Doctor", BlockType.DESTINY: "Destiny", BlockType.REAPER: "Reaper", BlockType.ELITE: "Elite", BlockType.SOCIALIST: "Socialist", BlockType.SPEED: "Speed", BlockType.LIGHTNING: "Lightning", BlockType.RECYCLE: "Recycle", BlockType.OPTION: "Option", BlockType.PRECISION: "Metal", BlockType.CRIT: "Crit", BlockType.LUCKY: "Lucky", BlockType.FOCUS: "Focus", BlockType.HAND: "Hand", BlockType.SWIFT: "Swift",
 }
 const UPGRADE_COLORS := {
 	"immortal": IMMORTAL_COLOR,
@@ -378,6 +385,7 @@ const UPGRADE_COLORS := {
 	"lucky": LUCKY_COLOR,
 	"focus": FOCUS_COLOR,
 	"hand": HAND_COLOR,
+	"swift": SWIFT_COLOR,
 	"curse": Color(0.55, 0.12, 0.2),
 }
 const PRISM_MULT_STEP := 1           # Multiplier added per visible prism block.
@@ -486,6 +494,11 @@ const UPGRADES := {
 	"hand": {
 		"name": "Hand",
 		"icon": "res://art/hand.svg",
+		"max_level": UNLIMITED,
+	},
+	"swift": {
+		"name": "Swift",
+		"icon": "res://art/swift.svg",
 		"max_level": UNLIMITED,
 	},
 	"lightning": {
@@ -623,6 +636,9 @@ var moving_crit := false
 var moving_lucky := false
 var moving_focus := false
 var moving_hand := false
+var moving_swift := false
+var swift_bonus := 0  # Extra points every block scores for being swift (see SWIFT_COLOR).
+var moving_bounces := 0  # Times the moving block has turned around at the end of the track.
 var focus_bonus := 0  # Extra block options on the next turn only.
 var lucky_chance := 0.0  # Chance that a placed block scores LUCKY_MULT times.
 var perfect_place_mult := PERFECT_PLACE_MULT  # What a perfect placement multiplies a block's points by.
@@ -1113,6 +1129,7 @@ func _reset() -> void:
 	perfect_mult = 1.0
 	lucky_chance = 0.0
 	focus_bonus = 0
+	swift_bonus = 0
 	perfect_place_mult = PERFECT_PLACE_MULT
 	base_points = 1
 	cold_count = 0
@@ -1529,6 +1546,7 @@ func _select_option(i: int) -> void:
 func _swap_moving(type: int) -> void:
 	var along: float = moving.position[_vi()]
 	var dir := moving_dir
+	var bounces := moving_bounces  # Swapping cards doesn't reset the bounce count.
 	moving.queue_free()
 	moving = null
 	hint_label.text = ""
@@ -1537,6 +1555,7 @@ func _swap_moving(type: int) -> void:
 	p[_vi()] = along
 	moving.position = p
 	moving_dir = dir
+	moving_bounces = bounces
 
 
 ## Deals this turn's options. Options you didn't play last turn go back into the bag first.
@@ -1766,9 +1785,11 @@ func _process(delta: float) -> void:
 		if v > center_axis + slide_range:
 			v = center_axis + slide_range
 			moving_dir = -1.0
+			moving_bounces += 1
 		elif v < center_axis - slide_range:
 			v = center_axis - slide_range
 			moving_dir = 1.0
+			moving_bounces += 1
 		p[_vi()] = v
 		moving.position = p
 
@@ -1813,6 +1834,8 @@ func _spawn_moving(forced_type := -1) -> void:
 	moving_lucky = type == BlockType.LUCKY
 	moving_focus = type == BlockType.FOCUS
 	moving_hand = type == BlockType.HAND
+	moving_swift = type == BlockType.SWIFT
+	moving_bounces = 0
 	moving_immortal = type == BlockType.IMMORTAL
 	moving_magnet = type == BlockType.MAGNET
 	moving_perfect = type == BlockType.PERFECT
@@ -1910,6 +1933,8 @@ func _spawn_moving(forced_type := -1) -> void:
 		block_color = FOCUS_COLOR
 	elif moving_hand:
 		block_color = HAND_COLOR
+	elif moving_swift:
+		block_color = SWIFT_COLOR
 	elif moving_jackpot:
 		block_color = JACKPOT_COLOR
 	elif moving_blackhole:
@@ -2054,6 +2079,9 @@ func _place() -> void:
 	if moving_precision:
 		perfect_place_mult += PRECISION_STEP  # This block already scores with the new value.
 		_show_toast("METAL  perfect placements are x%s" % _fmt_points(perfect_place_mult), PRECISION_COLOR)
+	if moving_swift:
+		swift_bonus += SWIFT_STEP  # This block already scores with the new bonus.
+		_show_toast("SWIFT  bonus is +%d" % swift_bonus, SWIFT_COLOR)
 	var base_x := _perfect_place_total() if perfect_placed else 1.0
 	if lucky_chance > 0.0 and randf() < lucky_chance:
 		base_x *= LUCKY_MULT  # A lucky block: it scores more, before the other modifiers.
@@ -2122,6 +2150,10 @@ func _place() -> void:
 		if _erase_cursed():
 			erased_count += 1
 		points = float(erased_count * base_x * prism_mult)  # One point per cursed block erased so far.
+	var swift_now := maxi(swift_bonus - moving_bounces, 0)
+	if swift_now > 0:
+		points += swift_now * base_x * prism_mult
+		_show_toast("SWIFT  +%d" % swift_now, SWIFT_COLOR)
 	if midas_active:
 		points *= midas_mult
 	var jackpot_won := false
@@ -2267,7 +2299,7 @@ const LIGHTNING_REPLAYABLE := [
 	BlockType.KARMA, BlockType.TOWER, BlockType.HAND, BlockType.COMBO, BlockType.ZOOM, BlockType.ELITE,
 	BlockType.SOCIALIST, BlockType.DICE, BlockType.JACKPOT, BlockType.SACRIFICE,
 	BlockType.BLACKHOLE, BlockType.LIGHTNING, BlockType.RECYCLE, BlockType.DOCTOR, BlockType.TREASURE,
-	BlockType.BOMB, BlockType.PRISM, BlockType.MAGNET, BlockType.OPTION, BlockType.PRECISION, BlockType.CRIT, BlockType.LUCKY, BlockType.FOCUS, BlockType.HAND,
+	BlockType.BOMB, BlockType.PRISM, BlockType.MAGNET, BlockType.OPTION, BlockType.PRECISION, BlockType.CRIT, BlockType.LUCKY, BlockType.FOCUS, BlockType.HAND, BlockType.SWIFT,
 ]
 
 
@@ -2342,6 +2374,8 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 			pts = float(tower.size()) * mult
 		BlockType.HAND:
 			pts = float(maxi(hand.size(), 1)) * mult
+		BlockType.SWIFT:
+			swift_bonus += SWIFT_STEP
 		BlockType.COMBO:
 			pts = float(1 + perfect_streak) * mult
 		BlockType.ELITE:
@@ -2840,6 +2874,8 @@ func _upgrade_desc(id: String) -> String:
 			return "When placed, you have %d%% to win the pot. Otherwise, the score is added to the pot. The pot is worth +1x per miss." % int(JACKPOT_CHANCE * 100.0)
 		"hand":
 			return "When placed, scores 1 point for every block option you have."
+		"swift":
+			return "When placed, adds 1 to the swift bonus, forever. Blocks score the swift bonus as extra points, minus 1 for each bounce before placing."
 		"focus":
 			return "When placed perfectly, adds three options to the next turn."
 		"lucky":
@@ -3036,6 +3072,8 @@ func _on_upgrade_chosen(id: String) -> void:
 				_add_to_bag(BlockType.FOCUS, BAG_FOCUS_PER_UPGRADE)
 			"hand":
 				_add_to_bag(BlockType.HAND, BAG_HAND_PER_UPGRADE)
+			"swift":
+				_add_to_bag(BlockType.SWIFT, BAG_SWIFT_PER_UPGRADE)
 			"doctor":
 				_add_to_bag(BlockType.DOCTOR, BAG_DOCTOR_PER_UPGRADE)
 			"destiny":
@@ -3097,7 +3135,7 @@ func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> Me
 		mat.emission = color * 0.3
 	if color == IMMORTAL_COLOR or color == MAGNET_COLOR or color == PERFECT_COLOR \
 			or color == ZOOM_COLOR or color == PRISM_COLOR or color == COLD_COLOR \
-			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == WISH_COLOR or color == KARMA_COLOR or color == EXTRALIFE_COLOR or color == DICE_COLOR or color == MIDAS_COLOR or color == ERASER_COLOR or color == SPEED_COLOR or color == LIGHTNING_COLOR or color == RECYCLE_COLOR or color == OPTION_COLOR or color == CRIT_COLOR or color == LUCKY_COLOR or color == FOCUS_COLOR or color == HAND_COLOR or color == DOCTOR_COLOR or color == DESTINY_COLOR or color == REAPER_COLOR or color == ELITE_COLOR or color == SOCIALIST_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
+			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == WISH_COLOR or color == KARMA_COLOR or color == EXTRALIFE_COLOR or color == DICE_COLOR or color == MIDAS_COLOR or color == ERASER_COLOR or color == SPEED_COLOR or color == LIGHTNING_COLOR or color == RECYCLE_COLOR or color == OPTION_COLOR or color == CRIT_COLOR or color == LUCKY_COLOR or color == FOCUS_COLOR or color == HAND_COLOR or color == SWIFT_COLOR or color == DOCTOR_COLOR or color == DESTINY_COLOR or color == REAPER_COLOR or color == ELITE_COLOR or color == SOCIALIST_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
 			or color == SACRIFICE_COLOR \
 			or color == ROCK_COLOR:
 		mat.emission_enabled = true
@@ -3151,6 +3189,8 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["focus"]["icon"]
 	if color == HAND_COLOR:
 		return UPGRADES["hand"]["icon"]
+	if color == SWIFT_COLOR:
+		return UPGRADES["swift"]["icon"]
 	if color == DOCTOR_COLOR:
 		return UPGRADES["doctor"]["icon"]
 	if color == DESTINY_COLOR:
