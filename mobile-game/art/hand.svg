@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Hand of cards, fanned -->
+  <g fill="#e8f4f8" stroke="#111820" stroke-width="14" stroke-linejoin="round">
+    <rect x="44" y="60" width="86" height="130" rx="12" transform="rotate(-22 87 190)"/>
+    <rect x="86" y="44" width="86" height="130" rx="12" transform="rotate(0 129 190)"/>
+    <rect x="126" y="60" width="86" height="130" rx="12" transform="rotate(22 169 190)"/>
+  </g>
+  <circle cx="129" cy="110" r="18" fill="#111820"/>
+</svg>

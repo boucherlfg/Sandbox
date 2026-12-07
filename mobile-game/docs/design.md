@@ -147,6 +147,9 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   multiplier, before the other modifiers; "LUCKY! x5" pops up). The chance builds from the blocks after the lucky one.
 - **Focus**: adds 1 focus block (deep blue) to the bag (unlimited picks). Placed perfectly, you are dealt 3 more block
   options on the next turn only (on top of the options you have; several add up). Otherwise a normal block.
+- **Hand**: adds 1 hand block (peach) to the bag (unlimited picks). When placed, it scores 1 point for every block option
+  you have this turn (the cards along the bottom, focus extras included), times the usual amplifiers. A Lightning strike
+  on it scores the options you have at that moment.
 - **Block options**: each turn you are dealt as many blocks as you have options (you start with 1), drawn from the bag
   (lockdown and destiny still apply). If the bag runs out while dealing, it is refilled (minus the blocks already in
   your hand) so you always get the full number. They show as compact cards (the same look as the upgrade cards) along the bottom of the
