@@ -106,15 +106,14 @@ const LOCKDOWN_BLOCKS := 5
 const SACRIFICE_COLOR := Color(0.85, 0.15, 0.2)
 const SACRIFICE_STEP_PERCENT := 5.0
 
-# Black hole blocks: dark violet. Once placed, a black hole slows every later sliding
-# block as it nears the hole's center. The slowdown peaks at the center
-# (speed x (1 - BLACKHOLE_STRENGTH)) and fades smoothly with distance
-# (Gaussian: at BLACKHOLE_RADIUS the pull has fallen to about 37%).
-# Several holes multiply together, never below BLACKHOLE_MIN_SCALE.
+# Black hole blocks: dark violet. While a placed black hole is visible, it slows the sliding block
+# by up to BLACKHOLE_SLOW (speed units) as the sliding block gets close to the center of the top block
+# (Gaussian: at BLACKHOLE_RADIUS from the center the slowdown has fallen to about 37%). The speed never
+# drops below BLACKHOLE_MIN_SPEED because of it. Several visible holes each slow by that much.
 const BLACKHOLE_COLOR := Color(0.28, 0.12, 0.45)
-const BLACKHOLE_STRENGTH := 0.5
+const BLACKHOLE_SLOW := 5.0
 const BLACKHOLE_RADIUS := 2.5
-const BLACKHOLE_MIN_SCALE := 0.4
+const BLACKHOLE_MIN_SPEED := 2.5
 
 # Combo blocks: coral. Scores the base points plus your current perfect streak (how many
 # blocks in a row were placed perfectly, counting this one if it lands perfectly). The
@@ -1708,7 +1707,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	if state == State.PLAYING and moving:
-		var speed := _slide_speed() * (slide_range / SLIDE_REFERENCE_RANGE) * _blackhole_speed_scale(moving.position)
+		var base_speed := _slide_speed() * (slide_range / SLIDE_REFERENCE_RANGE)
+		var speed := base_speed * _blackhole_speed_scale(moving.position, base_speed)
 		var p := moving.position
 		var top_pos: Vector3 = tower.back()["pos"]
 		var center_axis: float = top_pos[_vi()]
@@ -2776,7 +2776,7 @@ func _upgrade_desc(id: String) -> String:
 		"sacrifice":
 			return "When placed, you get extra points for what it cuts off. The more it cuts, the more it pays."
 		"blackhole":
-			return "While on screen, later blocks slow down as they near its center. Several multiply."
+			return "When placed, while visible, slows by 5 when close to center."
 		"jackpot":
 			return "When placed, you have %d%% to win the pot. Otherwise, the score is added to the pot. The pot is worth +1x per miss." % int(JACKPOT_CHANCE * 100.0)
 		"hand":
@@ -3227,7 +3227,7 @@ func _mult_without_perfect() -> float:
 func _snail_bonus() -> float:
 	var slow := _cold_speed_scale()
 	if moving:
-		slow *= _blackhole_speed_scale(moving.position)
+		slow *= _blackhole_speed_scale(moving.position, _slide_speed() * (slide_range / SLIDE_REFERENCE_RANGE))
 	return 1.0 / maxf(slow, 0.01) - 1.0
 
 
@@ -3335,15 +3335,21 @@ func _black_hole_visible(hole: Vector3) -> bool:
 	return false
 
 
-func _blackhole_speed_scale(pos: Vector3) -> float:
-	var factor := 1.0
+## The factor black holes apply to the sliding speed `speed` (1.0 when none is visible). Each visible
+## hole slows by BLACKHOLE_SLOW when the sliding block is over the center of the top block, less
+## further away, and never below BLACKHOLE_MIN_SPEED.
+func _blackhole_speed_scale(pos: Vector3, speed: float) -> float:
+	var visible_holes := 0
 	for hole in blackholes:
-		if not _black_hole_visible(hole):
-			continue  # An aura: it only works while its block is visible.
-		var d := Vector2(pos.x - hole.x, pos.z - hole.z).length()
-		var pull := exp(-pow(d / (BLACKHOLE_RADIUS * z_stretch), 2.0))  # 1 at the center, fading with distance
-		factor *= 1.0 - BLACKHOLE_STRENGTH * pull
-	return maxf(factor, BLACKHOLE_MIN_SCALE)
+		if _black_hole_visible(hole):
+			visible_holes += 1  # An aura: it only works while its block is visible.
+	if visible_holes == 0 or speed <= BLACKHOLE_MIN_SPEED:
+		return 1.0
+	var top_pos: Vector3 = tower.back()["pos"]
+	var d := absf(pos[_vi()] - top_pos[_vi()])
+	var pull := exp(-pow(d / (BLACKHOLE_RADIUS * z_stretch), 2.0))  # 1 over the center, fading with distance
+	var slowed := maxf(speed - BLACKHOLE_SLOW * pull * visible_holes, BLACKHOLE_MIN_SPEED)
+	return slowed / speed
 
 
 func _cold_speed_scale() -> float:
