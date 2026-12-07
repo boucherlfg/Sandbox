@@ -1202,6 +1202,7 @@ func _pause() -> void:
 	title.add_theme_font_size_override("font_size", 52)
 	pause_box.add_child(title)
 	pause_box.add_child(_owned_cards_view())
+	pause_box.add_child(_keywords_note())
 	var resume := Button.new()
 	resume.text = "Resume"
 	resume.custom_minimum_size = Vector2(300, 90)
@@ -1325,6 +1326,7 @@ func _open_codex() -> void:
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.add_child(grid)
 	pause_box.add_child(scroll)
+	pause_box.add_child(_keywords_note())
 	var close := Button.new()
 	close.text = "Close"
 	close.custom_minimum_size = Vector2(300, 90)
@@ -1440,6 +1442,7 @@ func _show_bag() -> void:
 	title.add_theme_font_size_override("font_size", 52)
 	pause_box.add_child(title)
 	pause_box.add_child(_owned_cards_view())
+	pause_box.add_child(_keywords_note())
 	var close := Button.new()
 	close.text = "Close"
 	close.custom_minimum_size = Vector2(300, 90)
@@ -2643,6 +2646,7 @@ func _offer_upgrades(title_text: String = "CHOOSE A BLOCK") -> bool:
 	upgrade_box.add_child(row)
 	for id in available:
 		row.add_child(_make_upgrade_card(id))
+	upgrade_box.add_child(_keywords_note())
 
 	# ...with Skip underneath.
 	var skip := Button.new()
@@ -2731,6 +2735,19 @@ func _card_ink(bg: Color) -> Color:
 	return Color(0.07, 0.08, 0.12) if bg.get_luminance() > 0.5 else Color.WHITE
 
 
+## What the keywords on the cards mean, shown under the cards in the menus.
+const KEYWORDS_NOTE := "PERFECT  when placed perfectly\nAURA  while the block is visible on screen"
+
+
+func _keywords_note() -> Label:
+	var l := Label.new()
+	l.text = KEYWORDS_NOTE
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 22)
+	l.modulate = Color(1, 1, 1, 0.7)
+	return l
+
+
 ## What a cursed block does, for its card in the pause menu.
 func _cursed_desc(card_name: String) -> String:
 	match card_name:
@@ -2766,7 +2783,7 @@ func _upgrade_desc(id: String) -> String:
 		"immortal":
 			return "When placed, it is never cut: it stays where you drop it and keeps the tower's width."
 		"magnet":
-			return "When placed perfectly, all blocks snap as long as the magnet block is visible. The effect stacks."
+			return "Perfect Aura: all blocks snap. The effect stacks."
 		"curse":
 			return "When taken, random special blocks and a random cursed block go into your bag."
 		"sacrifice":
@@ -2778,27 +2795,27 @@ func _upgrade_desc(id: String) -> String:
 		"hand":
 			return "When placed, scores 1 point for every block option you have."
 		"focus":
-			return "When placed perfectly, adds three options to the next turn."
+			return "Perfect: adds three options to the next turn."
 		"lucky":
 			return "When placed, adds 1% chance to get 5x score when placing a block."
 		"crit":
-			return "When placed perfectly, while visible, adds 10x to the multiplier of placing a block perfectly."
+			return "Perfect Aura: adds 10x to the multiplier of placing a block perfectly."
 		"precision":
 			return "When placed, adds 1x to the multiplier of placing a block perfectly, forever."
 		"option":
-			return "When placed perfectly, the block is removed from your bag. You get an extra block option."
+			return "Perfect: the block is removed from your bag. You get an extra block option."
 		"recycle":
 			return "When placed, adds a copy of the last special block you placed to your bag. The recycle block stays in your bag."
 		"lightning":
-			return "When placed perfectly, retrigger up to the last three visible special blocks you placed, including lightning blocks."
+			return "Perfect: retrigger up to the last three visible special blocks you placed, including lightning blocks."
 		"speed":
 			return "When placed, speeds the game up a little and multiplies every block's score by the current speed (rounded up)."
 		"doctor":
-			return "When placed perfectly, grows by %d%% of the initial size, plus %d%% per extra life you have." % [int(DOCTOR_GROWTH * 100.0), int(DOCTOR_GROWTH_PER_LIFE * 100.0)]
+			return "Perfect: grows by %d%% of the initial size, plus %d%% per extra life you have." % [int(DOCTOR_GROWTH * 100.0), int(DOCTOR_GROWTH_PER_LIFE * 100.0)]
 		"destiny":
-			return "When placed perfectly, the next block is guaranteed to be special, + 1 per wish you have."
+			return "Perfect: the next block is guaranteed to be special, + 1 per wish you have."
 		"reaper":
-			return "When placed perfectly, destroys one block from your bag and doubles the base score forever."
+			return "Perfect: destroys one block from your bag and doubles the base score forever."
 		"elite":
 			return "When placed, scores 1 point for every visible special block."
 		"socialist":
@@ -2816,23 +2833,23 @@ func _upgrade_desc(id: String) -> String:
 		"wish":
 			return "When placed, the block is removed from your bag. You get a wish."
 		"bomb":
-			return "When placed perfectly, blows up %d blocks under it, except the foundation. They score again." % BOMB_BLOCKS
+			return "Perfect: blows up %d blocks under it, except the foundation. They score again." % BOMB_BLOCKS
 		"tower":
 			return "When placed, scores as many points as there are blocks in the tower."
 		"combo":
 			return "When placed, it scores 1 + your current perfect streak. Other score amplifiers apply."
 		"treasure":
-			return "When placed perfectly, you gain an upgrade. %d%% chance to get a random cursed block instead." % int(TREASURE_CURSE_CHANCE * 100.0)
+			return "Perfect: you gain an upgrade. %d%% chance to get a random cursed block instead." % int(TREASURE_CURSE_CHANCE * 100.0)
 		"cold":
-			return "When placed, slows the game for the rest of the run. While on screen, it adds to your score multiplier the slower the game is."
+			return "When placed, slows the game for the rest of the run. Aura: adds to your score multiplier the slower the game is."
 		"prism":
-			return "While on screen, each prism raises the multiplier on all blocks by +%dx." % PRISM_MULT_STEP
+			return "Aura: each prism raises the multiplier on all blocks by +%dx." % PRISM_MULT_STEP
 		"rock":
 			return "When placed, raises the base score of every block by +%d for the rest of the run." % ROCK_BASE_STEP
 		"zoom":
 			return "When placed, grows the tower by %d%%." % int(round(ZOOM_STRETCH_STEP * 100.0))
 		"perfect":
-			return "When placed perfectly, raises the multiplier on all your points by +%dx for good (now %dx)." % [int(PERFECT_MULT_STEP), int(perfect_mult)]
+			return "Perfect: raises the multiplier on all your points by +%dx for good (now %dx)." % [int(PERFECT_MULT_STEP), int(perfect_mult)]
 	return ""
 
 
