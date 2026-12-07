@@ -136,8 +136,8 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
 - **Wish**: adds 1 wish block (lavender) to the bag (unlimited picks). Placing it (perfect or not) gives you 1 wish
   point ("+1 WISH") and uses the block up: it is removed from your bag for good. A "WISH n" button (top right, left of the pause button, shown while you have points) spends one point to
   discard the block option you have selected (it goes back to the bottom of the bag) and draw a new one in its place.
-- **Option**: adds 1 option block (teal) to the bag (unlimited picks). Placed perfectly, it is used up (removed from your
-  bag for good) and gives you one more block option. A miss or imperfect placement leaves it in the bag.
+- **Option**: adds 1 option block (teal) to the bag (unlimited picks). When placed (perfectly or not), it is used up (removed from your
+  bag for good) and gives you one more block option.
 - **Metal**: adds 1 metal block to the bag (unlimited picks). Shiny steel, with an ingot icon. When placed
   (perfectly or not), it raises the perfect placement multiplier (the x2 every block gets for a perfect placement) by +1 for
   the rest of the run (x3, x4...), and scores with the new value itself if it was placed perfectly. The block stays in the bag.

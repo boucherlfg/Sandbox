@@ -209,7 +209,7 @@ const TAP_COOLDOWN_MSEC := 250
 # tower (not cursed, not a recycle) to your bag. It stays in the bag itself.
 const RECYCLE_COLOR := Color(0.6, 0.6, 0.2)
 
-# Option blocks: teal. Placed perfectly, an option block is used up (gone from the bag for good)
+# Option blocks: teal. When placed, an option block is used up (gone from the bag for good)
 # and gives you one more block option: each turn you are dealt that many blocks from the bag
 # and choose which one slides in by tapping its card.
 const OPTION_COLOR := Color(0.25, 0.85, 0.8)
@@ -2209,7 +2209,7 @@ func _place() -> void:
 		upgrade_levels["extralife"] = maxi(int(upgrade_levels.get("extralife", 0)) - 1, 0)
 		while bag.count(BlockType.EXTRALIFE) > maxi(left, 0):
 			bag.remove_at(bag.find(BlockType.EXTRALIFE))
-	if moving_option and perfect_placed:
+	if moving_option:
 		# Used up: gone from the bag for good, and you are dealt one more block each turn.
 		option_count += 1
 		_show_toast("+1 BLOCK OPTION", OPTION_COLOR)
@@ -2324,8 +2324,7 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 		BlockType.WISH:
 			wish_points += 1
 		BlockType.OPTION:
-			if perfect:
-				option_count += 1
+			option_count += 1
 		BlockType.PRECISION:
 			perfect_place_mult += PRECISION_STEP
 		BlockType.EXTRALIFE:
@@ -2850,7 +2849,7 @@ func _upgrade_desc(id: String) -> String:
 		"precision":
 			return "When placed, adds 1x to the multiplier of placing a block perfectly, forever."
 		"option":
-			return "When placed perfectly, the block is removed from your bag. You get an extra block option."
+			return "When placed, the block is removed from your bag. You get an extra block option."
 		"recycle":
 			return "When placed, adds a copy of the last special block you placed to your bag."
 		"lightning":
