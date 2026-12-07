@@ -124,9 +124,14 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   magnets and black holes among the demolished blocks stop working. Placed imperfectly it is a normal block. HEIGHT,
   the Tower block and prism/magnet visibility follow the shorter tower; upgrade timing follows your score. The slide speed follows blocks placed minus the blocks bombs removed, so a bomb also slows the game back down by the height it removed.
 - **Wish**: adds 1 wish block (lavender) to the bag (unlimited picks). Placing it (perfect or not) gives you 1 wish
-  point ("+1 WISH") and uses the block up: it is removed from your bag for good. A "WISH n" button (top right, left of the pause button, shown while you have points) opens a list of block
-  types (normal and every regular special block; cursed and wish blocks are not offered). Pick one to spend a point:
-  the block sliding right now becomes that type, keeping its place on the track. Cancel keeps your point.
+  point ("+1 WISH") and uses the block up: it is removed from your bag for good. A "WISH n" button (top right, left of the pause button, shown while you have points) spends one point to
+  discard the block option you have selected (it goes back to the bottom of the bag) and draw a new one in its place.
+- **Option**: adds 1 option block (teal) to the bag (unlimited picks). Placed perfectly, it is used up (removed from your
+  bag for good) and gives you one more block option. A miss or imperfect placement leaves it in the bag.
+- **Block options**: each turn you are dealt as many blocks as you have options (you start with 1), drawn from the bag
+  (lockdown and destiny still apply). They show as cards along the bottom of the screen, the same cards as the upgrade
+  menu, with the selected one bigger and outlined. Tap a card to select it: the sliding block turns into it, keeping its
+  place on the track. The options you did not play go back into the bag at random positions.
 - **Karma**: adds 1 karma block (plum) to the bag (unlimited picks). It scores as many points as the number of cursed
   blocks you have placed this run (0 if none yet), times the prism multiplier. A "CURSED n" label in the top left counts them.
 - **Recycle**: adds 1 recycle block (olive) to the bag (unlimited picks). When placed, it adds a copy of the most recent

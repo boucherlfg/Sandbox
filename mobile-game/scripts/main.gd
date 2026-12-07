@@ -203,6 +203,11 @@ const TAP_COOLDOWN_MSEC := 250
 # Recycle blocks: olive. When placed, a recycle block adds a copy of the last special block in the
 # tower (not cursed, not a recycle) to your bag. It stays in the bag itself.
 const RECYCLE_COLOR := Color(0.6, 0.6, 0.2)
+
+# Option blocks: teal. Placed perfectly, an option block is used up (gone from the bag for good)
+# and gives you one more block option: each turn you are dealt that many blocks from the bag
+# and choose which one slides in by tapping its card.
+const OPTION_COLOR := Color(0.25, 0.85, 0.8)
 const LIGHTNING_COLOR := Color(1.0, 0.93, 0.3)
 const LIGHTNING_STRIKES := 3
 const LIGHTNING_DELAY := 0.45      # Seconds between strikes.
@@ -229,7 +234,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA, EXTRALIFE, DICE, MIDAS, ERASER, CLUTTER, DOCTOR, DESTINY, REAPER, ELITE, SOCIALIST, SPEED, LIGHTNING, RECYCLE }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA, EXTRALIFE, DICE, MIDAS, ERASER, CLUTTER, DOCTOR, DESTINY, REAPER, ELITE, SOCIALIST, SPEED, LIGHTNING, RECYCLE, OPTION }
 const BAG_START_NORMAL := 5
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -264,6 +269,7 @@ const BAG_SOCIALIST_PER_UPGRADE := 1
 const BAG_SPEED_PER_UPGRADE := 1
 const BAG_LIGHTNING_PER_UPGRADE := 1
 const BAG_RECYCLE_PER_UPGRADE := 1
+const BAG_OPTION_PER_UPGRADE := 1
 # Whenever blocks are added to your bag, a card pops up over the game for each one (special,
 # normal or cursed), one after the other.
 const GAIN_MAX_SHOWN := 3     # Cards shown at most per add (a card per block).
@@ -284,7 +290,7 @@ const GOOD_TYPES := [
 	BlockType.COMBO, BlockType.JACKPOT, BlockType.TOWER,
 	BlockType.BOMB, BlockType.WISH, BlockType.KARMA,
 	BlockType.EXTRALIFE, BlockType.DICE, BlockType.MIDAS, BlockType.ERASER,
-	BlockType.DOCTOR, BlockType.DESTINY, BlockType.REAPER, BlockType.ELITE, BlockType.SOCIALIST, BlockType.SPEED, BlockType.LIGHTNING, BlockType.RECYCLE,
+	BlockType.DOCTOR, BlockType.DESTINY, BlockType.REAPER, BlockType.ELITE, BlockType.SOCIALIST, BlockType.SPEED, BlockType.LIGHTNING, BlockType.RECYCLE, BlockType.OPTION,
 ]
 # What the curse can add. Each outcome puts `count` blocks of `type` in the bag.
 const BAD_OUTCOMES := [
@@ -297,7 +303,7 @@ const BAD_OUTCOMES := [
 const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
 	BlockType.ZOOM: "Zoom", BlockType.PRISM: "Prism", BlockType.ROCK: "Rock", BlockType.COLD: "Cold",
-	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish", BlockType.KARMA: "Karma", BlockType.EXTRALIFE: "Extra Life", BlockType.DICE: "Dice", BlockType.MIDAS: "Midas", BlockType.ERASER: "Eraser", BlockType.DOCTOR: "Doctor", BlockType.DESTINY: "Destiny", BlockType.REAPER: "Reaper", BlockType.ELITE: "Elite", BlockType.SOCIALIST: "Socialist", BlockType.SPEED: "Speed", BlockType.LIGHTNING: "Lightning", BlockType.RECYCLE: "Recycle",
+	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish", BlockType.KARMA: "Karma", BlockType.EXTRALIFE: "Extra Life", BlockType.DICE: "Dice", BlockType.MIDAS: "Midas", BlockType.ERASER: "Eraser", BlockType.DOCTOR: "Doctor", BlockType.DESTINY: "Destiny", BlockType.REAPER: "Reaper", BlockType.ELITE: "Elite", BlockType.SOCIALIST: "Socialist", BlockType.SPEED: "Speed", BlockType.LIGHTNING: "Lightning", BlockType.RECYCLE: "Recycle", BlockType.OPTION: "Option",
 }
 const UPGRADE_COLORS := {
 	"immortal": IMMORTAL_COLOR,
@@ -328,6 +334,7 @@ const UPGRADE_COLORS := {
 	"speed": SPEED_COLOR,
 	"lightning": LIGHTNING_COLOR,
 	"recycle": RECYCLE_COLOR,
+	"option": OPTION_COLOR,
 	"curse": Color(0.55, 0.12, 0.2),
 }
 const PRISM_MULT_STEP := 1           # Multiplier added per visible prism block.
@@ -406,6 +413,11 @@ const UPGRADES := {
 	"recycle": {
 		"name": "Recycle",
 		"icon": "res://art/recycle.svg",
+		"max_level": UNLIMITED,
+	},
+	"option": {
+		"name": "Option",
+		"icon": "res://art/option.svg",
 		"max_level": UNLIMITED,
 	},
 	"lightning": {
@@ -524,6 +536,13 @@ var moving_socialist := false
 var moving_speed := false
 var moving_lightning := false
 var moving_recycle := false
+var moving_option := false
+var option_count := 1          # Blocks you are dealt each turn; you play one of them.
+var hand: Array[int] = []      # This turn's block options (BlockType each).
+var hand_bag: Array[bool] = [] # Whether each option was drawn from the bag (so it can go back).
+var hand_sel := 0              # Which option is sliding.
+var draw_from_bag := true      # Whether the last _draw_block_type() came out of the bag.
+var hand_row: HBoxContainer
 var last_tap_msec := 0
 var special_history: Array = []  # Replayable special blocks placed this run: { type, perfect, points }.
 var run_gen := 0  # Bumped on every restart so old lightning strikes stop.
@@ -704,9 +723,20 @@ func _build_ui() -> void:
 	wish_button.offset_bottom = 96
 	wish_button.add_theme_font_size_override("font_size", 32)
 	wish_button.visible = false
-	wish_button.pressed.connect(_open_wish)
-	wish_button.tooltip_text = "A wish lets you change the block that is sliding into any other regular block type. Each use costs one wish."
+	wish_button.pressed.connect(_use_wish)
+	wish_button.tooltip_text = "A wish discards the block option you have selected and draws a new one in its place. Each use costs one wish."
 	root.add_child(wish_button)
+
+	# The block options for this turn, as cards along the bottom. The selected one is bigger.
+	hand_row = HBoxContainer.new()
+	hand_row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	hand_row.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	hand_row.offset_bottom = -36
+	hand_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	hand_row.add_theme_constant_override("separation", 10)
+	hand_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hand_row.visible = false
+	root.add_child(hand_row)
 
 	bag_button = Button.new()
 	bag_button.text = "See my bag"
@@ -911,6 +941,10 @@ func _reset() -> void:
 	pending_offers.clear()
 	blocks = 0
 	wish_points = 0
+	option_count = 1
+	hand.clear()
+	hand_bag.clear()
+	hand_sel = 0
 	cursed_placed = 0
 	lives = 0
 	midas_stack = 0
@@ -1133,68 +1167,134 @@ func _bag_row_info(type: int) -> Array:
 	return [str(BLOCK_NAMES.get(type, id.capitalize())), icon]
 
 
-## Wish: pick the type the sliding block turns into. Costs 1 wish point once you choose.
-func _open_wish() -> void:
-	if state != State.PLAYING or wish_points <= 0 or moving == null:
+## Wish: discards the selected block option (it goes back to the bottom of the bag) and draws
+## a new one in its place. Costs 1 wish.
+func _use_wish() -> void:
+	if state != State.PLAYING or wish_points <= 0 or moving == null or hand.is_empty():
 		return
-	state = State.PAUSED
-	get_tree().paused = true
-	pause_button.visible = false
-	wish_button.visible = false
-	for c in pause_box.get_children():
-		c.queue_free()
-	var title := Label.new()
-	title.text = "MAKE A WISH"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 52)
-	pause_box.add_child(title)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 12)
-	pause_box.add_child(grid)
-	var types: Array = [BlockType.NORMAL]
-	for t in GOOD_TYPES:
-		if t != BlockType.WISH:
-			types.append(t)
-	for t in types:
-		var info := _bag_row_info(t)
-		var b := Button.new()
-		b.text = str(info[0])
-		b.custom_minimum_size = Vector2(270, 72)
-		b.add_theme_font_size_override("font_size", 28)
-		b.expand_icon = true
-		b.add_theme_constant_override("icon_max_width", 48)
-		if str(info[1]) != "":
-			b.icon = load(str(info[1])) as Texture2D
-		b.pressed.connect(_wish_to.bind(t))
-		grid.add_child(b)
-	var cancel := Button.new()
-	cancel.text = "Cancel"
-	cancel.custom_minimum_size = Vector2(300, 80)
-	cancel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	cancel.add_theme_font_size_override("font_size", 32)
-	cancel.pressed.connect(_resume)
-	pause_box.add_child(cancel)
-	pause_root.visible = true
-
-
-## Spends a wish point: the sliding block becomes `type`, keeping its place on the track.
-func _wish_to(type: int) -> void:
 	wish_points -= 1
+	if hand_bag[hand_sel]:
+		bag.insert(0, hand[hand_sel])
+	var t := _draw_block_type()
+	hand[hand_sel] = t
+	hand_bag[hand_sel] = draw_from_bag
+	_swap_moving(t)
+	_perfect_vfx(moving.global_position, moving_size, WISH_COLOR)
+	_flash(WISH_COLOR, 0.3)
+	_refresh_hand()
+	_update_ui()
+
+
+## Tapping an option card makes it the one that slides.
+func _select_option(i: int) -> void:
+	if (state != State.PLAYING and state != State.READY) or moving == null or i == hand_sel or i >= hand.size():
+		return
+	hand_sel = i
+	_swap_moving(hand[i])
+	_refresh_hand()
+
+
+## The sliding block turns into `type`, keeping its place on the track.
+func _swap_moving(type: int) -> void:
 	var along: float = moving.position[_vi()]
 	var dir := moving_dir
 	moving.queue_free()
 	moving = null
 	hint_label.text = ""
 	_spawn_moving(type)
-	_perfect_vfx(moving.global_position, moving_size, WISH_COLOR)
-	_flash(WISH_COLOR, 0.3)
 	var p := moving.position
 	p[_vi()] = along
 	moving.position = p
 	moving_dir = dir
-	_resume()
+
+
+## Deals this turn's options. Options you didn't play last turn go back into the bag first.
+func _deal_hand() -> void:
+	for i in hand.size():
+		if i != hand_sel and hand_bag[i]:
+			bag.insert(randi_range(0, bag.size()), hand[i])
+	hand.clear()
+	hand_bag.clear()
+	hand_sel = 0
+	var locked := lockdown_left > 0
+	var fated := destiny_left > 0
+	var first := _draw_block_type()
+	hand.append(first)
+	hand_bag.append(draw_from_bag)
+	for i in range(1, option_count):
+		if locked:
+			hand.append(BlockType.NORMAL)
+			hand_bag.append(false)
+			continue
+		var good := _draw_good_special() if fated else -1
+		if good >= 0:
+			hand.append(good)
+			hand_bag.append(false)
+		elif not bag.is_empty():
+			hand.append(bag.pop_back())
+			hand_bag.append(true)
+	_refresh_hand()
+
+
+func _refresh_hand() -> void:
+	for c in hand_row.get_children():
+		hand_row.remove_child(c)
+		c.queue_free()
+	var n := hand.size()
+	var narrow := 130 if n <= 3 else clampi((660 - 250) / (n - 1) - 10, 64, 130)
+	for i in n:
+		hand_row.add_child(_make_option_card(i, narrow))
+	hand_row.visible = (state == State.PLAYING or state == State.READY) and n > 0
+
+
+## [name, icon path, color, description] of any block type, for a card.
+func _type_card_info(type: int) -> Array:
+	if type == BlockType.NORMAL:
+		return ["Normal", "", Color(0.8, 0.82, 0.9), "A normal block."]
+	for outcome in BAD_OUTCOMES:
+		if int(outcome["type"]) == type:
+			return [str(outcome["name"]), str(outcome["icon"]), _cursed_card_color(type), _cursed_desc(str(outcome["name"]))]
+	var id: String = BlockType.keys()[type].to_lower()
+	var icon := ""
+	if UPGRADES.has(id):
+		icon = str(UPGRADES[id]["icon"])
+	return [str(BLOCK_NAMES.get(type, id.capitalize())), icon, _upgrade_color(id), _upgrade_desc(id)]
+
+
+## An option card: the same look as an upgrade card, bigger when it is the selected one.
+func _make_option_card(i: int, small_w: int) -> Button:
+	var info := _type_card_info(hand[i])
+	var color: Color = info[2]
+	var sel := i == hand_sel
+	var ink := _card_ink(color)
+	var card := Button.new()
+	card.custom_minimum_size = Vector2(250, 330) if sel else Vector2(small_w, 190)
+	card.size_flags_vertical = Control.SIZE_SHRINK_END
+	for key in ["normal", "hover", "pressed"]:
+		var sb := _card_style(color if key == "normal" else (color.lightened(0.15) if key == "hover" else color.darkened(0.15)))
+		if sel:
+			sb.set_border_width_all(6)
+			sb.border_color = Color.WHITE
+		card.add_theme_stylebox_override(key, sb)
+	card.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	card.pressed.connect(_select_option.bind(i))
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
+	if str(info[1]) != "":
+		var icon := TextureRect.new()
+		icon.texture = load(str(info[1])) as Texture2D
+		icon.custom_minimum_size = Vector2(0, 110 if sel else 70)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(icon)
+	box.add_child(_card_label(str(info[0]).to_upper(), 22 if sel else 15, 1.0, ink))
+	if sel:
+		box.add_child(_card_label(str(info[3]), 17, 0.95, ink))
+	card.add_child(box)
+	return card
 
 
 func _resume() -> void:
@@ -1229,6 +1329,7 @@ func _update_ui() -> void:
 	pause_button.visible = state == State.PLAYING
 	bag_button.visible = state == State.OVER and not bag_open
 	wish_button.visible = state == State.PLAYING and wish_points > 0
+	hand_row.visible = (state == State.PLAYING or state == State.READY) and not hand.is_empty()
 	wish_button.text = "WISH  %d" % wish_points
 	match state:
 		State.READY:
@@ -1302,7 +1403,10 @@ func _vi() -> int:
 func _spawn_moving(forced_type := -1) -> void:
 	var top: Dictionary = tower.back()
 	var top_pos: Vector3 = top["pos"]
-	var type := forced_type if forced_type >= 0 else _draw_block_type()
+	var type := forced_type
+	if forced_type < 0:
+		_deal_hand()
+		type = hand[hand_sel]
 	moving_wish = type == BlockType.WISH
 	moving_karma = type == BlockType.KARMA
 	moving_extralife = type == BlockType.EXTRALIFE
@@ -1319,6 +1423,7 @@ func _spawn_moving(forced_type := -1) -> void:
 	moving_speed = type == BlockType.SPEED
 	moving_lightning = type == BlockType.LIGHTNING
 	moving_recycle = type == BlockType.RECYCLE
+	moving_option = type == BlockType.OPTION
 	moving_immortal = type == BlockType.IMMORTAL
 	moving_magnet = type == BlockType.MAGNET
 	moving_perfect = type == BlockType.PERFECT
@@ -1402,6 +1507,8 @@ func _spawn_moving(forced_type := -1) -> void:
 		block_color = LIGHTNING_COLOR
 	elif moving_recycle:
 		block_color = RECYCLE_COLOR
+	elif moving_option:
+		block_color = OPTION_COLOR
 	elif moving_jackpot:
 		block_color = JACKPOT_COLOR
 	elif moving_blackhole:
@@ -1664,6 +1771,18 @@ func _place() -> void:
 		upgrade_levels["extralife"] = maxi(int(upgrade_levels.get("extralife", 0)) - 1, 0)
 		while bag.count(BlockType.EXTRALIFE) > maxi(left, 0):
 			bag.remove_at(bag.find(BlockType.EXTRALIFE))
+	if moving_option and perfect_placed:
+		# Used up: gone from the bag for good, and you are dealt one more block each turn.
+		option_count += 1
+		_show_toast("+1 BLOCK OPTION", OPTION_COLOR)
+		var opt_left := _bag_count(BlockType.OPTION) - 1
+		if opt_left > 0:
+			bag_template[BlockType.OPTION] = opt_left
+		else:
+			bag_template.erase(BlockType.OPTION)
+		upgrade_levels["option"] = maxi(int(upgrade_levels.get("option", 0)) - 1, 0)
+		while bag.count(BlockType.OPTION) > maxi(opt_left, 0):
+			bag.remove_at(bag.find(BlockType.OPTION))
 	if moving_wish:
 		# Always gives the wish, and the block is used up: gone from the bag for good.
 		wish_points += 1
@@ -1710,7 +1829,7 @@ const LIGHTNING_REPLAYABLE := [
 	BlockType.KARMA, BlockType.TOWER, BlockType.COMBO, BlockType.ZOOM, BlockType.ELITE,
 	BlockType.SOCIALIST, BlockType.DICE, BlockType.JACKPOT, BlockType.SACRIFICE,
 	BlockType.BLACKHOLE, BlockType.LIGHTNING, BlockType.RECYCLE, BlockType.DOCTOR, BlockType.TREASURE,
-	BlockType.BOMB, BlockType.PRISM, BlockType.MAGNET,
+	BlockType.BOMB, BlockType.PRISM, BlockType.MAGNET, BlockType.OPTION,
 ]
 
 
@@ -1765,6 +1884,9 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 				destiny_left += 1 + wish_points
 		BlockType.WISH:
 			wish_points += 1
+		BlockType.OPTION:
+			if perfect:
+				option_count += 1
 		BlockType.EXTRALIFE:
 			lives += 1
 		BlockType.ERASER:
@@ -1974,6 +2096,7 @@ func _recycle_copy() -> void:
 
 
 func _draw_block_type() -> int:
+	draw_from_bag = false
 	if lockdown_left > 0:
 		lockdown_left -= 1
 		return BlockType.NORMAL  # Locked down: nothing special, and the bag isn't touched.
@@ -1982,6 +2105,7 @@ func _draw_block_type() -> int:
 		var good := _draw_good_special()
 		if good >= 0:
 			return good
+	draw_from_bag = true
 	if bag.is_empty():
 		_refill_bag()  # Empty: every block you own goes back in, reshuffled.
 	return bag.pop_back()  # Without replacement: a drawn block is out until the bag is empty.
@@ -2242,6 +2366,8 @@ func _upgrade_desc(id: String) -> String:
 			return "When placed, later blocks slow down as they near its center."
 		"jackpot":
 			return "When placed, you have %d%% to win the pot. Otherwise, the score is added to the pot. The pot is worth +1x per miss." % int(JACKPOT_CHANCE * 100.0)
+		"option":
+			return "When placed perfectly, the block is removed from your bag. You get an extra block option."
 		"recycle":
 			return "When placed, adds a copy of the last special block you placed to your bag. The recycle block stays in your bag."
 		"lightning":
@@ -2332,7 +2458,7 @@ func _effect_vfx(pos: Vector3, size: Vector2, color: Color, perfect: bool, midas
 			fired = perfect
 			alpha = 0.45
 			big = 0.4
-		BlockType.WISH, BlockType.DESTINY, BlockType.EXTRALIFE, BlockType.MAGNET:
+		BlockType.WISH, BlockType.DESTINY, BlockType.EXTRALIFE, BlockType.MAGNET, BlockType.OPTION:
 			fired = perfect
 			alpha = 0.0 if moving_type == BlockType.MAGNET else 0.3
 		BlockType.TREASURE:
@@ -2414,6 +2540,8 @@ func _on_upgrade_chosen(id: String) -> void:
 				_add_to_bag(BlockType.LIGHTNING, BAG_LIGHTNING_PER_UPGRADE)
 			"recycle":
 				_add_to_bag(BlockType.RECYCLE, BAG_RECYCLE_PER_UPGRADE)
+			"option":
+				_add_to_bag(BlockType.OPTION, BAG_OPTION_PER_UPGRADE)
 			"doctor":
 				_add_to_bag(BlockType.DOCTOR, BAG_DOCTOR_PER_UPGRADE)
 			"destiny":
@@ -2469,7 +2597,7 @@ func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> Me
 	mat.roughness = 0.9
 	if color == IMMORTAL_COLOR or color == MAGNET_COLOR or color == PERFECT_COLOR \
 			or color == ZOOM_COLOR or color == PRISM_COLOR or color == COLD_COLOR \
-			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == WISH_COLOR or color == KARMA_COLOR or color == EXTRALIFE_COLOR or color == DICE_COLOR or color == MIDAS_COLOR or color == ERASER_COLOR or color == SPEED_COLOR or color == LIGHTNING_COLOR or color == RECYCLE_COLOR or color == DOCTOR_COLOR or color == DESTINY_COLOR or color == REAPER_COLOR or color == ELITE_COLOR or color == SOCIALIST_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
+			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == WISH_COLOR or color == KARMA_COLOR or color == EXTRALIFE_COLOR or color == DICE_COLOR or color == MIDAS_COLOR or color == ERASER_COLOR or color == SPEED_COLOR or color == LIGHTNING_COLOR or color == RECYCLE_COLOR or color == OPTION_COLOR or color == DOCTOR_COLOR or color == DESTINY_COLOR or color == REAPER_COLOR or color == ELITE_COLOR or color == SOCIALIST_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
 			or color == SACRIFICE_COLOR \
 			or color == ROCK_COLOR:
 		mat.emission_enabled = true
@@ -2511,6 +2639,8 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["lightning"]["icon"]
 	if color == RECYCLE_COLOR:
 		return UPGRADES["recycle"]["icon"]
+	if color == OPTION_COLOR:
+		return UPGRADES["option"]["icon"]
 	if color == DOCTOR_COLOR:
 		return UPGRADES["doctor"]["icon"]
 	if color == DESTINY_COLOR:
