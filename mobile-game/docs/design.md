@@ -28,9 +28,11 @@ underneath and the cards never block taps.
 
 ## Game over
 The camera zooms back to normal size and glides slowly from the top of the tower down to the foundation (2.5 to 9
-seconds, longer for taller towers) so you can admire it. Tapping restarts at any time.
+seconds, longer for taller towers) so you can admire it. Dragging up or down at any time (also during the glide) slides
+the view along the tower to look at other levels. A RETRY button restarts (tapping the screen no longer does). The title
+screen has a PLAY button instead of "tap to start". Space/Enter still start and retry on a keyboard.
 A "See my bag" button on the game over screen shows your blocks with the same scrolling cards as the pause menu
-and closes again; tapping the button does not restart the game.
+and closes again.
 
 ## Card text
 Descriptions stay simple: multipliers and extra points may be mentioned (e.g. +1x, +1 point), but no tables or long lists of numbers. Every block description says when it takes effect: "When placed...", "When placed perfectly...", "While on screen..." or

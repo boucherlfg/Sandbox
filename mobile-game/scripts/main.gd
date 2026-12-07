@@ -614,6 +614,10 @@ var last_upgrade := 0.0                 # Score when the previous choice was off
 var upgrade_root: Control
 var upgrade_box: VBoxContainer
 var pause_button: Button
+var play_button: Button   # Title screen.
+var retry_button: Button  # Game over screen.
+var over_manual := false  # Game over: the player is sliding the view up and down the tower.
+var over_cam_y := 0.0     # Game over: the height the camera looks at.
 var bag_button: Button  # Game over screen: shows what was in your bag.
 var bag_open := false
 var pause_root: Control
@@ -743,6 +747,30 @@ func _build_ui() -> void:
 	hand_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hand_row.visible = false
 	root.add_child(hand_row)
+
+	play_button = Button.new()
+	play_button.text = "PLAY"
+	play_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	play_button.offset_left = -170
+	play_button.offset_right = 170
+	play_button.offset_top = 40
+	play_button.offset_bottom = 150
+	play_button.add_theme_font_size_override("font_size", 52)
+	play_button.visible = false
+	play_button.pressed.connect(_on_play_pressed)
+	root.add_child(play_button)
+
+	retry_button = Button.new()
+	retry_button.text = "RETRY"
+	retry_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	retry_button.offset_left = -170
+	retry_button.offset_right = 170
+	retry_button.offset_top = -250
+	retry_button.offset_bottom = -130
+	retry_button.add_theme_font_size_override("font_size", 52)
+	retry_button.visible = false
+	retry_button.pressed.connect(_on_retry_pressed)
+	root.add_child(retry_button)
 
 	bag_button = Button.new()
 	bag_button.text = "See my bag"
@@ -963,6 +991,7 @@ func _reset() -> void:
 	moving_axis = 0
 	z_stretch = 1.0
 	over_time = -1.0
+	over_manual = false
 	view_scale = 1.0
 	upgrade_levels.clear()
 	cursed_taken.clear()
@@ -1015,6 +1044,8 @@ func _game_over() -> void:
 	over_from_y = tower.back()["pos"].y
 	over_duration = clampf(over_from_y * GAME_OVER_SECONDS_PER_UNIT, GAME_OVER_MIN_SECONDS, GAME_OVER_MAX_SECONDS)
 	over_time = 0.0
+	over_manual = false
+	over_cam_y = over_from_y
 	_update_ui()
 
 
@@ -1329,27 +1360,49 @@ func _update_ui() -> void:
 		upgrade_bar.value = clampf(score - last_upgrade, 0.0, next_upgrade - last_upgrade)
 	pause_button.visible = state == State.PLAYING
 	bag_button.visible = state == State.OVER and not bag_open
+	play_button.visible = state == State.READY
+	retry_button.visible = state == State.OVER and not bag_open
 	wish_button.visible = state == State.PLAYING and wish_points > 0
 	hand_row.visible = (state == State.PLAYING or state == State.READY) and not hand.is_empty()
 	wish_button.text = "WISH  %d" % wish_points
 	match state:
 		State.READY:
-			hint_label.text = "TAP TO START"
+			hint_label.text = ""
 		State.PLAYING:
 			hint_label.text = ""
 		State.OVER:
-			hint_label.text = "GAME OVER\nTap to retry"
+			hint_label.text = "GAME OVER"
 
 
 # ---------------------------------------------------------------- input ----
 
+func _on_play_pressed() -> void:
+	if state == State.READY:
+		_start()
+
+
+func _on_retry_pressed() -> void:
+	if state == State.OVER and not bag_open:
+		_reset()
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	var keyed := false
+	# Game over: drag up and down to look at other levels of the tower.
+	if state == State.OVER and event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0 and not bag_open:
+		var vp_h := maxf(get_viewport().get_visible_rect().size.y, 1.0)
+		var world_per_px := camera.size / vp_h / 0.8165  # The view is tilted: a height unit is ~0.82 screen units.
+		over_manual = true
+		over_cam_y = clampf(over_cam_y + event.relative.y * world_per_px, float(tower[0]["pos"].y), float(tower.back()["pos"].y))
+		return
 	var pressed := false
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		pressed = true  # Touch is emulated as mouse (see project.godot).
+		keyed = false
 	elif event is InputEventKey and event.pressed and not event.echo \
 			and (event.keycode == KEY_SPACE or event.keycode == KEY_ENTER):
 		pressed = true
+		keyed = true  # Space or enter still starts and retries (on a keyboard).
 	if not pressed:
 		return
 	# A second tap right after a placement is almost always a mistake: ignore it.
@@ -1360,7 +1413,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	match state:
 		State.READY:
-			_start()
+			if keyed:
+				_start()
 		State.PLAYING:
 			if moving_monster:
 				_monster_tap()
@@ -1369,7 +1423,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		State.UPGRADE, State.PAUSED:
 			pass  # Handled by the overlay's buttons.
 		State.OVER:
-			if not bag_open:
+			if keyed and not bag_open:
 				_reset()
 
 
@@ -3071,7 +3125,11 @@ func _update_camera(delta: float) -> void:
 		over_time += delta
 		var k := clampf(over_time / over_duration, 0.0, 1.0)
 		k = k * k * (3.0 - 2.0 * k)
-		target.y = lerpf(over_from_y, float(tower[0]["pos"].y), k)
+		if over_manual:
+			target.y = over_cam_y  # The player is sliding the view.
+		else:
+			target.y = lerpf(over_from_y, float(tower[0]["pos"].y), k)
+			over_cam_y = target.y
 		zoom_goal = GAME_OVER_ZOOM
 	view_scale = lerpf(view_scale, zoom_goal, clampf(delta * 2.0, 0.0, 1.0))
 	camera.size = base_size * view_scale
