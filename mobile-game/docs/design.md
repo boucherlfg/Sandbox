@@ -138,8 +138,8 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   bag for good) and gives you one more block option. A miss or imperfect placement leaves it in the bag.
 - **Block options**: each turn you are dealt as many blocks as you have options (you start with 1), drawn from the bag
   (lockdown and destiny still apply). If the bag runs out while dealing, it is refilled (minus the blocks already in
-  your hand) so you always get the full number. They show as the same cards as the other menus along the bottom of the
-  screen, in a row that scrolls sideways when it does not fit. The selected card is bigger and outlined. Tap a card to select it: the sliding block turns into it, keeping its
+  your hand) so you always get the full number. They show as compact cards (the same look as the upgrade cards) along the bottom of the
+  screen, in a row that scrolls sideways when it does not fit. The selected card is bigger, shows its description and is outlined; the others show an icon and a name. Tap a card to select it: the sliding block turns into it, keeping its
   place on the track. The options you did not play go back into the bag at random positions.
 - **Karma**: adds 1 karma block (plum) to the bag (unlimited picks). It scores as many points as the number of cursed
   blocks you have placed this run (0 if none yet), times the prism multiplier. A "CURSED n" label in the top left counts them.

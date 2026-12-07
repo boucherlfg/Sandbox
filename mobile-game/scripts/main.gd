@@ -753,7 +753,7 @@ func _build_ui() -> void:
 	hand_scroll.offset_left = 15
 	hand_scroll.offset_right = -15
 	hand_scroll.offset_bottom = -24
-	hand_scroll.custom_minimum_size = Vector2(0, 600)
+	hand_scroll.custom_minimum_size = Vector2(0, 330)
 	hand_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	hand_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	hand_scroll.mouse_filter = Control.MOUSE_FILTER_PASS  # Taps beside the cards still place the block.
@@ -762,7 +762,7 @@ func _build_ui() -> void:
 	hand_row = HBoxContainer.new()
 	hand_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hand_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	hand_row.add_theme_constant_override("separation", 14)
+	hand_row.add_theme_constant_override("separation", 10)
 	hand_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hand_scroll.add_child(hand_row)
 
@@ -1435,13 +1435,14 @@ func _type_card_info(type: int) -> Array:
 	return [str(BLOCK_NAMES.get(type, id.capitalize())), icon, _upgrade_color(id), _upgrade_desc(id)]
 
 
-## An option card: the same card as the other menus (a button here), bigger when it is the selected one.
+## An option card: the same look as an upgrade card but compact, bigger when it is the selected one.
 func _make_option_card(i: int) -> Button:
 	var info := _type_card_info(hand[i])
 	var color: Color = info[2]
 	var sel := i == hand_sel
+	var ink := _card_ink(color)
 	var card := Button.new()
-	card.custom_minimum_size = Vector2(250, 600) if sel else Vector2(216, 520)
+	card.custom_minimum_size = Vector2(250, 330) if sel else Vector2(130, 190)
 	card.size_flags_vertical = Control.SIZE_SHRINK_END
 	for key in ["normal", "hover", "pressed"]:
 		var sb := _card_style(color if key == "normal" else (color.lightened(0.15) if key == "hover" else color.darkened(0.15)))
@@ -1451,8 +1452,21 @@ func _make_option_card(i: int) -> Button:
 		card.add_theme_stylebox_override(key, sb)
 	card.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	card.pressed.connect(_select_option.bind(i))
-	var box := _card_content(str(info[0]), str(info[1]), color, "SELECTED" if sel else "", str(info[3]))
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
+	if str(info[1]) != "":
+		var icon := TextureRect.new()
+		icon.texture = load(str(info[1])) as Texture2D
+		icon.custom_minimum_size = Vector2(0, 110 if sel else 70)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(icon)
+	box.add_child(_card_label(str(info[0]).to_upper(), 22 if sel else 15, 1.0, ink))
+	if sel:
+		box.add_child(_card_label(str(info[3]), 17, 0.95, ink))
 	card.add_child(box)
 	return card
 
