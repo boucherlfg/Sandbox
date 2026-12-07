@@ -189,6 +189,8 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   The **Clutter** block (brown) is another bad outcome: when placed, it adds 1 normal block to your bag for good, so
   special blocks come up a little less often. It counts as a cursed block.
 Block choices are offered by score. New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
+  The **Shackle** block (dusty rose) is another bad outcome: when placed it is used up (removed from your bag for good).
+  If it was placed imperfectly, you also lose one block option (never below one). It scores like a normal block.
 
 ## Monetization
 None for now.

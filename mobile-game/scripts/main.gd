@@ -90,6 +90,10 @@ const MONSTER_HIT_REWARD := 2    # Paid when it is slain, per perfect tap: this 
 const CLUTTER_COLOR := Color(0.5, 0.42, 0.35)
 const CLUTTER_ICON := "res://art/clutter.svg"
 const CLUTTER_ADD := 1
+# Shackle: when placed it is used up (gone from the bag for good). If it was placed
+# imperfectly, you lose one block option (never going below one).
+const SHACKLE_COLOR := Color(0.58, 0.32, 0.42)
+const SHACKLE_ICON := "res://art/shackle.svg"
 const LOCKDOWN_COLOR := Color(0.82, 0.78, 0.62)
 const LOCKDOWN_ICON := "res://art/lockdown.svg"
 const LOCKDOWN_BLOCKS := 5
@@ -234,7 +238,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA, EXTRALIFE, DICE, MIDAS, ERASER, CLUTTER, DOCTOR, DESTINY, REAPER, ELITE, SOCIALIST, SPEED, LIGHTNING, RECYCLE, OPTION }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA, EXTRALIFE, DICE, MIDAS, ERASER, CLUTTER, DOCTOR, DESTINY, REAPER, ELITE, SOCIALIST, SPEED, LIGHTNING, RECYCLE, OPTION, SHACKLE }
 const BAG_START_NORMAL := 5
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -299,6 +303,7 @@ const BAD_OUTCOMES := [
 	{ "type": BlockType.SMALL, "count": 1, "name": "Small", "icon": SMALL_ICON },
 	{ "type": BlockType.MONSTER, "count": 1, "name": "Monster", "icon": MONSTER_ICON },
 	{ "type": BlockType.CLUTTER, "count": 1, "name": "Clutter", "icon": CLUTTER_ICON },
+	{ "type": BlockType.SHACKLE, "count": 1, "name": "Shackle", "icon": SHACKLE_ICON },
 ]
 const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
@@ -528,6 +533,7 @@ var moving_dice := false
 var moving_midas := false
 var moving_eraser := false
 var moving_clutter := false
+var moving_shackle := false
 var moving_doctor := false
 var moving_destiny := false
 var moving_reaper := false
@@ -1088,6 +1094,8 @@ func _cursed_card_color(type: int) -> Color:
 			return MONSTER_COLOR
 		BlockType.CLUTTER:
 			return CLUTTER_COLOR
+		BlockType.SHACKLE:
+			return SHACKLE_COLOR
 	return Color(0.35, 0.35, 0.4)
 
 
@@ -1414,6 +1422,7 @@ func _spawn_moving(forced_type := -1) -> void:
 	moving_midas = type == BlockType.MIDAS
 	moving_eraser = type == BlockType.ERASER
 	moving_clutter = type == BlockType.CLUTTER
+	moving_shackle = type == BlockType.SHACKLE
 	moving_type = type
 	moving_doctor = type == BlockType.DOCTOR
 	moving_destiny = type == BlockType.DESTINY
@@ -1491,6 +1500,8 @@ func _spawn_moving(forced_type := -1) -> void:
 		block_color = ERASER_COLOR
 	elif moving_clutter:
 		block_color = CLUTTER_COLOR
+	elif moving_shackle:
+		block_color = SHACKLE_COLOR
 	elif moving_doctor:
 		block_color = DOCTOR_COLOR
 	elif moving_destiny:
@@ -1745,8 +1756,21 @@ func _place() -> void:
 		lockdown_left = LOCKDOWN_BLOCKS  # Placing another one restarts the count, it doesn't add up.
 	if moving_blackhole:
 		blackholes.append(new_pos)  # Final position, after any snap.
-	if moving_negative or moving_lockdown or moving_small or moving_monster or moving_clutter:
+	if moving_negative or moving_lockdown or moving_small or moving_monster or moving_clutter or moving_shackle:
 		cursed_placed += 1
+	if moving_shackle:
+		# Used up: gone from the bag for good. Placed imperfectly, it also costs you an option.
+		var shackle_left := _bag_count(BlockType.SHACKLE) - 1
+		if shackle_left > 0:
+			bag_template[BlockType.SHACKLE] = shackle_left
+		else:
+			bag_template.erase(BlockType.SHACKLE)
+		while bag.count(BlockType.SHACKLE) > maxi(shackle_left, 0):
+			bag.remove_at(bag.find(BlockType.SHACKLE))
+		cursed_taken["Shackle"] = maxi(int(cursed_taken.get("Shackle", 0)) - 1, 0)
+		if not perfect_placed and option_count > 1:
+			option_count -= 1
+			_show_toast("SHACKLE  -1 BLOCK OPTION", SHACKLE_COLOR)
 	if moving_clutter:
 		_add_to_bag(BlockType.NORMAL, CLUTTER_ADD)
 	midas_stack = midas_stack + 1 if moving_midas else 0  # Used up, unless this block is a Midas too: they accumulate.
@@ -2335,6 +2359,8 @@ func _cursed_desc(card_name: String) -> String:
 			return "The next %d blocks are guaranteed normal." % LOCKDOWN_BLOCKS
 		"Monster":
 			return "Takes %d hit to place." % MONSTER_TAPS
+		"Shackle":
+			return "When placed, the block is removed from your bag. If placed imperfectly, you lose a block option (never below one)."
 		"Clutter":
 			return "When placed, adds a normal block to your bag."
 	return ""
@@ -2683,6 +2709,8 @@ func _icon_for_color(color: Color) -> String:
 		return SMALL_ICON
 	if color == CLUTTER_COLOR:
 		return CLUTTER_ICON
+	if color == SHACKLE_COLOR:
+		return SHACKLE_ICON
 	if color == MONSTER_COLOR:
 		return MONSTER_ICON
 	return ""
