@@ -2676,9 +2676,7 @@ func _make_upgrade_card(id: String) -> Button:
 	card.add_theme_stylebox_override("pressed", _card_style(color.darkened(0.15)))
 	card.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	card.pressed.connect(_on_upgrade_chosen.bind(id))
-	var level_text := "LEVEL %d" % (level + 1)
-	if int(def["max_level"]) != UNLIMITED:
-		level_text += "/%d" % def["max_level"]
+	var level_text := "x%d" % (level + 1)  # How many you will have after taking it.
 	var box := _card_content(str(def["name"]), str(def["icon"]), color, level_text, _upgrade_desc(id))
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
 	card.add_child(box)
@@ -2712,8 +2710,14 @@ func _card_content(card_name: String, icon_path: String, color: Color, tag: Stri
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_child(icon)
 	box.add_child(_card_label(card_name.to_upper(), 24, 1.0, ink))
-	box.add_child(_card_label(tag, 18, 0.7, ink))
 	box.add_child(_card_label(desc, 20, 0.95, ink))
+	# The count ("x3") sits at the bottom of the card.
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(spacer)
+	if tag != "":
+		box.add_child(_card_label(tag, 30, 0.85, ink))
 	return box
 
 

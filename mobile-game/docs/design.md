@@ -244,3 +244,6 @@ Like keywords in Magic: card text uses two short words that always mean the same
   then lasts while visible (Magnet, Crit). Prism and Cold's multiplier are auras too.
 Effects without a keyword read "When placed, ...". A note under the cards in the upgrade offer, pause menu, game over bag and
 codex explains both words.
+
+The count on a card ("x3") is shown at the bottom of the card, in the upgrade offer (how many you will have after taking
+it), the pause menu and the game over bag. There are no levels any more.
