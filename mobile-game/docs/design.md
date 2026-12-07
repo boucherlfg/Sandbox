@@ -223,3 +223,9 @@ None for now.
 The slide speed is 2.5 x 3^(blocks / 50), multiplied by the slows (cold blocks, used extra lives) and the speed boost,
 and only then capped at 20. Slows therefore only delay when the game reaches the ceiling; they can never hold it below
 the ceiling forever.
+
+## HUD and menus
+
+The HUD (score, best, upgrade progress, status labels, pause and wish buttons, block option cards) is only shown while
+playing. It is hidden on the title screen, in the upgrade offer, in the pause menu and at game over, so those menus only show
+their own buttons and cards. The game over screen shows "GAME OVER" with your final score and the best score under it.

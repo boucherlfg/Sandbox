@@ -602,6 +602,7 @@ var hand_sel := 0              # Which option is sliding.
 var draw_from_bag := true      # Whether the last _draw_block_type() came out of the bag.
 var hand_row: HBoxContainer
 var hand_scroll: ScrollContainer
+var hud_layer: Control  # The HUD: hidden while a menu is open (title, upgrade, pause, game over).
 var last_tap_msec := 0
 var special_history: Array = []  # Replayable special blocks placed this run: { type, perfect, points }.
 var run_gen := 0  # Bumped on every restart so old lightning strikes stop.
@@ -972,6 +973,15 @@ func _build_ui() -> void:
 	curse_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(curse_flash)
 
+	# Everything that is HUD (not a menu button) goes in one layer, shown only while playing.
+	hud_layer = Control.new()
+	hud_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(hud_layer)
+	root.move_child(hud_layer, score_label.get_index())
+	for hud_node in [score_label, best_label, pause_button, wish_button, hand_scroll, upgrade_label, upgrade_bar, lockdown_label, hud_box]:
+		hud_node.reparent(hud_layer, false)
+
 	hint_label = Label.new()
 	hint_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	hint_label.offset_top = -260
@@ -1139,6 +1149,7 @@ func _pause() -> void:
 		return
 	state = State.PAUSED
 	get_tree().paused = true
+	hud_layer.visible = false
 	pause_button.visible = false
 	for c in pause_box.get_children():
 		c.queue_free()
@@ -1535,6 +1546,7 @@ func _hud_label(parent: Control, color: Color) -> Label:
 
 
 func _update_ui() -> void:
+	hud_layer.visible = state == State.PLAYING
 	score_label.text = _fmt_points(score)
 	best_label.text = "BEST  %s" % _fmt_points(best)
 	# Progress toward the next upgrade offer (hidden once every upgrade is maxed).
@@ -1552,7 +1564,7 @@ func _update_ui() -> void:
 	retry_button.visible = state == State.OVER and not bag_open and not codex_open
 	codex_button.visible = (state == State.READY or state == State.OVER) and not bag_open and not codex_open
 	wish_button.visible = state == State.PLAYING and wish_points > 0
-	hand_scroll.visible = (state == State.PLAYING or state == State.READY) and not hand.is_empty()
+	hand_scroll.visible = state == State.PLAYING and not hand.is_empty()
 	wish_button.text = "WISH  %d" % wish_points
 	match state:
 		State.READY:
@@ -1560,7 +1572,7 @@ func _update_ui() -> void:
 		State.PLAYING:
 			hint_label.text = ""
 		State.OVER:
-			hint_label.text = "GAME OVER"
+			hint_label.text = "GAME OVER\nSCORE  %s\nBEST  %s" % [_fmt_points(score), _fmt_points(best)]
 
 
 # ---------------------------------------------------------------- input ----
@@ -2550,6 +2562,7 @@ func _offer_upgrades(title_text: String = "CHOOSE A BLOCK") -> bool:
 	upgrade_box.add_child(skip)
 
 	state = State.UPGRADE
+	hud_layer.visible = false
 	pause_button.visible = false
 	hint_label.text = ""
 	upgrade_root.visible = true
