@@ -239,3 +239,12 @@ their own buttons and cards. The game over screen shows "GAME OVER" with your fi
 
 The count on a card ("x3") is shown at the bottom of the card, in the upgrade offer (how many you will have after taking
 it), the pause menu and the game over bag. There are no levels any more.
+
+## Sound
+
+Sound effects are synthesized in code (`scripts/sfx.gd`, no audio files): short tones and noise bursts built into
+AudioStreamWAV at startup and played through a pool of 8 players, so they overlap and keep playing in menus.
+Sounds: a thud for a normal placement, a duller one for a cut, a chime for a perfect placement that climbs a pentatonic scale
+with your perfect streak, game over (falling tones), the upgrade offer and pick, wish, extra life, lucky, bomb, lightning,
+monster hit, a card added to your bag, option select, and menu clicks. A SOUND ON/OFF button (top left of the title and
+game over screens, under CODEX) mutes everything; the choice is saved with the other settings.

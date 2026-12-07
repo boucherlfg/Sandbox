@@ -51,6 +51,7 @@ const ZOOM_COLOR := Color(1.0, 0.6, 0.25)
 # perfectly, before the other modifiers.
 const PERFECT_PLACE_MULT := 2.0
 const BuildInfo := preload("res://scripts/build_info.gd")
+const Sfx := preload("res://scripts/sfx.gd")
 const ZOOM_STRETCH_STEP := 0.15  # Of the initial size, added by each zoom block.
 const ZOOM_STRETCH_TIME := 0.25  # Seconds for existing blocks to grow.
 
@@ -573,6 +574,9 @@ var stat_best_streak := 0           # Longest streak of perfect placements.
 var stat_best_block := 0.0          # Most points from a single block.
 var stat_runs := 0                  # Runs played.
 var codex_open := false
+var sfx: Sfx             # Sound effects (sfx.gd).
+var sound_on := true     # Saved: the sound toggle.
+var sound_button: Button
 var codex_button: Button
 var perfect_mult := 1.0  # Multiplier on every block's points; perfect blocks placed perfectly raise it for the rest of the run.
 
@@ -724,7 +728,10 @@ var upgrade_bar: ProgressBar
 
 
 func _ready() -> void:
+	sfx = Sfx.new()
+	add_child(sfx)
 	_load_best()
+	sfx.enabled = sound_on
 	_build_world()
 	_build_ui()
 	_setup_vfx()
@@ -860,6 +867,17 @@ func _build_ui() -> void:
 	codex_button.visible = false
 	codex_button.pressed.connect(_open_codex)
 	root.add_child(codex_button)
+
+	sound_button = Button.new()
+	sound_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	sound_button.offset_left = 16
+	sound_button.offset_right = 216
+	sound_button.offset_top = 106
+	sound_button.offset_bottom = 186
+	sound_button.add_theme_font_size_override("font_size", 28)
+	sound_button.visible = false
+	sound_button.pressed.connect(_toggle_sound)
+	root.add_child(sound_button)
 
 	retry_button = Button.new()
 	retry_button.text = "RETRY"
@@ -1159,8 +1177,10 @@ func _game_over() -> void:
 		moving = null
 		_spawn_moving()
 		_show_toast("EXTRA LIFE USED", Color(1.0, 0.7, 0.78))
+		sfx.play("life")
 		return
 	state = State.OVER
+	sfx.play("over")
 	# The block you missed with just falls away.
 	if moving:
 		_make_debris(moving.global_position, moving_size, moving.get_meta("color"))
@@ -1270,6 +1290,7 @@ func _discover_type(type: int) -> void:
 
 ## The codex: your best stats and a card for every block you have discovered (the rest stay hidden).
 func _open_codex() -> void:
+	sfx.play("click")
 	if state != State.READY and state != State.OVER:
 		return
 	codex_open = true
@@ -1429,6 +1450,7 @@ func _pause_row(icon_path: String, text: String) -> HBoxContainer:
 func _show_bag() -> void:
 	if state != State.OVER:
 		return
+	sfx.play("click")
 	bag_open = true
 	bag_button.visible = false
 	for c in pause_box.get_children():
@@ -1475,6 +1497,7 @@ func _use_wish() -> void:
 	if state != State.PLAYING or wish_points <= 0 or moving == null or hand.is_empty():
 		return
 	wish_points -= 1
+	sfx.play("wish")
 	if hand_bag[hand_sel]:
 		bag.insert(0, hand[hand_sel])
 	var t := _draw_block_type()
@@ -1492,6 +1515,7 @@ func _select_option(i: int) -> void:
 	if (state != State.PLAYING and state != State.READY) or moving == null or i == hand_sel or i >= hand.size():
 		return
 	hand_sel = i
+	sfx.play("tick")
 	_swap_moving(hand[i])
 	_refresh_hand()
 
@@ -1637,6 +1661,8 @@ func _update_ui() -> void:
 	play_button.visible = state == State.READY and not codex_open
 	retry_button.visible = state == State.OVER and not bag_open and not codex_open
 	codex_button.visible = (state == State.READY or state == State.OVER) and not bag_open and not codex_open
+	sound_button.visible = codex_button.visible
+	sound_button.text = "SOUND ON" if sound_on else "SOUND OFF"
 	wish_button.visible = state == State.PLAYING and wish_points > 0
 	hand_scroll.visible = state == State.PLAYING and not hand.is_empty()
 	wish_button.text = "WISH  %d" % wish_points
@@ -1652,12 +1678,22 @@ func _update_ui() -> void:
 
 # ---------------------------------------------------------------- input ----
 
+func _toggle_sound() -> void:
+	sound_on = not sound_on
+	sfx.enabled = sound_on
+	sfx.play("click")
+	_save_best()
+	_update_ui()
+
+
 func _on_play_pressed() -> void:
+	sfx.play("click")
 	if state == State.READY:
 		_start()
 
 
 func _on_retry_pressed() -> void:
+	sfx.play("click")
 	if state == State.OVER and not bag_open and not codex_open:
 		_reset()
 
@@ -1908,6 +1944,7 @@ func _monster_cut(delta: float) -> void:
 ## miss cuts it, and every perfect tap is paid out when
 ## it is slain. The last tap places it like a normal block.
 func _monster_tap() -> void:
+	sfx.play("hit")
 	var top_pos: Vector3 = tower.back()["pos"]
 	var delta: float = moving.position[_vi()] - top_pos[_vi()]
 	var perfect := absf(delta) <= PERFECT_TOLERANCE or absf(delta) <= _magnet_snap_range()
@@ -1993,6 +2030,10 @@ func _place() -> void:
 	var magnet_snap := absf(delta) <= _magnet_snap_range()
 	var perfect_placed := absf(delta) <= PERFECT_TOLERANCE or magnet_snap
 	perfect_streak = perfect_streak + 1 if perfect_placed else 0
+	if perfect_placed:
+		sfx.perfect(perfect_streak)
+	else:
+		sfx.play("cut")
 	stat_best_streak = maxi(stat_best_streak, perfect_streak)
 	# Placed perfectly, every block scores x2 on its own points, before any other modifier
 	# (prisms, midas, bonuses and the jackpot pot are added or applied on top).
@@ -2003,6 +2044,7 @@ func _place() -> void:
 	if lucky_chance > 0.0 and randf() < lucky_chance:
 		base_x *= LUCKY_MULT  # A lucky block: it scores more, before the other modifiers.
 		_show_toast("LUCKY!  x%d" % int(LUCKY_MULT), LUCKY_COLOR)
+		sfx.play("lucky")
 	points *= base_x
 	if perfect_placed:
 		# Perfect: snap onto the tower and keep full size. Only a perfect block
@@ -2243,6 +2285,7 @@ func _lightning(upto: int, depth: int, budget: Array) -> void:
 
 ## Repeats the effect of one earlier special block (`entry` sits at `index` in the history).
 func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> void:
+	sfx.play("zap")
 	var type: int = entry["type"]
 	var perfect: bool = entry["perfect"]
 	var mult := _mult_without_perfect() * perfect_mult
@@ -2420,6 +2463,7 @@ func _demolish(bomb: MeshInstance3D, color: Color) -> bool:
 	var n := mini(BOMB_BLOCKS, tower.size() - 2)  # The foundation (index 0) is never removed.
 	if n <= 0:
 		return false
+	sfx.play("boom")
 	var bomb_entry: Dictionary = tower.pop_back()
 	var gained := 0.0
 	for i in n:
@@ -2527,6 +2571,7 @@ func _add_to_bag(type: int, count: int) -> void:
 
 ## Queues a pop-up card for a block that was just added to the bag.
 func _announce_gain(type: int) -> void:
+	sfx.play("gain")
 	gain_queue.append(type)
 	if not gain_busy:
 		_gain_next()
@@ -2654,6 +2699,7 @@ func _offer_upgrades(title_text: String = "CHOOSE A BLOCK") -> bool:
 	upgrade_box.add_child(skip)
 
 	state = State.UPGRADE
+	sfx.play("offer")
 	hud_layer.visible = false
 	pause_button.visible = false
 	hint_label.text = ""
@@ -2935,6 +2981,8 @@ func _show_toast(text: String, color := Color(1, 1, 1, 0.9)) -> void:
 
 
 func _on_upgrade_chosen(id: String) -> void:
+	if id != "":
+		sfx.play("pick")
 	if id != "":
 		if id != "curse":  # A curse is listed by the blocks it gives (see _apply_curse).
 			upgrade_levels[id] = int(upgrade_levels.get(id, 0)) + 1
@@ -3564,6 +3612,7 @@ func _load_best() -> void:
 		stat_best_streak = int(cfg.get_value("stats", "streak", 0))
 		stat_best_block = float(cfg.get_value("stats", "block_points", 0.0))
 		stat_runs = int(cfg.get_value("stats", "runs", 0))
+		sound_on = bool(cfg.get_value("settings", "sound", true))
 		for key in cfg.get_value("codex", "discovered", []):
 			discovered[str(key)] = true
 
@@ -3575,5 +3624,6 @@ func _save_best() -> void:
 	cfg.set_value("stats", "streak", stat_best_streak)
 	cfg.set_value("stats", "block_points", stat_best_block)
 	cfg.set_value("stats", "runs", stat_runs)
+	cfg.set_value("settings", "sound", sound_on)
 	cfg.set_value("codex", "discovered", discovered.keys())
 	cfg.save(SAVE_PATH)
