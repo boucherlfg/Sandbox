@@ -628,6 +628,7 @@ var hand_sel := 0              # Which option is sliding.
 var draw_from_bag := true      # Whether the last _draw_block_type() came out of the bag.
 var hand_row: HBoxContainer
 var hand_scroll: ScrollContainer
+var over_label: Label
 var hud_layer: Control  # The HUD: hidden while a menu is open (title, upgrade, pause, game over).
 var last_tap_msec := 0
 var special_history: Array = []  # Replayable special blocks placed this run: { type, perfect, points }.
@@ -1018,6 +1019,21 @@ func _build_ui() -> void:
 	hint_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.9))
 	hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(hint_label)
+
+	# Game over summary, at the top so it never sits under the buttons.
+	over_label = Label.new()
+	over_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	over_label.offset_top = 130
+	over_label.offset_bottom = 400
+	over_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	over_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	over_label.add_theme_font_size_override("font_size", 52)
+	over_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.92))
+	over_label.add_theme_constant_override("outline_size", 8)
+	over_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.35))
+	over_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	over_label.visible = false
+	root.add_child(over_label)
 
 
 	# Upgrade-choice overlay (hidden until a choice is offered).
@@ -1605,6 +1621,7 @@ func _hud_label(parent: Control, color: Color) -> Label:
 
 func _update_ui() -> void:
 	hud_layer.visible = state == State.PLAYING
+	over_label.visible = state == State.OVER and not bag_open and not codex_open
 	score_label.text = _fmt_points(score)
 	best_label.text = "BEST  %s" % _fmt_points(best)
 	# Progress toward the next upgrade offer (hidden once every upgrade is maxed).
@@ -1630,7 +1647,8 @@ func _update_ui() -> void:
 		State.PLAYING:
 			hint_label.text = ""
 		State.OVER:
-			hint_label.text = "GAME OVER\nSCORE  %s\nBEST  %s" % [_fmt_points(score), _fmt_points(best)]
+			hint_label.text = ""
+			over_label.text = "GAME OVER\nSCORE  %s\nBEST  %s" % [_fmt_points(score), _fmt_points(best)]
 
 
 # ---------------------------------------------------------------- input ----
