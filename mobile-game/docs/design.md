@@ -139,9 +139,12 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
 - **Precision**: adds 1 precision block to the bag (unlimited picks). It is the metal block: shiny steel. When placed
   (perfectly or not), it raises the perfect placement multiplier (the x2 every block gets for a perfect placement) by +1 for
   the rest of the run (x3, x4...), and scores with the new value itself if it was placed perfectly. The block stays in the bag.
-- **Crit**: adds 1 crit block (fire red) to the bag (unlimited picks). Once placed, while it is visible on screen, it adds
+- **Crit**: adds 1 crit block (fire red) to the bag (unlimited picks). Placed perfectly, while it is visible on screen, it adds
   +10 to the perfect placement multiplier (x2 base, so x12 with one crit visible; several add up). It takes effect for
-  the blocks placed after it. A lightning strike on it counts as one more crit while visible. Otherwise a normal block.
+  the blocks placed after it. A perfect lightning strike on it counts as one more crit while visible. Otherwise a normal block.
+- **Lucky**: adds 1 lucky block (clover green) to the bag (unlimited picks). When placed, it adds +1% to your lucky chance for
+  the rest of the run. Every block you place then has that chance to score 5x (applied with the perfect placement
+  multiplier, before the other modifiers; "LUCKY! x5" pops up). The chance builds from the blocks after the lucky one.
 - **Block options**: each turn you are dealt as many blocks as you have options (you start with 1), drawn from the bag
   (lockdown and destiny still apply). If the bag runs out while dealing, it is refilled (minus the blocks already in
   your hand) so you always get the full number. They show as compact cards (the same look as the upgrade cards) along the bottom of the
