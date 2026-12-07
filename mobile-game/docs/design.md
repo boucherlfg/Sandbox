@@ -31,6 +31,12 @@ The camera zooms back to normal size and glides slowly from the top of the tower
 seconds, longer for taller towers) so you can admire it. Dragging up or down at any time (also during the glide) slides
 the view along the tower to look at other levels. A RETRY button restarts (tapping the screen no longer does). The title
 screen has a PLAY button instead of "tap to start". Space/Enter still start and retry on a keyboard.
+**Codex and saved bests.** A CODEX button (top left of the title and game over screens) opens the codex: your best stats
+(high score, tallest tower, longest perfect streak, best single block, runs played) and a card for every block you
+have discovered, shown as a grid that scrolls up and down. Undiscovered blocks are dark "?" cards. A block is discovered
+the first time it is offered on an upgrade card, added to your bag or dealt to you. All of it is saved on the device
+(`user://save.cfg`) and kept between runs.
+
 A "See my bag" button on the game over screen shows your blocks with the same scrolling cards as the pause menu
 and closes again.
 

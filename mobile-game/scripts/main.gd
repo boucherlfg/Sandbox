@@ -505,6 +505,14 @@ var score := 0.0 # Points shown to the player (and saved as the best). Can be fr
 var removed_height := 0  # Blocks demolished by bombs this run; the speed forgets them.
 var blocks := 0  # Blocks placed; drives speed, colors and when upgrades are offered.
 var best := 0.0
+# Saved between runs: the codex and the other "best" stats.
+var discovered: Dictionary = {}     # codex key (block id) -> true
+var stat_best_blocks := 0           # Tallest tower (blocks placed).
+var stat_best_streak := 0           # Longest streak of perfect placements.
+var stat_best_block := 0.0          # Most points from a single block.
+var stat_runs := 0                  # Runs played.
+var codex_open := false
+var codex_button: Button
 var perfect_mult := 1.0  # Multiplier on every block's points; perfect blocks placed perfectly raise it for the rest of the run.
 
 # Tower bookkeeping: each entry is { "pos": Vector3 (center), "size": Vector2 (x, z) }.
@@ -760,6 +768,18 @@ func _build_ui() -> void:
 	play_button.pressed.connect(_on_play_pressed)
 	root.add_child(play_button)
 
+	codex_button = Button.new()
+	codex_button.text = "CODEX"
+	codex_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	codex_button.offset_left = 16
+	codex_button.offset_right = 216
+	codex_button.offset_top = 16
+	codex_button.offset_bottom = 96
+	codex_button.add_theme_font_size_override("font_size", 32)
+	codex_button.visible = false
+	codex_button.pressed.connect(_open_codex)
+	root.add_child(codex_button)
+
 	retry_button = Button.new()
 	retry_button.text = "RETRY"
 	retry_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -956,6 +976,7 @@ func _reset() -> void:
 	get_tree().paused = false
 	pause_root.visible = false
 	bag_open = false
+	codex_open = false
 	for c in tower_root.get_children():
 		c.queue_free()
 	tower.clear()
@@ -1039,7 +1060,9 @@ func _game_over() -> void:
 		moving = null
 	if score > best:
 		best = score
-		_save_best()
+	stat_best_blocks = maxi(stat_best_blocks, blocks)
+	stat_runs += 1
+	_save_best()
 	# Start the slow fly-down the tower so you can admire it.
 	over_from_y = tower.back()["pos"].y
 	over_duration = clampf(over_from_y * GAME_OVER_SECONDS_PER_UNIT, GAME_OVER_MIN_SECONDS, GAME_OVER_MAX_SECONDS)
@@ -1116,6 +1139,115 @@ func _owned_cards_view() -> Control:
 		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		scroll.add_child(cards)
 		return scroll
+
+
+## Marks a block as seen for good (shown in the codex from now on).
+func _discover_id(id: String) -> void:
+	if discovered.has(id):
+		return
+	discovered[id] = true
+	_save_best()
+
+
+func _discover_type(type: int) -> void:
+	if type == BlockType.NORMAL:
+		return
+	for outcome in BAD_OUTCOMES:
+		if int(outcome["type"]) == type:
+			_discover_id(str(outcome["name"]).to_lower())
+			return
+	_discover_id(BlockType.keys()[type].to_lower())
+
+
+## The codex: your best stats and a card for every block you have discovered (the rest stay hidden).
+func _open_codex() -> void:
+	if state != State.READY and state != State.OVER:
+		return
+	codex_open = true
+	codex_button.visible = false
+	play_button.visible = false
+	retry_button.visible = false
+	bag_button.visible = false
+	for c in pause_box.get_children():
+		c.queue_free()
+	var title := Label.new()
+	title.text = "CODEX"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 52)
+	pause_box.add_child(title)
+	var stats := Label.new()
+	stats.text = "HIGH SCORE  %s\nTALLEST TOWER  %d blocks\nLONGEST PERFECT STREAK  %d\nBEST SINGLE BLOCK  %s\nRUNS PLAYED  %d" % [
+		_fmt_points(best), stat_best_blocks, stat_best_streak, _fmt_points(stat_best_block), stat_runs]
+	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stats.add_theme_font_size_override("font_size", 26)
+	pause_box.add_child(stats)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	var total := 0
+	var found := 0
+	for id in UPGRADES:
+		if id == "curse":
+			continue
+		total += 1
+		if discovered.has(id):
+			found += 1
+			grid.add_child(_make_owned_card(str(UPGRADES[id]["name"]), str(UPGRADES[id]["icon"]), _upgrade_color(id), "", _upgrade_desc(id)))
+		else:
+			grid.add_child(_make_hidden_card())
+	for outcome in BAD_OUTCOMES:
+		total += 1
+		if discovered.has(str(outcome["name"]).to_lower()):
+			found += 1
+			grid.add_child(_make_owned_card(str(outcome["name"]), str(outcome["icon"]), _cursed_card_color(int(outcome["type"])), "CURSED", _cursed_desc(str(outcome["name"]))))
+		else:
+			grid.add_child(_make_hidden_card())
+	var count := Label.new()
+	count.text = "%d / %d discovered" % [found, total]
+	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	count.add_theme_font_size_override("font_size", 28)
+	count.modulate = Color(1, 1, 1, 0.7)
+	pause_box.add_child(count)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(3 * 216.0 + 2 * 14.0 + 16.0, 640)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.add_child(grid)
+	pause_box.add_child(scroll)
+	var close := Button.new()
+	close.text = "Close"
+	close.custom_minimum_size = Vector2(300, 90)
+	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	close.add_theme_font_size_override("font_size", 34)
+	close.pressed.connect(_close_codex)
+	pause_box.add_child(close)
+	pause_root.visible = true
+
+
+func _close_codex() -> void:
+	codex_open = false
+	pause_root.visible = false
+	_update_ui()
+
+
+## A card that has not been discovered yet: nothing but a question mark.
+func _make_hidden_card() -> PanelContainer:
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(216, 520)
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	var sb := _card_style(Color(0.16, 0.17, 0.22))
+	sb.set_content_margin_all(12)
+	card.add_theme_stylebox_override("panel", sb)
+	var q := Label.new()
+	q.text = "?"
+	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	q.add_theme_font_size_override("font_size", 120)
+	q.modulate = Color(1, 1, 1, 0.25)
+	q.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(q)
+	return card
 
 
 ## Card color of a cursed block: the color it has in the game.
@@ -1359,9 +1491,10 @@ func _update_ui() -> void:
 		upgrade_bar.max_value = next_upgrade - last_upgrade
 		upgrade_bar.value = clampf(score - last_upgrade, 0.0, next_upgrade - last_upgrade)
 	pause_button.visible = state == State.PLAYING
-	bag_button.visible = state == State.OVER and not bag_open
-	play_button.visible = state == State.READY
-	retry_button.visible = state == State.OVER and not bag_open
+	bag_button.visible = state == State.OVER and not bag_open and not codex_open
+	play_button.visible = state == State.READY and not codex_open
+	retry_button.visible = state == State.OVER and not bag_open and not codex_open
+	codex_button.visible = (state == State.READY or state == State.OVER) and not bag_open and not codex_open
 	wish_button.visible = state == State.PLAYING and wish_points > 0
 	hand_row.visible = (state == State.PLAYING or state == State.READY) and not hand.is_empty()
 	wish_button.text = "WISH  %d" % wish_points
@@ -1382,14 +1515,14 @@ func _on_play_pressed() -> void:
 
 
 func _on_retry_pressed() -> void:
-	if state == State.OVER and not bag_open:
+	if state == State.OVER and not bag_open and not codex_open:
 		_reset()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	var keyed := false
 	# Game over: drag up and down to look at other levels of the tower.
-	if state == State.OVER and event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0 and not bag_open:
+	if state == State.OVER and event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0 and not bag_open and not codex_open:
 		var vp_h := maxf(get_viewport().get_visible_rect().size.y, 1.0)
 		var world_per_px := camera.size / vp_h / 0.8165  # The view is tilted: a height unit is ~0.82 screen units.
 		over_manual = true
@@ -1413,7 +1546,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	match state:
 		State.READY:
-			if keyed:
+			if keyed and not codex_open:
 				_start()
 		State.PLAYING:
 			if moving_monster:
@@ -1423,7 +1556,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		State.UPGRADE, State.PAUSED:
 			pass  # Handled by the overlay's buttons.
 		State.OVER:
-			if keyed and not bag_open:
+			if keyed and not bag_open and not codex_open:
 				_reset()
 
 
@@ -1471,6 +1604,7 @@ func _spawn_moving(forced_type := -1) -> void:
 	moving_clutter = type == BlockType.CLUTTER
 	moving_shackle = type == BlockType.SHACKLE
 	moving_type = type
+	_discover_type(type)
 	moving_doctor = type == BlockType.DOCTOR
 	moving_destiny = type == BlockType.DESTINY
 	moving_reaper = type == BlockType.REAPER
@@ -1700,6 +1834,7 @@ func _place() -> void:
 	var magnet_snap := absf(delta) <= _magnet_snap_range()
 	var perfect_placed := absf(delta) <= PERFECT_TOLERANCE or magnet_snap
 	perfect_streak = perfect_streak + 1 if perfect_placed else 0
+	stat_best_streak = maxi(stat_best_streak, perfect_streak)
 	# Placed perfectly, every block scores x2 on its own points, before any other modifier
 	# (prisms, midas, bonuses and the jackpot pot are added or applied on top).
 	var base_x := PERFECT_PLACE_MULT if perfect_placed else 1.0
@@ -1782,6 +1917,7 @@ func _place() -> void:
 	if moving_negative:
 		points = -float(base_points * base_x * prism_mult * NEGATIVE_MULT)
 	score = maxf(score + points, 0.0)  # The score never drops below zero.
+	stat_best_block = maxf(stat_best_block, points)
 	if moving_doctor and perfect_placed:
 		new_size += (tower[0]["size"] as Vector2) * (DOCTOR_GROWTH + DOCTOR_GROWTH_PER_LIFE * lives)  # A share of the initial size, not of the current one.
 	var placed := _add_tower_block(new_pos, new_size, blocks, color)
@@ -2184,6 +2320,7 @@ func _draw_block_type() -> int:
 
 ## Adds blocks to the bag permanently and to the current round right away.
 func _add_to_bag(type: int, count: int) -> void:
+	_discover_type(type)
 	bag_template[type] = int(bag_template.get(type, 0)) + count
 	for n in count:
 		bag.append(type)
@@ -2292,6 +2429,8 @@ func _offer_upgrades(title_text: String = "CHOOSE A BLOCK") -> bool:
 		return false
 	available.shuffle()
 	available = available.slice(0, CHOICES_PER_OFFER)
+	for offered in available:
+		_discover_id(str(offered))
 
 	for c in upgrade_box.get_children():
 		c.queue_free()
@@ -3157,9 +3296,20 @@ func _load_best() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) == OK:
 		best = float(cfg.get_value("game", "best", 0.0))
+		stat_best_blocks = int(cfg.get_value("stats", "blocks", 0))
+		stat_best_streak = int(cfg.get_value("stats", "streak", 0))
+		stat_best_block = float(cfg.get_value("stats", "block_points", 0.0))
+		stat_runs = int(cfg.get_value("stats", "runs", 0))
+		for key in cfg.get_value("codex", "discovered", []):
+			discovered[str(key)] = true
 
 
 func _save_best() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("game", "best", best)
+	cfg.set_value("stats", "blocks", stat_best_blocks)
+	cfg.set_value("stats", "streak", stat_best_streak)
+	cfg.set_value("stats", "block_points", stat_best_block)
+	cfg.set_value("stats", "runs", stat_runs)
+	cfg.set_value("codex", "discovered", discovered.keys())
 	cfg.save(SAVE_PATH)
