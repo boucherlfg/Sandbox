@@ -2789,7 +2789,7 @@ func _upgrade_desc(id: String) -> String:
 		"sacrifice":
 			return "When placed, you get extra points for what it cuts off. The more it cuts, the more it pays."
 		"blackhole":
-			return "When placed, later blocks slow down as they near its center."
+			return "Aura: later blocks slow down as they near its center. Several multiply."
 		"jackpot":
 			return "When placed, you have %d%% to win the pot. Otherwise, the score is added to the pot. The pot is worth +1x per miss." % int(JACKPOT_CHANCE * 100.0)
 		"hand":
@@ -3335,9 +3335,24 @@ func _visible_count(key: String) -> int:
 
 
 ## Speed multiplier from all cold blocks placed this run (1.0 = no slowdown).
+## Whether the placed black hole block at `hole` is currently on screen.
+func _black_hole_visible(hole: Vector3) -> bool:
+	for entry in tower:
+		if int(entry.get("type", BlockType.NORMAL)) != BlockType.BLACKHOLE:
+			continue
+		if not (entry["pos"] as Vector3).is_equal_approx(hole):
+			continue
+		var node = entry.get("node")
+		if is_instance_valid(node) and camera.is_position_in_frustum(node.global_position):
+			return true
+	return false
+
+
 func _blackhole_speed_scale(pos: Vector3) -> float:
 	var factor := 1.0
 	for hole in blackholes:
+		if not _black_hole_visible(hole):
+			continue  # An aura: it only works while its block is visible.
 		var d := Vector2(pos.x - hole.x, pos.z - hole.z).length()
 		var pull := exp(-pow(d / (BLACKHOLE_RADIUS * z_stretch), 2.0))  # 1 at the center, fading with distance
 		factor *= 1.0 - BLACKHOLE_STRENGTH * pull

@@ -111,9 +111,10 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
 - **Treasure**: adds 1 treasure block (emerald) to the bag (unlimited picks). Placed perfectly (or snapped
   perfectly by a magnet), it immediately offers an upgrade choice ("TREASURE FOUND!"), in addition to the
   scheduled ones. In 20% of those cases the chest is cursed: no choice is offered and 1 random cursed block goes into the bag instead (a red screen flash, a short camera shake and a red "CURSED CHEST!" message say which). Placed imperfectly it is just a normal block.
-- **Black Hole**: adds 1 black hole block (dark violet) to the bag (unlimited picks). Once placed, it slows
-  every later sliding block as it nears the hole's center: up to 50% slower right at the center, fading smoothly
-  with distance (about 2.5 units). Several holes multiply, never below 40% speed.
+- **Black Hole**: adds 1 black hole block (dark violet) to the bag (unlimited picks). It is an aura: while the
+  placed block is visible on screen, it slows every sliding block as it nears the hole's center: up to 50% slower right at the center, fading smoothly
+  with distance (about 2.5 units). Several holes multiply, never below 40% speed. Once the block scrolls out of view it stops working
+  (and works again if it comes back into view, for example after the game-over camera moves).
 - **Sacrifice**: adds 1 sacrifice block (crimson) to the bag (unlimited picks). The more of it you cut off,
   the more it pays, in steps of 5% of its width: 5% -> +1 point, 10% -> +3, 15% -> +6, 20% -> +10 (triangular
   numbers). The bonus counts as base points (prism multiplier applies). No cut, no bonus.
