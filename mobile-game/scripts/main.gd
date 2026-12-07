@@ -4,6 +4,11 @@ extends Node3D
 ## file stays trivial.
 
 const BLOCK_HEIGHT := 0.5
+# The block options along the bottom left: a slim strip, so the bottom right stays free for taps.
+const HAND_STRIP_WIDTH := 450.0
+const HAND_STRIP_HEIGHT := 130.0
+const HAND_CAPTION_WIDTH := 560.0
+const HAND_CAPTION_SECONDS := 2.2
 const START_SIZE := Vector2(3.0, 3.0)
 # The slide speed is for a block with the reference half-path (the first block's); other blocks
 # move proportionally faster or slower in world units, so a trip across takes the same time
@@ -657,6 +662,8 @@ var hand_sel := 0              # Which option is sliding.
 var draw_from_bag := true      # Whether the last _draw_block_type() came out of the bag.
 var hand_row: HBoxContainer
 var hand_scroll: ScrollContainer
+var hand_caption: Label
+var hand_caption_tween: Tween
 var over_label: Label
 var hud_layer: Control  # The HUD: hidden while a menu is open (title, upgrade, pause, game over).
 var last_tap_msec := 0
@@ -858,12 +865,13 @@ func _build_ui() -> void:
 
 	# The block options for this turn, as cards along the bottom. The selected one is bigger.
 	hand_scroll = ScrollContainer.new()
-	hand_scroll.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	# A slim strip in the bottom left: the bottom right stays free for tapping to place blocks.
+	hand_scroll.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	hand_scroll.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	hand_scroll.offset_left = 15
-	hand_scroll.offset_right = -15
+	hand_scroll.offset_right = 15 + HAND_STRIP_WIDTH
 	hand_scroll.offset_bottom = -24
-	hand_scroll.custom_minimum_size = Vector2(0, 330)
+	hand_scroll.custom_minimum_size = Vector2(HAND_STRIP_WIDTH, HAND_STRIP_HEIGHT)
 	hand_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	hand_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	hand_scroll.mouse_filter = Control.MOUSE_FILTER_PASS  # Taps beside the cards still place the block.
@@ -871,10 +879,26 @@ func _build_ui() -> void:
 	root.add_child(hand_scroll)
 	hand_row = HBoxContainer.new()
 	hand_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hand_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	hand_row.alignment = BoxContainer.ALIGNMENT_BEGIN
 	hand_row.add_theme_constant_override("separation", 10)
 	hand_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hand_scroll.add_child(hand_row)
+	# The selected block's description: shows for a moment on each new selection or turn.
+	hand_caption = Label.new()
+	hand_caption.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	hand_caption.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	hand_caption.offset_left = 15
+	hand_caption.offset_right = 15 + HAND_CAPTION_WIDTH
+	hand_caption.offset_bottom = -24 - HAND_STRIP_HEIGHT - 8
+	hand_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hand_caption.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	hand_caption.add_theme_font_size_override("font_size", 24)
+	hand_caption.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
+	hand_caption.add_theme_constant_override("outline_size", 8)
+	hand_caption.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55))
+	hand_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE  # Taps go through it.
+	hand_caption.modulate.a = 0.0
+	root.add_child(hand_caption)
 
 	play_button = Button.new()
 	play_button.text = "PLAY"
@@ -1066,7 +1090,7 @@ func _build_ui() -> void:
 	hud_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(hud_layer)
 	root.move_child(hud_layer, score_label.get_index())
-	for hud_node in [score_label, best_label, pause_button, wish_button, hand_scroll, upgrade_label, upgrade_bar, lockdown_label, hud_box]:
+	for hud_node in [score_label, best_label, pause_button, wish_button, hand_scroll, hand_caption, upgrade_label, upgrade_bar, lockdown_label, hud_box]:
 		hud_node.reparent(hud_layer, false)
 
 	hint_label = Label.new()
@@ -1237,6 +1261,7 @@ func _begin_run() -> void:
 
 func _start() -> void:
 	state = State.PLAYING
+	_show_hand_caption()
 	_update_ui()
 
 
@@ -1665,6 +1690,21 @@ func _refresh_hand() -> void:
 		hand_row.add_child(_make_option_card(i))
 	hand_scroll.visible = (state == State.PLAYING or state == State.READY) and not hand.is_empty()
 	hand_scroll.set_deferred("scroll_horizontal", keep)  # Keep the scroll place after the new layout.
+	_show_hand_caption()
+
+
+## Shows the selected option's description above the strip for a moment, then fades it out.
+func _show_hand_caption() -> void:
+	if hand.is_empty() or state != State.PLAYING:
+		return
+	var info := _type_card_info(hand[hand_sel])
+	hand_caption.text = "%s: %s" % [str(info[0]), str(info[3])]
+	if hand_caption_tween and hand_caption_tween.is_valid():
+		hand_caption_tween.kill()
+	hand_caption.modulate.a = 1.0
+	hand_caption_tween = create_tween()
+	hand_caption_tween.tween_interval(HAND_CAPTION_SECONDS)
+	hand_caption_tween.tween_property(hand_caption, "modulate:a", 0.0, 0.5)
 
 
 ## [name, icon path, color, description] of any block type, for a card.
@@ -1688,7 +1728,7 @@ func _make_option_card(i: int) -> Button:
 	var sel := i == hand_sel
 	var ink := _card_ink(color)
 	var card := Button.new()
-	card.custom_minimum_size = Vector2(250, 330) if sel else Vector2(130, 190)
+	card.custom_minimum_size = Vector2(150, HAND_STRIP_HEIGHT - 6.0) if sel else Vector2(100, 104)
 	card.size_flags_vertical = Control.SIZE_SHRINK_END
 	for key in ["normal", "hover", "pressed"]:
 		var sb := _card_style(color if key == "normal" else (color.lightened(0.15) if key == "hover" else color.darkened(0.15)))
@@ -1705,14 +1745,12 @@ func _make_option_card(i: int) -> Button:
 	if str(info[1]) != "":
 		var icon := TextureRect.new()
 		icon.texture = load(str(info[1])) as Texture2D
-		icon.custom_minimum_size = Vector2(0, 110 if sel else 70)
+		icon.custom_minimum_size = Vector2(0, 62 if sel else 46)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_child(icon)
-	box.add_child(_card_label(str(info[0]).to_upper(), 22 if sel else 15, 1.0, ink))
-	if sel:
-		box.add_child(_card_label(str(info[3]), 17, 0.95, ink))
+	box.add_child(_card_label(str(info[0]).to_upper(), 19 if sel else 14, 1.0, ink))
 	card.add_child(box)
 	return card
 

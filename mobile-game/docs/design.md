@@ -159,8 +159,10 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   Lightning strike on it adds 1 more to the bonus.
 - **Block options**: each turn you are dealt as many blocks as you have options (you start with 1), drawn from the bag
   (lockdown and destiny still apply). If the bag runs out while dealing, it is refilled (minus the blocks already in
-  your hand) so you always get the full number. They show as compact cards (the same look as the upgrade cards) along the bottom of the
-  screen, in a row that scrolls sideways when it does not fit. The selected card is bigger, shows its description and is outlined; the others show an icon and a name. Tap a card to select it: the sliding block turns into it, keeping its
+  your hand) so you always get the full number. They show as a slim strip of compact cards (about 130 px tall, 450 px wide) in the bottom left, so the bottom right
+  stays free for tapping to place blocks; the row scrolls sideways when it does not fit. The selected card is a bit wider and outlined in white;
+  all cards show an icon and a name. The selected block's description shows as a caption above the strip for about 2 seconds
+  on each new turn and each new selection, then fades. Tap a card to select it: the sliding block turns into it, keeping its
   place on the track. The options you did not play go back into the bag at random positions.
 - **Karma**: adds 1 karma block (plum) to the bag (unlimited picks). It scores as many points as the number of cursed
   blocks you have placed this run (0 if none yet), times the prism multiplier. A "CURSED n" label in the top left counts them.
