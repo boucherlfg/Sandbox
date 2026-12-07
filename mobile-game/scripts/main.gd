@@ -171,7 +171,7 @@ const ERASER_COLOR := Color(0.6, 0.85, 0.85)
 
 # Doctor blocks: rose. Placed perfectly, the block grows in length and width by DOCTOR_GROWTH
 # plus DOCTOR_GROWTH_PER_LIFE for every extra life you have, as a share of the INITIAL block size
-# (START_SIZE), added to its current size.
+# (the first block of the tower, zoom included), added to its current size.
 const DOCTOR_COLOR := Color(0.9, 0.3, 0.45)
 const DOCTOR_GROWTH := 0.10
 const DOCTOR_GROWTH_PER_LIFE := 0.10
@@ -1736,7 +1736,7 @@ func _place() -> void:
 		points = -float(base_points * base_x * prism_mult * NEGATIVE_MULT)
 	score = maxf(score + points, 0.0)  # The score never drops below zero.
 	if moving_doctor and perfect_placed:
-		new_size += START_SIZE * (DOCTOR_GROWTH + DOCTOR_GROWTH_PER_LIFE * lives)  # A share of the initial size, not of the current one.
+		new_size += (tower[0]["size"] as Vector2) * (DOCTOR_GROWTH + DOCTOR_GROWTH_PER_LIFE * lives)  # A share of the initial size, not of the current one.
 	var placed := _add_tower_block(new_pos, new_size, blocks, color)
 	tower.back()["points"] = points  # What this block earned (a bomb scores it again).
 	tower.back()["special"] = moving_type != BlockType.NORMAL
@@ -1952,7 +1952,7 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 			_recycle_copy()
 		BlockType.DOCTOR:
 			if perfect:
-				var grow := START_SIZE * (DOCTOR_GROWTH + DOCTOR_GROWTH_PER_LIFE * lives)
+				var grow := (tower[0]["size"] as Vector2) * (DOCTOR_GROWTH + DOCTOR_GROWTH_PER_LIFE * lives)
 				_resize_top_block((tower.back()["size"] as Vector2) + grow)
 		BlockType.TREASURE:
 			if perfect:
