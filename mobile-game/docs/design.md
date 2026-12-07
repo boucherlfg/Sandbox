@@ -221,6 +221,9 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
 Block choices are offered by score. New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
   The **Shackle** block (dusty rose) is another bad outcome: when placed it is used up (removed from your bag for good).
   If it was placed imperfectly, you also lose one block option (never below one). It scores like a normal block.
+  The **Sleepy** block (dusty periwinkle, moon icon) is another bad outcome and counts as cursed. While it is on screen
+  (like a prism), every block you place scores 0.75x its points; each visible sleepy block applies it, so they multiply
+  (two = 0.56x). It applies to its own placement too, after Midas, before the jackpot and negative handling.
 
 ## Monetization
 None for now.

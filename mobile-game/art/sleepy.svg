@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Crescent moon with Zzz -->
+  <path d="M150 34 A94 94 0 1 0 222 168 A76 76 0 0 1 150 34 Z" fill="#111820" stroke="#111820" stroke-width="26" stroke-linejoin="round"/>
+  <path d="M150 34 A94 94 0 1 0 222 168 A76 76 0 0 1 150 34 Z" fill="#e8f4f8"/>
+  <path d="M168 70 H206 L168 118 H206" fill="none" stroke="#111820" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

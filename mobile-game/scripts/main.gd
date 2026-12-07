@@ -96,6 +96,11 @@ const CLUTTER_ADD := 1
 # imperfectly, you lose one block option (never going below one).
 const SHACKLE_COLOR := Color(0.58, 0.32, 0.42)
 const SHACKLE_ICON := "res://art/shackle.svg"
+# Sleepy: while it is visible (on screen), every block you place scores SLEEPY_MULT times its
+# points. Each visible sleepy block applies it, so several multiply together. It counts as cursed.
+const SLEEPY_COLOR := Color(0.5, 0.5, 0.78)
+const SLEEPY_ICON := "res://art/sleepy.svg"
+const SLEEPY_MULT := 0.75
 const LOCKDOWN_COLOR := Color(0.82, 0.78, 0.62)
 const LOCKDOWN_ICON := "res://art/lockdown.svg"
 const LOCKDOWN_BLOCKS := 5
@@ -272,7 +277,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA, EXTRALIFE, DICE, MIDAS, ERASER, CLUTTER, DOCTOR, DESTINY, REAPER, ELITE, SOCIALIST, SPEED, LIGHTNING, RECYCLE, OPTION, SHACKLE, PRECISION, CRIT, LUCKY, FOCUS, HAND, ARROW }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA, EXTRALIFE, DICE, MIDAS, ERASER, CLUTTER, DOCTOR, DESTINY, REAPER, ELITE, SOCIALIST, SPEED, LIGHTNING, RECYCLE, OPTION, SHACKLE, PRECISION, CRIT, LUCKY, FOCUS, HAND, ARROW, SLEEPY }
 const BAG_START_NORMAL := 5
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -344,6 +349,7 @@ const BAD_OUTCOMES := [
 	{ "type": BlockType.MONSTER, "count": 1, "name": "Monster", "icon": MONSTER_ICON },
 	{ "type": BlockType.CLUTTER, "count": 1, "name": "Clutter", "icon": CLUTTER_ICON },
 	{ "type": BlockType.SHACKLE, "count": 1, "name": "Shackle", "icon": SHACKLE_ICON },
+	{ "type": BlockType.SLEEPY, "count": 1, "name": "Sleepy", "icon": SLEEPY_ICON },
 ]
 const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
@@ -622,6 +628,7 @@ var moving_midas := false
 var moving_eraser := false
 var moving_clutter := false
 var moving_shackle := false
+var moving_sleepy := false
 var moving_doctor := false
 var moving_destiny := false
 var moving_reaper := false
@@ -1446,6 +1453,8 @@ func _cursed_card_color(type: int) -> Color:
 			return CLUTTER_COLOR
 		BlockType.SHACKLE:
 			return SHACKLE_COLOR
+		BlockType.SLEEPY:
+			return SLEEPY_COLOR
 	return Color(0.35, 0.35, 0.4)
 
 
@@ -1818,6 +1827,7 @@ func _spawn_moving(forced_type := -1) -> void:
 	moving_eraser = type == BlockType.ERASER
 	moving_clutter = type == BlockType.CLUTTER
 	moving_shackle = type == BlockType.SHACKLE
+	moving_sleepy = type == BlockType.SLEEPY
 	moving_type = type
 	_discover_type(type)
 	moving_doctor = type == BlockType.DOCTOR
@@ -1905,6 +1915,8 @@ func _spawn_moving(forced_type := -1) -> void:
 		block_color = CLUTTER_COLOR
 	elif moving_shackle:
 		block_color = SHACKLE_COLOR
+	elif moving_sleepy:
+		block_color = SLEEPY_COLOR
 	elif moving_doctor:
 		block_color = DOCTOR_COLOR
 	elif moving_destiny:
@@ -2156,6 +2168,11 @@ func _place() -> void:
 		_show_toast("ARROW  +%d" % arrow_now, ARROW_COLOR)
 	if midas_active:
 		points *= midas_mult
+	# Sleepy blocks drag every score down while they are on screen (this one counts as it lands).
+	var sleepy_n := _visible_count("sleepy") + (1 if moving_sleepy else 0)
+	if sleepy_n > 0:
+		points *= pow(SLEEPY_MULT, sleepy_n)
+		_show_toast("SLEEPY  x%s" % _fmt_points(snappedf(pow(SLEEPY_MULT, sleepy_n), 0.01)), SLEEPY_COLOR)
 	var jackpot_won := false
 	if moving_jackpot:
 		if randf() < JACKPOT_CHANCE:
@@ -2191,6 +2208,8 @@ func _place() -> void:
 		_show_toast("LUCKY  %s%% chance of x%d" % [_fmt_points(snappedf(lucky_chance * 100.0, 0.1)), int(LUCKY_MULT)], LUCKY_COLOR)
 	if moving_crit and perfect_placed:
 		tower.back()["crit"] = true  # Adds to perfect placements while it stays in view.
+	if moving_sleepy:
+		tower.back()["sleepy"] = true  # Slows scoring while it stays in view.
 	if moving_dice:
 		tower.back()["dice"] = true  # Retriggers whenever a new dice block is placed while this one is visible.
 	if moving_cold:
@@ -2202,7 +2221,7 @@ func _place() -> void:
 		lockdown_left = LOCKDOWN_BLOCKS  # Placing another one restarts the count, it doesn't add up.
 	if moving_blackhole:
 		blackholes.append(new_pos)  # Final position, after any snap.
-	if moving_negative or moving_lockdown or moving_small or moving_monster or moving_clutter or moving_shackle:
+	if moving_negative or moving_lockdown or moving_small or moving_monster or moving_clutter or moving_shackle or moving_sleepy:
 		cursed_placed += 1
 	if moving_shackle:
 		# Used up: gone from the bag for good. Placed imperfectly, it also costs you an option.
@@ -2843,6 +2862,8 @@ func _cursed_desc(card_name: String) -> String:
 			return "When placed, the block is removed from your bag. If placed imperfectly, you lose a block option (never below one)."
 		"Clutter":
 			return "When placed, adds a normal block to your bag."
+		"Sleepy":
+			return "While visible, multiplies the score of every block by %sx. Several multiply together." % str(SLEEPY_MULT)
 	return ""
 
 
@@ -3235,6 +3256,8 @@ func _icon_for_color(color: Color) -> String:
 		return CLUTTER_ICON
 	if color == SHACKLE_COLOR:
 		return SHACKLE_ICON
+	if color == SLEEPY_COLOR:
+		return SLEEPY_ICON
 	if color == MONSTER_COLOR:
 		return MONSTER_ICON
 	return ""
