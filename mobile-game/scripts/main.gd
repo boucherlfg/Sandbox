@@ -557,6 +557,7 @@ var hand_bag: Array[bool] = [] # Whether each option was drawn from the bag (so 
 var hand_sel := 0              # Which option is sliding.
 var draw_from_bag := true      # Whether the last _draw_block_type() came out of the bag.
 var hand_row: HBoxContainer
+var hand_scroll: ScrollContainer
 var last_tap_msec := 0
 var special_history: Array = []  # Replayable special blocks placed this run: { type, perfect, points }.
 var run_gen := 0  # Bumped on every restart so old lightning strikes stop.
@@ -746,15 +747,24 @@ func _build_ui() -> void:
 	root.add_child(wish_button)
 
 	# The block options for this turn, as cards along the bottom. The selected one is bigger.
+	hand_scroll = ScrollContainer.new()
+	hand_scroll.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	hand_scroll.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	hand_scroll.offset_left = 15
+	hand_scroll.offset_right = -15
+	hand_scroll.offset_bottom = -24
+	hand_scroll.custom_minimum_size = Vector2(0, 600)
+	hand_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	hand_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	hand_scroll.mouse_filter = Control.MOUSE_FILTER_PASS  # Taps beside the cards still place the block.
+	hand_scroll.visible = false
+	root.add_child(hand_scroll)
 	hand_row = HBoxContainer.new()
-	hand_row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	hand_row.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	hand_row.offset_bottom = -36
+	hand_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hand_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	hand_row.add_theme_constant_override("separation", 10)
+	hand_row.add_theme_constant_override("separation", 14)
 	hand_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hand_row.visible = false
-	root.add_child(hand_row)
+	hand_scroll.add_child(hand_row)
 
 	play_button = Button.new()
 	play_button.text = "PLAY"
@@ -1394,21 +1404,21 @@ func _deal_hand() -> void:
 		if good >= 0:
 			hand.append(good)
 			hand_bag.append(false)
-		elif not bag.is_empty():
-			hand.append(bag.pop_back())
+		else:
+			hand.append(_draw_from_bag())
 			hand_bag.append(true)
 	_refresh_hand()
 
 
 func _refresh_hand() -> void:
+	var keep := hand_scroll.scroll_horizontal
 	for c in hand_row.get_children():
 		hand_row.remove_child(c)
 		c.queue_free()
-	var n := hand.size()
-	var narrow := 130 if n <= 3 else clampi((660 - 250) / (n - 1) - 10, 64, 130)
-	for i in n:
-		hand_row.add_child(_make_option_card(i, narrow))
-	hand_row.visible = (state == State.PLAYING or state == State.READY) and n > 0
+	for i in hand.size():
+		hand_row.add_child(_make_option_card(i))
+	hand_scroll.visible = (state == State.PLAYING or state == State.READY) and not hand.is_empty()
+	hand_scroll.set_deferred("scroll_horizontal", keep)  # Keep the scroll place after the new layout.
 
 
 ## [name, icon path, color, description] of any block type, for a card.
@@ -1425,14 +1435,13 @@ func _type_card_info(type: int) -> Array:
 	return [str(BLOCK_NAMES.get(type, id.capitalize())), icon, _upgrade_color(id), _upgrade_desc(id)]
 
 
-## An option card: the same look as an upgrade card, bigger when it is the selected one.
-func _make_option_card(i: int, small_w: int) -> Button:
+## An option card: the same card as the other menus (a button here), bigger when it is the selected one.
+func _make_option_card(i: int) -> Button:
 	var info := _type_card_info(hand[i])
 	var color: Color = info[2]
 	var sel := i == hand_sel
-	var ink := _card_ink(color)
 	var card := Button.new()
-	card.custom_minimum_size = Vector2(250, 330) if sel else Vector2(small_w, 190)
+	card.custom_minimum_size = Vector2(250, 600) if sel else Vector2(216, 520)
 	card.size_flags_vertical = Control.SIZE_SHRINK_END
 	for key in ["normal", "hover", "pressed"]:
 		var sb := _card_style(color if key == "normal" else (color.lightened(0.15) if key == "hover" else color.darkened(0.15)))
@@ -1442,21 +1451,8 @@ func _make_option_card(i: int, small_w: int) -> Button:
 		card.add_theme_stylebox_override(key, sb)
 	card.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	card.pressed.connect(_select_option.bind(i))
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 4)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
-	if str(info[1]) != "":
-		var icon := TextureRect.new()
-		icon.texture = load(str(info[1])) as Texture2D
-		icon.custom_minimum_size = Vector2(0, 110 if sel else 70)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.add_child(icon)
-	box.add_child(_card_label(str(info[0]).to_upper(), 22 if sel else 15, 1.0, ink))
-	if sel:
-		box.add_child(_card_label(str(info[3]), 17, 0.95, ink))
+	var box := _card_content(str(info[0]), str(info[1]), color, "SELECTED" if sel else "", str(info[3]))
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
 	card.add_child(box)
 	return card
 
@@ -1496,7 +1492,7 @@ func _update_ui() -> void:
 	retry_button.visible = state == State.OVER and not bag_open and not codex_open
 	codex_button.visible = (state == State.READY or state == State.OVER) and not bag_open and not codex_open
 	wish_button.visible = state == State.PLAYING and wish_points > 0
-	hand_row.visible = (state == State.PLAYING or state == State.READY) and not hand.is_empty()
+	hand_scroll.visible = (state == State.PLAYING or state == State.READY) and not hand.is_empty()
 	wish_button.text = "WISH  %d" % wish_points
 	match state:
 		State.READY:
@@ -2313,9 +2309,18 @@ func _draw_block_type() -> int:
 		if good >= 0:
 			return good
 	draw_from_bag = true
+	return _draw_from_bag()
+
+
+## Takes the next block out of the bag (without replacement). An empty bag is refilled with every
+## block you own, minus the ones already in your hand this turn.
+func _draw_from_bag() -> int:
 	if bag.is_empty():
-		_refill_bag()  # Empty: every block you own goes back in, reshuffled.
-	return bag.pop_back()  # Without replacement: a drawn block is out until the bag is empty.
+		_refill_bag()
+		for i in hand.size():
+			if hand_bag[i] and bag.size() > 1 and bag.has(hand[i]):
+				bag.remove_at(bag.find(hand[i]))
+	return bag.pop_back()
 
 
 ## Adds blocks to the bag permanently and to the current round right away.
