@@ -2511,9 +2511,9 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 				else:
 					_lightning_offer("TREASURE FOUND!")
 		BlockType.BOMB:
-			# Always: the top block acts as the bomb and destroys the 5 blocks under it, whether or not
-			# the bomb that was struck was placed perfectly or still exists.
-			if tower.size() > 2:
+			# Only if that bomb was placed perfectly (even if it was destroyed since): the top block
+			# acts as the bomb and destroys the 5 blocks under it.
+			if perfect and tower.size() > 2:
 				var top_node = tower.back().get("node")
 				if is_instance_valid(top_node):
 					if _demolish(top_node, top_node.get_meta("color")):  # The top block acts as the bomb.

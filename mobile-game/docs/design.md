@@ -173,8 +173,8 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   are skipped), one after the other (about half a second apart, each with a flash and a toast). Retriggered: rock, cold,
   speed, perfect, Midas, destiny, wish, extra life, eraser, reaper, karma, tower, combo, zoom, elite, socialist, dice,
   jackpot, sacrifice, black hole, recycle, doctor (the top block grows), treasure (an upgrade offer opens, even
-  mid-slide: the sliding block goes back in the bag), bomb (always, even if that bomb was placed imperfectly or was already
-  destroyed: the top block acts as the bomb and blows up the 5 blocks under it), prism and magnet (the block counts as one more prism / magnet while visible). Perfect-only blocks only
+  mid-slide: the sliding block goes back in the bag), bomb (only if it was placed perfectly, even if it was destroyed since: the
+  top block acts as the bomb and blows up the 5 blocks under it), prism and magnet (the block counts as one more prism / magnet while visible). Perfect-only blocks only
   retrigger if they were placed perfectly. Only immortal blocks have nothing to retrigger. A perfectly placed lightning
   block in that list retriggers the 3 visible special blocks before it as well, so lightning blocks compound (depth and
   total strikes are capped). Placed imperfectly it does nothing.
