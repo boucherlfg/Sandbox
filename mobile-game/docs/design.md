@@ -136,6 +136,9 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   discard the block option you have selected (it goes back to the bottom of the bag) and draw a new one in its place.
 - **Option**: adds 1 option block (teal) to the bag (unlimited picks). Placed perfectly, it is used up (removed from your
   bag for good) and gives you one more block option. A miss or imperfect placement leaves it in the bag.
+- **Precision**: adds 1 precision block (copper) to the bag (unlimited picks). Placed perfectly, it raises the perfect
+  placement multiplier (the x2 every block gets for a perfect placement) by +1 for the rest of the run (x3, x4...), and
+  scores with the new value itself. Otherwise a normal block. The block stays in the bag.
 - **Block options**: each turn you are dealt as many blocks as you have options (you start with 1), drawn from the bag
   (lockdown and destiny still apply). If the bag runs out while dealing, it is refilled (minus the blocks already in
   your hand) so you always get the full number. They show as compact cards (the same look as the upgrade cards) along the bottom of the

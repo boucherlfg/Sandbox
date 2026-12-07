@@ -212,6 +212,11 @@ const RECYCLE_COLOR := Color(0.6, 0.6, 0.2)
 # and gives you one more block option: each turn you are dealt that many blocks from the bag
 # and choose which one slides in by tapping its card.
 const OPTION_COLOR := Color(0.25, 0.85, 0.8)
+
+# Precision blocks: copper. Placed perfectly, a precision block raises the perfect placement
+# multiplier (the x2 every block gets for a perfect placement) by PRECISION_STEP for the rest of the run.
+const PRECISION_COLOR := Color(0.8, 0.45, 0.2)
+const PRECISION_STEP := 1.0
 const LIGHTNING_COLOR := Color(1.0, 0.93, 0.3)
 const LIGHTNING_STRIKES := 3
 const LIGHTNING_DELAY := 0.45      # Seconds between strikes.
@@ -238,7 +243,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA, EXTRALIFE, DICE, MIDAS, ERASER, CLUTTER, DOCTOR, DESTINY, REAPER, ELITE, SOCIALIST, SPEED, LIGHTNING, RECYCLE, OPTION, SHACKLE }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA, EXTRALIFE, DICE, MIDAS, ERASER, CLUTTER, DOCTOR, DESTINY, REAPER, ELITE, SOCIALIST, SPEED, LIGHTNING, RECYCLE, OPTION, SHACKLE, PRECISION }
 const BAG_START_NORMAL := 5
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -274,6 +279,7 @@ const BAG_SPEED_PER_UPGRADE := 1
 const BAG_LIGHTNING_PER_UPGRADE := 1
 const BAG_RECYCLE_PER_UPGRADE := 1
 const BAG_OPTION_PER_UPGRADE := 1
+const BAG_PRECISION_PER_UPGRADE := 1
 # Whenever blocks are added to your bag, a card pops up over the game for each one (special,
 # normal or cursed), one after the other.
 const GAIN_MAX_SHOWN := 3     # Cards shown at most per add (a card per block).
@@ -294,7 +300,7 @@ const GOOD_TYPES := [
 	BlockType.COMBO, BlockType.JACKPOT, BlockType.TOWER,
 	BlockType.BOMB, BlockType.WISH, BlockType.KARMA,
 	BlockType.EXTRALIFE, BlockType.DICE, BlockType.MIDAS, BlockType.ERASER,
-	BlockType.DOCTOR, BlockType.DESTINY, BlockType.REAPER, BlockType.ELITE, BlockType.SOCIALIST, BlockType.SPEED, BlockType.LIGHTNING, BlockType.RECYCLE, BlockType.OPTION,
+	BlockType.DOCTOR, BlockType.DESTINY, BlockType.REAPER, BlockType.ELITE, BlockType.SOCIALIST, BlockType.SPEED, BlockType.LIGHTNING, BlockType.RECYCLE, BlockType.OPTION, BlockType.PRECISION,
 ]
 # What the curse can add. Each outcome puts `count` blocks of `type` in the bag.
 const BAD_OUTCOMES := [
@@ -308,7 +314,7 @@ const BAD_OUTCOMES := [
 const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
 	BlockType.ZOOM: "Zoom", BlockType.PRISM: "Prism", BlockType.ROCK: "Rock", BlockType.COLD: "Cold",
-	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish", BlockType.KARMA: "Karma", BlockType.EXTRALIFE: "Extra Life", BlockType.DICE: "Dice", BlockType.MIDAS: "Midas", BlockType.ERASER: "Eraser", BlockType.DOCTOR: "Doctor", BlockType.DESTINY: "Destiny", BlockType.REAPER: "Reaper", BlockType.ELITE: "Elite", BlockType.SOCIALIST: "Socialist", BlockType.SPEED: "Speed", BlockType.LIGHTNING: "Lightning", BlockType.RECYCLE: "Recycle", BlockType.OPTION: "Option",
+	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish", BlockType.KARMA: "Karma", BlockType.EXTRALIFE: "Extra Life", BlockType.DICE: "Dice", BlockType.MIDAS: "Midas", BlockType.ERASER: "Eraser", BlockType.DOCTOR: "Doctor", BlockType.DESTINY: "Destiny", BlockType.REAPER: "Reaper", BlockType.ELITE: "Elite", BlockType.SOCIALIST: "Socialist", BlockType.SPEED: "Speed", BlockType.LIGHTNING: "Lightning", BlockType.RECYCLE: "Recycle", BlockType.OPTION: "Option", BlockType.PRECISION: "Precision",
 }
 const UPGRADE_COLORS := {
 	"immortal": IMMORTAL_COLOR,
@@ -340,6 +346,7 @@ const UPGRADE_COLORS := {
 	"lightning": LIGHTNING_COLOR,
 	"recycle": RECYCLE_COLOR,
 	"option": OPTION_COLOR,
+	"precision": PRECISION_COLOR,
 	"curse": Color(0.55, 0.12, 0.2),
 }
 const PRISM_MULT_STEP := 1           # Multiplier added per visible prism block.
@@ -423,6 +430,11 @@ const UPGRADES := {
 	"option": {
 		"name": "Option",
 		"icon": "res://art/option.svg",
+		"max_level": UNLIMITED,
+	},
+	"precision": {
+		"name": "Precision",
+		"icon": "res://art/precision.svg",
 		"max_level": UNLIMITED,
 	},
 	"lightning": {
@@ -551,6 +563,8 @@ var moving_speed := false
 var moving_lightning := false
 var moving_recycle := false
 var moving_option := false
+var moving_precision := false
+var perfect_place_mult := PERFECT_PLACE_MULT  # What a perfect placement multiplies a block's points by.
 var option_count := 1          # Blocks you are dealt each turn; you play one of them.
 var hand: Array[int] = []      # This turn's block options (BlockType each).
 var hand_bag: Array[bool] = [] # Whether each option was drawn from the bag (so it can go back).
@@ -993,6 +1007,7 @@ func _reset() -> void:
 	debris.clear()
 	score = 0.0
 	perfect_mult = 1.0
+	perfect_place_mult = PERFECT_PLACE_MULT
 	base_points = 1
 	cold_count = 0
 	blackholes.clear()
@@ -1624,6 +1639,7 @@ func _spawn_moving(forced_type := -1) -> void:
 	moving_lightning = type == BlockType.LIGHTNING
 	moving_recycle = type == BlockType.RECYCLE
 	moving_option = type == BlockType.OPTION
+	moving_precision = type == BlockType.PRECISION
 	moving_immortal = type == BlockType.IMMORTAL
 	moving_magnet = type == BlockType.MAGNET
 	moving_perfect = type == BlockType.PERFECT
@@ -1711,6 +1727,8 @@ func _spawn_moving(forced_type := -1) -> void:
 		block_color = RECYCLE_COLOR
 	elif moving_option:
 		block_color = OPTION_COLOR
+	elif moving_precision:
+		block_color = PRECISION_COLOR
 	elif moving_jackpot:
 		block_color = JACKPOT_COLOR
 	elif moving_blackhole:
@@ -1847,7 +1865,10 @@ func _place() -> void:
 	stat_best_streak = maxi(stat_best_streak, perfect_streak)
 	# Placed perfectly, every block scores x2 on its own points, before any other modifier
 	# (prisms, midas, bonuses and the jackpot pot are added or applied on top).
-	var base_x := PERFECT_PLACE_MULT if perfect_placed else 1.0
+	if moving_precision and perfect_placed:
+		perfect_place_mult += PRECISION_STEP  # This block already scores with the new value.
+		_show_toast("PRECISION  perfect placements are x%s" % _fmt_points(perfect_place_mult), PRECISION_COLOR)
+	var base_x := perfect_place_mult if perfect_placed else 1.0
 	points *= base_x
 	if perfect_placed:
 		# Perfect: snap onto the tower and keep full size. Only a perfect block
@@ -2046,7 +2067,7 @@ const LIGHTNING_REPLAYABLE := [
 	BlockType.KARMA, BlockType.TOWER, BlockType.COMBO, BlockType.ZOOM, BlockType.ELITE,
 	BlockType.SOCIALIST, BlockType.DICE, BlockType.JACKPOT, BlockType.SACRIFICE,
 	BlockType.BLACKHOLE, BlockType.LIGHTNING, BlockType.RECYCLE, BlockType.DOCTOR, BlockType.TREASURE,
-	BlockType.BOMB, BlockType.PRISM, BlockType.MAGNET, BlockType.OPTION,
+	BlockType.BOMB, BlockType.PRISM, BlockType.MAGNET, BlockType.OPTION, BlockType.PRECISION,
 ]
 
 
@@ -2104,6 +2125,9 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 		BlockType.OPTION:
 			if perfect:
 				option_count += 1
+		BlockType.PRECISION:
+			if perfect:
+				perfect_place_mult += PRECISION_STEP
 		BlockType.EXTRALIFE:
 			lives += 1
 		BlockType.ERASER:
@@ -2597,6 +2621,8 @@ func _upgrade_desc(id: String) -> String:
 			return "When placed, later blocks slow down as they near its center."
 		"jackpot":
 			return "When placed, you have %d%% to win the pot. Otherwise, the score is added to the pot. The pot is worth +1x per miss." % int(JACKPOT_CHANCE * 100.0)
+		"precision":
+			return "When placed perfectly, raises the multiplier of placing a block perfectly for good."
 		"option":
 			return "When placed perfectly, the block is removed from your bag. You get an extra block option."
 		"recycle":
@@ -2689,7 +2715,7 @@ func _effect_vfx(pos: Vector3, size: Vector2, color: Color, perfect: bool, midas
 			fired = perfect
 			alpha = 0.45
 			big = 0.4
-		BlockType.WISH, BlockType.DESTINY, BlockType.EXTRALIFE, BlockType.MAGNET, BlockType.OPTION:
+		BlockType.WISH, BlockType.DESTINY, BlockType.EXTRALIFE, BlockType.MAGNET, BlockType.OPTION, BlockType.PRECISION:
 			fired = perfect
 			alpha = 0.0 if moving_type == BlockType.MAGNET else 0.3
 		BlockType.TREASURE:
@@ -2773,6 +2799,8 @@ func _on_upgrade_chosen(id: String) -> void:
 				_add_to_bag(BlockType.RECYCLE, BAG_RECYCLE_PER_UPGRADE)
 			"option":
 				_add_to_bag(BlockType.OPTION, BAG_OPTION_PER_UPGRADE)
+			"precision":
+				_add_to_bag(BlockType.PRECISION, BAG_PRECISION_PER_UPGRADE)
 			"doctor":
 				_add_to_bag(BlockType.DOCTOR, BAG_DOCTOR_PER_UPGRADE)
 			"destiny":
@@ -2828,7 +2856,7 @@ func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> Me
 	mat.roughness = 0.9
 	if color == IMMORTAL_COLOR or color == MAGNET_COLOR or color == PERFECT_COLOR \
 			or color == ZOOM_COLOR or color == PRISM_COLOR or color == COLD_COLOR \
-			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == WISH_COLOR or color == KARMA_COLOR or color == EXTRALIFE_COLOR or color == DICE_COLOR or color == MIDAS_COLOR or color == ERASER_COLOR or color == SPEED_COLOR or color == LIGHTNING_COLOR or color == RECYCLE_COLOR or color == OPTION_COLOR or color == DOCTOR_COLOR or color == DESTINY_COLOR or color == REAPER_COLOR or color == ELITE_COLOR or color == SOCIALIST_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
+			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == WISH_COLOR or color == KARMA_COLOR or color == EXTRALIFE_COLOR or color == DICE_COLOR or color == MIDAS_COLOR or color == ERASER_COLOR or color == SPEED_COLOR or color == LIGHTNING_COLOR or color == RECYCLE_COLOR or color == OPTION_COLOR or color == PRECISION_COLOR or color == DOCTOR_COLOR or color == DESTINY_COLOR or color == REAPER_COLOR or color == ELITE_COLOR or color == SOCIALIST_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
 			or color == SACRIFICE_COLOR \
 			or color == ROCK_COLOR:
 		mat.emission_enabled = true
@@ -2872,6 +2900,8 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["recycle"]["icon"]
 	if color == OPTION_COLOR:
 		return UPGRADES["option"]["icon"]
+	if color == PRECISION_COLOR:
+		return UPGRADES["precision"]["icon"]
 	if color == DOCTOR_COLOR:
 		return UPGRADES["doctor"]["icon"]
 	if color == DESTINY_COLOR:
