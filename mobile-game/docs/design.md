@@ -162,7 +162,7 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
 - **Block options**: each turn you are dealt as many blocks as you have options (you start with 1), drawn from the bag
   (lockdown and destiny still apply). If the bag runs out while dealing, it is refilled (minus the blocks already in
   your hand) so you always get the full number. They show as a slim strip of compact cards (about 130 px tall, 450 px wide) in the bottom left, so the bottom right
-  stays free for tapping to place blocks; the row scrolls sideways when it does not fit. The selected card is a bit wider and outlined in white;
+  stays free for tapping to place blocks; the row scrolls sideways (drag it) when it does not fit. Touches on the strip select or scroll, they never place a block. The selected card is a bit wider and outlined in white;
   all cards show an icon and a name. The selected block's description shows as a caption above the strip for about 2 seconds
   on each new turn and each new selection, then fades. Tap a card to select it: the sliding block turns into it, keeping its
   place on the track. The options you did not play go back into the bag at random positions.

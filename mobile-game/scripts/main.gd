@@ -1750,26 +1750,25 @@ func _type_card_info(type: int) -> Array:
 
 
 ## An option card: the same look as an upgrade card but compact, bigger when it is the selected one.
-func _make_option_card(i: int) -> Button:
+func _make_option_card(i: int) -> PanelContainer:
 	var info := _type_card_info(hand[i])
 	var color: Color = info[2]
 	var sel := i == hand_sel
 	var ink := _card_ink(color)
-	var card := Button.new()
-	card.custom_minimum_size = Vector2(150, HAND_STRIP_HEIGHT - 6.0) if sel else Vector2(100, 104)
+	# A panel, not a button: a button would swallow the drag, and the strip could not scroll.
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(150, HAND_STRIP_HEIGHT - 6.0) if sel else Vector2(110, 104)
 	card.size_flags_vertical = Control.SIZE_SHRINK_END
-	for key in ["normal", "hover", "pressed"]:
-		var sb := _card_style(color if key == "normal" else (color.lightened(0.15) if key == "hover" else color.darkened(0.15)))
-		if sel:
-			sb.set_border_width_all(6)
-			sb.border_color = Color.WHITE
-		card.add_theme_stylebox_override(key, sb)
-	card.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	card.pressed.connect(_select_option.bind(i))
+	card.mouse_filter = Control.MOUSE_FILTER_PASS  # Drags reach the scroll container.
+	var sb := _card_style(color)
+	if sel:
+		sb.set_border_width_all(6)
+		sb.border_color = Color.WHITE
+	card.add_theme_stylebox_override("panel", sb)
+	card.gui_input.connect(_on_option_card_input.bind(i, card))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
 	if str(info[1]) != "":
 		var icon := TextureRect.new()
 		icon.texture = load(str(info[1])) as Texture2D
@@ -1781,6 +1780,22 @@ func _make_option_card(i: int) -> Button:
 	box.add_child(_card_label(str(info[0]).to_upper(), 19 if sel else 14, 1.0, ink))
 	card.add_child(box)
 	return card
+
+
+## A tap on an option card selects it; a drag scrolls the strip instead (the scroll container
+## gets the event too).
+func _on_option_card_input(event: InputEvent, i: int, card: Control) -> void:
+	if not (event is InputEventMouseButton) or event.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if event.pressed:
+		card.set_meta("press_x", event.global_position.x)
+		card.set_meta("press_scroll", hand_scroll.scroll_horizontal)
+	elif card.has_meta("press_x"):
+		var moved := absf(event.global_position.x - float(card.get_meta("press_x")))
+		var scrolled := absi(hand_scroll.scroll_horizontal - int(card.get_meta("press_scroll")))
+		card.remove_meta("press_x")
+		if moved < 14.0 and scrolled < 6:
+			call_deferred("_select_option", i)  # Rebuilds the cards: not in the middle of their own event.
 
 
 func _resume() -> void:
@@ -1896,6 +1911,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	var pressed := false
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		pressed = true  # Touch is emulated as mouse (see project.godot).
+		if state == State.PLAYING and hand_scroll.visible and hand_scroll.get_global_rect().has_point(event.position):
+			return  # A touch on the option strip selects or scrolls: it never places a block.
 		keyed = false
 	elif event is InputEventKey and event.pressed and not event.echo \
 			and (event.keycode == KEY_SPACE or event.keycode == KEY_ENTER):
