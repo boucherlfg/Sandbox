@@ -236,14 +236,5 @@ The HUD (score, best, upgrade progress, status labels, pause and wish buttons, b
 playing. It is hidden on the title screen, in the upgrade offer, in the pause menu and at game over, so those menus only show
 their own buttons and cards. The game over screen shows "GAME OVER" with your final score and the best score under it.
 
-## Card keywords
-
-Like keywords in Magic: card text uses two short words that always mean the same thing.
-- **Perfect**: the effect happens when the block is placed perfectly ("Perfect: the next block is guaranteed to be special").
-- **Aura**: the effect lasts while the block is visible on screen. "Perfect Aura" means it starts when placed perfectly,
-  then lasts while visible (Magnet, Crit). Prism and Cold's multiplier are auras too.
-The keyword sits on its own line above the effect text ("PERFECT" / "AURA" / "PERFECT AURA"). Effects without a keyword read "When placed, ...". A note under the cards in the upgrade offer, pause menu, game over bag and
-codex explains both words.
-
 The count on a card ("x3") is shown at the bottom of the card, in the upgrade offer (how many you will have after taking
 it), the pause menu and the game over bag. There are no levels any more.
