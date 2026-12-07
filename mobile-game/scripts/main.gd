@@ -1260,14 +1260,14 @@ func _open_codex() -> void:
 		total += 1
 		if discovered.has(id):
 			found += 1
-			grid.add_child(_make_owned_card(str(UPGRADES[id]["name"]), str(UPGRADES[id]["icon"]), _upgrade_color(id), "", _upgrade_desc(id)))
+			grid.add_child(_make_codex_card(str(UPGRADES[id]["name"]), str(UPGRADES[id]["icon"]), _upgrade_color(id), "", _upgrade_desc(id)))
 		else:
 			grid.add_child(_make_hidden_card())
 	for outcome in BAD_OUTCOMES:
 		total += 1
 		if discovered.has(str(outcome["name"]).to_lower()):
 			found += 1
-			grid.add_child(_make_owned_card(str(outcome["name"]), str(outcome["icon"]), _cursed_card_color(int(outcome["type"])), "CURSED", _cursed_desc(str(outcome["name"]))))
+			grid.add_child(_make_codex_card(str(outcome["name"]), str(outcome["icon"]), _cursed_card_color(int(outcome["type"])), "CURSED", _cursed_desc(str(outcome["name"]))))
 		else:
 			grid.add_child(_make_hidden_card())
 	var count := Label.new()
@@ -1298,10 +1298,39 @@ func _close_codex() -> void:
 	_update_ui()
 
 
+## A compact card for the codex: same look as the other cards, but only as tall as its text needs.
+func _make_codex_card(card_name: String, icon_path: String, color: Color, tag: String, desc: String) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(216, 0)
+	card.mouse_filter = Control.MOUSE_FILTER_PASS  # Let drags reach the scroll container.
+	var sb := _card_style(color)
+	sb.set_content_margin_all(10)
+	card.add_theme_stylebox_override("panel", sb)
+	var ink := _card_ink(color)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tex: Texture2D = load(icon_path) as Texture2D if icon_path != "" else null
+	if tex:
+		var icon := TextureRect.new()
+		icon.texture = tex
+		icon.custom_minimum_size = Vector2(0, 64)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(icon)
+	box.add_child(_card_label(card_name.to_upper(), 20, 1.0, ink))
+	if tag != "":
+		box.add_child(_card_label(tag, 14, 0.7, ink))
+	box.add_child(_card_label(desc, 15, 0.95, ink))
+	card.add_child(box)
+	return card
+
+
 ## A card that has not been discovered yet: nothing but a question mark.
 func _make_hidden_card() -> PanelContainer:
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(216, 520)
+	card.custom_minimum_size = Vector2(216, 160)
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
 	var sb := _card_style(Color(0.16, 0.17, 0.22))
 	sb.set_content_margin_all(12)
@@ -1310,7 +1339,7 @@ func _make_hidden_card() -> PanelContainer:
 	q.text = "?"
 	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	q.add_theme_font_size_override("font_size", 120)
+	q.add_theme_font_size_override("font_size", 72)
 	q.modulate = Color(1, 1, 1, 0.25)
 	q.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(q)

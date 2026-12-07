@@ -33,7 +33,7 @@ the view along the tower to look at other levels. A RETRY button restarts (tappi
 screen has a PLAY button instead of "tap to start". Space/Enter still start and retry on a keyboard.
 **Codex and saved bests.** A CODEX button (top left of the title and game over screens) opens the codex: your best stats
 (high score, tallest tower, longest perfect streak, best single block, runs played) and a card for every block you
-have discovered, shown as a grid that scrolls up and down. Undiscovered blocks are dark "?" cards. A block is discovered
+have discovered, shown as a grid of compact cards (smaller icon and text, only as tall as the description needs) that scrolls up and down. Undiscovered blocks are dark "?" cards. A block is discovered
 the first time it is offered on an upgrade card, added to your bag or dealt to you. All of it is saved on the device
 (`user://save.cfg`) and kept between runs.
 
