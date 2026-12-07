@@ -231,8 +231,8 @@ Block choices are offered by score. New upgrades are added to the `UPGRADES` tab
 
 ## Seeded runs
 A seed box on the title screen and the game over screen sets the seed of the next run (a number, or any text, which is
-hashed); empty means a random seed. The game over screen shows the seed the run used (SEED 123456), so you can type it
-back to replay it. A seed fixes the bag order, hand deals, upgrade offers, bargains and every dice roll, so the same
+hashed); empty means a random seed. On the game over screen the empty seed box shows the seed the run used (greyed, "Seed 123456"), so you can type it
+back to replay it; an empty box still means a new random seed. A seed fixes the bag order, hand deals, upgrade offers, bargains and every dice roll, so the same
 seed starts identically; the run only diverges once you make different choices, since those change which random
 numbers are drawn next. Sound and camera shake use their own random numbers so they never disturb a seeded run.
 Seeded runs still count toward your saved bests.

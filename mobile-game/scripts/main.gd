@@ -1842,6 +1842,8 @@ func _update_ui() -> void:
 	play_button.visible = state == State.READY and not codex_open
 	retry_button.visible = state == State.OVER and not bag_open and not codex_open
 	seed_edit.visible = (state == State.READY and not codex_open) or retry_button.visible
+	# Empty box = a random seed next run. After a run, the seed it used shows in the empty box.
+	seed_edit.placeholder_text = "Seed %d" % run_seed if state == State.OVER else "Seed (random)"
 	if state == State.READY:
 		seed_edit.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 		seed_edit.offset_left = -170
@@ -1867,7 +1869,7 @@ func _update_ui() -> void:
 			hint_label.text = ""
 		State.OVER:
 			hint_label.text = ""
-			over_label.text = "GAME OVER\nSCORE  %s\nBEST  %s\nSEED  %d" % [_fmt_points(score), _fmt_points(best), run_seed]
+			over_label.text = "GAME OVER\nSCORE  %s\nBEST  %s" % [_fmt_points(score), _fmt_points(best)]
 
 
 # ---------------------------------------------------------------- input ----
