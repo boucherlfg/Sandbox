@@ -2792,7 +2792,7 @@ func _upgrade_desc(id: String) -> String:
 		"option":
 			return "When placed perfectly, the block is removed from your bag. You get an extra block option."
 		"recycle":
-			return "When placed, adds a copy of the last special block you placed to your bag. The recycle block stays in your bag."
+			return "When placed, adds a copy of the last special block you placed to your bag."
 		"lightning":
 			return "When placed perfectly, retrigger up to the last three visible special blocks you placed, including lightning blocks."
 		"speed":
