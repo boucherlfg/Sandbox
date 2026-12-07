@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <!-- Speed chevrons -->
-  <g fill="#e8f4f8" stroke="#111820" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M40 50 L110 128 L40 206 L72 206 L142 128 L72 50 Z"/>
-    <path d="M112 50 L182 128 L112 206 L144 206 L214 128 L144 50 Z"/>
-  </g>
-</svg>

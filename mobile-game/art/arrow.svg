@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- One arrow, straight, no turning back -->
+  <path d="M28 104 H148 V58 L228 128 L148 198 V152 H28 Z" fill="#111820" stroke="#111820" stroke-width="26" stroke-linejoin="round"/>
+  <path d="M28 104 H148 V58 L228 128 L148 198 V152 H28 Z" fill="#e8f4f8"/>
+</svg>
