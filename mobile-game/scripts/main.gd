@@ -1406,11 +1406,7 @@ func _open_codex() -> void:
 	if state != State.READY and state != State.OVER:
 		return
 	codex_open = true
-	codex_button.visible = false
-	play_button.visible = false
-	retry_button.visible = false
-	seed_edit.visible = false
-	bag_button.visible = false
+	_update_ui()  # Hides the other menu (play/retry, seed, bag, sound, score) while the codex is open.
 	for c in pause_box.get_children():
 		c.queue_free()
 	var title := Label.new()
@@ -1567,7 +1563,7 @@ func _show_bag() -> void:
 		return
 	sfx.play("click")
 	bag_open = true
-	bag_button.visible = false
+	_update_ui()  # Hides the other menu (retry, seed, codex, sound, score) while the bag is open.
 	for c in pause_box.get_children():
 		c.queue_free()
 	var title := Label.new()
