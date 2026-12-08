@@ -122,7 +122,7 @@ const SACRIFICE_STEP_PERCENT := 5.0
 # (Gaussian: at BLACKHOLE_RADIUS from the center the slowdown has fallen to about 37%). The speed never
 # drops below BLACKHOLE_MIN_SPEED because of it. Several visible holes each slow by that much.
 const BLACKHOLE_COLOR := Color(0.28, 0.12, 0.45)
-const BLACKHOLE_SLOW := 2.0
+const BLACKHOLE_SLOW := 5.0
 const BLACKHOLE_RADIUS := 2.5
 const BLACKHOLE_MIN_SPEED := 2.5
 

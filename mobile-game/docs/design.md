@@ -124,7 +124,7 @@ Block types are drawn from a shuffled bag without replacement (except Destiny dr
   perfectly by a magnet), it immediately offers an upgrade choice ("TREASURE FOUND!"), in addition to the
   scheduled ones. In 20% of those cases the chest is cursed: no choice is offered and 1 random cursed block goes into the bag instead (a red screen flash, a short camera shake and a red "CURSED CHEST!" message say which). Placed imperfectly it is just a normal block.
 - **Black Hole**: adds 1 black hole block (dark violet) to the bag (unlimited picks). When placed, while the block is
-  visible on screen, it slows the sliding block by up to 2 speed units as the sliding block gets close to the center of the
+  visible on screen, it slows the sliding block by up to 5 speed units as the sliding block gets close to the center of the
   top block (full slowdown over the center, fading with distance, about 2.5 units for 37%). The speed never drops below 2.5
   because of it (nor is it slowed if it is already that slow). Several visible black holes each slow by that much. Once the
   block scrolls out of view it stops working.
