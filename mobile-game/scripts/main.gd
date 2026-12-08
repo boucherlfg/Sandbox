@@ -295,7 +295,7 @@ const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
 # Rounds: you must score ROUND_BASE_TARGET points (x ROUND_GROWTH for every round after) to win a
 # round. Winning shows how much money you made, then a shop where money buys blocks; the next
 # round continues the same tower. Blocks come only from the shop and from treasure chests.
-const ROUND_BASE_TARGET := 15.0
+const ROUND_BASE_TARGET := 10.0
 const ROUND_GROWTH := 1.5
 # A shop block costs SHOP_BASE_PRICE, plus SHOP_PRICE_STEP for every time you already bought it.
 const SHOP_BASE_PRICE := 4
