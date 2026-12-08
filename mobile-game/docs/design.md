@@ -102,8 +102,8 @@ Block types are drawn from a shuffled bag without replacement (except Destiny dr
   re-centering. The next block then slides centered on them.
 - **Magnet**: adds 1 magnet block (pink) to the bag (unlimited picks). Placed perfectly, it becomes a magnet:
   while it is visible on camera, any block dropped within the snap range of the middle glides to the middle and
-  counts as a perfect placement. Every block always snaps within 0.4 units, even with no magnet on screen, and each
-  visible magnet adds another 0.4 units of range, so they stack. A "MAGNET" label
+  counts as a perfect placement. Each visible magnet adds 0.4 units of range, so they stack. A magnet block being
+  placed always snaps within an extra 0.4 units (even with no magnet on screen), so it is easier to place. A "MAGNET" label
   shows the range. A magnet block placed imperfectly does nothing special.
 - **Perfect**: adds 1 perfect block (blue) to the bag (unlimited picks). Each one placed perfectly raises the
   perfect multiplier by 1x (2x, 3x, 4x, ...) for the rest of the run. The multiplier applies to every block's points

@@ -39,7 +39,7 @@ const IMMORTAL_COLOR := Color(1.0, 0.82, 0.25)
 # Magnet blocks: pink. A magnet block placed perfectly becomes a magnet: while it is
 # visible on camera, any block dropped within the snap range of the middle glides
 # to the middle and counts as a perfect placement. Each visible magnet adds
-# MAGNET_SNAP_PER_BLOCK to the range, so they stack, on top of the base MAGNET_SNAP_PER_BLOCK every block always has.
+# MAGNET_SNAP_PER_BLOCK to the range, so they stack, and a magnet block being placed always has one more.
 const MAGNET_COLOR := Color(0.95, 0.45, 0.8)
 const MAGNET_SNAP_PER_BLOCK := 0.4  # World units of snap range per visible magnet; block width is 3.
 const MAGNET_SNAP_TIME := 0.15  # Seconds for the block to glide into place.
@@ -3600,12 +3600,14 @@ func _update_prism_hud() -> void:
 	var magnets := _visible_count("magnet")
 	magnet_label.visible = magnets > 0
 	if magnets > 0:
-		magnet_label.text = "MAGNET  snap %.1f" % _magnet_snap_range()
+		magnet_label.text = "MAGNET  snap %.1f" % _magnet_snap_range(false)
 
 
-## Snap range (world units): MAGNET_SNAP_PER_BLOCK always, plus the same for every visible magnet.
-func _magnet_snap_range() -> float:
-	return MAGNET_SNAP_PER_BLOCK * (1 + _visible_count("magnet"))
+## Snap range (world units): MAGNET_SNAP_PER_BLOCK for every visible magnet, plus the same again when
+## the block being placed is itself a magnet block (those always snap, so they are easier to place).
+func _magnet_snap_range(for_moving := true) -> float:
+	var own := 1 if (for_moving and moving_magnet) else 0
+	return MAGNET_SNAP_PER_BLOCK * (_visible_count("magnet") + own)
 
 
 ## The slide speed (units/sec) before black holes: the growth with height, cold blocks and
