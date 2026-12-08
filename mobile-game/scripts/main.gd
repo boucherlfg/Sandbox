@@ -297,7 +297,9 @@ const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
 # round. Winning shows how much money you made, then a shop where money buys blocks; the next
 # round continues the same tower. Blocks come only from the shop and from treasure chests.
 const ROUND_BASE_TARGET := 10.0
-const ROUND_GROWTH := 1.5
+const ROUND_GROWTH := 2.0
+# A round can't be won before this many blocks have been placed in it, however high the score.
+const ROUND_MIN_BLOCKS := 3
 # A shop block costs SHOP_BASE_PRICE, plus SHOP_PRICE_STEP for every time you already bought it.
 const SHOP_BASE_PRICE := 4
 const SHOP_PRICE_STEP := 2
@@ -2546,7 +2548,7 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 	_flash(vcolor, 0.2)
 	_show_toast("LIGHTNING  %s%s" % [label, ("  +%s" % _fmt_points(pts)) if pts > 0.0 else ""], LIGHTNING_COLOR)
 	_update_ui()
-	if state == State.PLAYING and score - round_start_score >= round_target:
+	if state == State.PLAYING and _round_goal_met():
 		_round_won()  # The strikes pushed you over the target while the next block was sliding.
 
 
@@ -2786,7 +2788,7 @@ func _after_place() -> void:
 
 ## Sends in the next block, unless the round's target has been reached: then the round is won.
 func _continue_play() -> void:
-	if score - round_start_score >= round_target:
+	if _round_goal_met():
 		_round_won()
 		return
 	_spawn_moving()
@@ -3141,6 +3143,10 @@ func _show_toast(text: String, color := Color(1, 1, 1, 0.9)) -> void:
 # --------------------------------------------------------------- rounds ----
 
 ## Points needed to win round n.
+func _round_goal_met() -> bool:
+	return score - round_start_score >= round_target and round_blocks >= ROUND_MIN_BLOCKS
+
+
 func _round_target(n: int) -> float:
 	return roundf(ROUND_BASE_TARGET * pow(ROUND_GROWTH, n - 1))
 
