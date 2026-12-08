@@ -268,6 +268,7 @@ const SPEED_BLOCK_MAX := 2.5
 # and the top block becomes at least LIFE_MIN_SIZE_FRACTION of the first block's size (per axis). Extra lives are
 # only gained by placing an extra life block (perfect or not; the block is then used up).
 const LIFE_SLOW := 0.25
+const IMMORTAL_MIN_SIZE_FRACTION := 0.25  # An immortal block is at least this much of the first block.
 const LIFE_MIN_SIZE_FRACTION := 0.5  # Using a life: the top block is at least this much of the first block.
 
 # Treasure blocks: emerald. Placed perfectly, a treasure block gives you an upgrade
@@ -2034,6 +2035,10 @@ func _spawn_moving(forced_type := -1) -> void:
 	moving_size = top["size"]
 	if moving_small:
 		moving_size *= 1.0 - SMALL_SHRINK
+	if moving_immortal:
+		# Never cut, and never smaller than a quarter of the first block (per side).
+		var immortal_floor: Vector2 = (tower[0]["size"] as Vector2) * IMMORTAL_MIN_SIZE_FRACTION
+		moving_size = Vector2(maxf(moving_size.x, immortal_floor.x), maxf(moving_size.y, immortal_floor.y))
 	# Bigger blocks travel further, but smaller ones never get a shorter path than the first block.
 	slide_range = maxf(SLIDE_REFERENCE_RANGE, SLIDE_RANGE_FACTOR * moving_size[moving_axis])
 	moving_dir = 1.0
@@ -3051,7 +3056,7 @@ func _upgrade_desc(id: String) -> String:
 	# Say what the block does, not that it goes into the bag.
 	match id:
 		"immortal":
-			return "When placed, it is never cut: it stays where you drop it and keeps the tower's width."
+			return "When placed, it is never cut: it stays where you drop it and keeps the tower's width, but is never smaller than a quarter of the first block."
 		"magnet":
 			return "When placed perfectly, all blocks snap as long as the magnet block is visible. The effect stacks."
 		"curse":

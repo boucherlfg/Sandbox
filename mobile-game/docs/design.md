@@ -88,7 +88,7 @@ Orthographic isometric camera, flat-shaded pastel blocks, hue shifts as the towe
 Block types are drawn from a shuffled bag without replacement (except Destiny draws, which are independent of the bag, see Destiny): a drawn block is out of the bag until it is empty, then every block you own goes back in and is reshuffled. The bag starts with 5 normal blocks.
 At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap before offer n is 5 + sum(x + 5 for x = 1..n), so the gaps themselves keep growing and the curve is steep), the game pauses (when the next block is placed) and offers up to 3 random blocks, or Skip. A bar and "UPGRADE IN N POINTS" show the way.
 - **Immortal**: adds 1 immortal block to the bag. Immortal blocks are
-  golden and never cut: they keep the current tower width. They stop wherever you drop them as long as they touch the tower, with no slicing and no
+  golden and never cut: they keep the current tower width, but never less than a quarter of the first block's size (max(current size, 0.25 x first block), per side). They stop wherever you drop them as long as they touch the tower, with no slicing and no
   re-centering. The next block then slides centered on them.
 - **Magnet**: adds 1 magnet block (pink) to the bag (unlimited picks). Placed perfectly, it becomes a magnet:
   while it is visible on camera, any block dropped within the snap range of the middle glides to the middle and
