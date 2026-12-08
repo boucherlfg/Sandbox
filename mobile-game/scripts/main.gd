@@ -56,8 +56,8 @@ const PERFECT_COLOR := Color(0.35, 0.8, 1.0)
 # scores points equal to the girth of the tower after it grows (times the multipliers).
 const ZOOM_COLOR := Color(1.0, 0.6, 0.25)
 # Every block, whatever its type, scores x PERFECT_PLACE_MULT on its own points when placed
-# perfectly, before the other modifiers. It starts at x1 (no bonus): Metal and Crit raise it.
-const PERFECT_PLACE_MULT := 1.0
+# perfectly, before the other modifiers. It starts at x2: Metal and Crit raise it.
+const PERFECT_PLACE_MULT := 2.0
 const BuildInfo := preload("res://scripts/build_info.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const Music := preload("res://scripts/music.gd")
@@ -223,13 +223,13 @@ const TAP_COOLDOWN_MSEC := 250
 const RECYCLE_COLOR := Color(0.6, 0.6, 0.2)
 
 # Metal blocks (BlockType.PRECISION): steel, shiny. When placed, a precision block raises the
-# perfect placement multiplier (x1 to start with) by PRECISION_STEP
+# perfect placement multiplier (x2 to start with) by PRECISION_STEP
 # for the rest of the run.
 const PRECISION_COLOR := Color(0.7, 0.74, 0.8)
 const PRECISION_STEP := 1.0
 
 # Crit blocks: fire red. When placed perfectly, while a crit block is visible it adds CRIT_BONUS to the
-# perfect placement multiplier (x1 to start with). Several add up.
+# perfect placement multiplier (x2 to start with). Several add up.
 const CRIT_COLOR := Color(1.0, 0.3, 0.05)
 const CRIT_BONUS := 10.0
 

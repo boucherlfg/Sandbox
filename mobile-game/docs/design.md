@@ -59,10 +59,10 @@ Descriptions stay simple: multipliers and extra points may be mentioned (e.g. +1
 Hovering the WISH button explains what a wish is; hovering the LIVES label explains what an extra life is.
 
 ## Tap guard and points
-A perfect placement scores x(perfect placement multiplier) on the block's own points. That multiplier starts at x1 (no
-bonus) and is raised by Metal and Crit blocks. It is applied to
-the base amount before the other modifiers: prisms, the Perfect block multiplier, Twin and the Speed score multiplier
-then apply on top, while added amounts (such as winning the jackpot pot) are not multiplied.
+Every block (normal, special or cursed) scores x2 on its own points when it is placed perfectly (the perfect placement
+multiplier, raised by Metal and Crit blocks). That multiplier is applied to the base amount before the other modifiers:
+prisms, the Perfect block multiplier, Twin and the Speed score multiplier then apply on top, while added amounts (such as
+winning the jackpot pot) are not multiplied. A perfect placement pays no money by itself (Diamond blocks make it pay).
 Taps closer than 0.25 seconds apart are ignored while playing, so a double tap cannot place two blocks. Points shown
 anywhere (score, best, toasts, labels) are always rounded up to a whole number.
 
@@ -149,10 +149,10 @@ Block types are drawn from a shuffled bag without replacement (except Destiny dr
   point ("+1 WISH") and uses the block up: it is removed from your bag for good. A "WISH n" button (top right, left of the pause button, shown while you have points) spends one point to
   change the block you are playing: it goes to the bottom of the bag and a new one is drawn in its place.
 - **Metal**: adds 1 metal block to the bag (unlimited picks). Shiny steel, with an ingot icon. When placed
-  (perfectly or not), it raises the perfect placement multiplier (x1 to start with) by +1 for
-  the rest of the run (x2, x3...), and scores with the new value itself if it was placed perfectly. The block stays in the bag.
+  (perfectly or not), it raises the perfect placement multiplier (x2 to start with) by +1 for
+  the rest of the run (x3, x4...), and scores with the new value itself if it was placed perfectly. The block stays in the bag.
 - **Crit**: adds 1 crit block (fire red) to the bag (unlimited picks). Placed perfectly, while it is visible on screen, it adds
-  +10 to the perfect placement multiplier (x1 base, so x11 with one crit visible; several add up). It takes effect for
+  +10 to the perfect placement multiplier (x2 base, so x12 with one crit visible; several add up). It takes effect for
   the blocks placed after it. A perfect lightning strike on it counts as one more crit while visible. Otherwise a normal block.
 - **Lucky**: adds 1 lucky block (clover green) to the bag (unlimited picks). When placed, it adds +1% to your lucky chance for
   the rest of the run. Every block you place then has that chance to score 5x (applied with the perfect placement
