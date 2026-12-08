@@ -4,6 +4,14 @@ extends Node3D
 ## file stays trivial.
 
 const BLOCK_HEIGHT := 0.5
+# Title screen: a tower stacks itself, perfectly, one block per beat (just an animation: the
+# blocks have no effects).
+const TITLE_BPM := 120.0
+const TITLE_FALL_TIME := 0.22
+const TITLE_DROP_HEIGHT := 7.0
+const TITLE_MAX_BLOCKS := 36
+const TITLE_SPECIAL_CHANCE := 0.45
+const FADE_TIME := 0.45
 const MONEY_COLOR := Color(0.55, 0.95, 0.5)
 const START_SIZE := Vector2(3.0, 3.0)
 # The slide speed is for a block with the reference half-path (the first block's); other blocks
@@ -748,6 +756,14 @@ var pause_box: VBoxContainer
 var camera: Camera3D
 var env: Environment
 var tower_root: Node3D
+var title_root: Node3D          # The title screen's animated tower.
+var title_blocks: Array[MeshInstance3D] = []
+var title_active := false
+var title_beat := 0.0           # Seconds since the last block dropped.
+var title_count := 0            # Height of the title tower.
+var title_label: Label
+var fade_rect: ColorRect        # Black fade between the title (or game over) and a run.
+var starting := false           # A fade into a run is in progress.
 var score_label: Label
 var hint_label: Label
 var gain_panel: PanelContainer  # Pop-up card for a block you gained.
@@ -776,6 +792,7 @@ func _ready() -> void:
 	_build_ui()
 	_setup_vfx()
 	_reset()
+	_start_title()
 	# Draw the effect once, almost invisible, so the renderer builds its shaders now
 	# instead of stuttering the first time you land a perfect block.
 	_perfect_vfx(Vector3.ZERO, START_SIZE, Color.WHITE, 0.02)
@@ -808,6 +825,8 @@ func _build_world() -> void:
 
 	tower_root = Node3D.new()
 	add_child(tower_root)
+	title_root = Node3D.new()
+	add_child(title_root)
 
 
 func _build_ui() -> void:
@@ -819,6 +838,13 @@ func _build_ui() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(root)
+
+	fade_rect = ColorRect.new()
+	fade_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fade_rect.color = Color.BLACK
+	fade_rect.modulate.a = 0.0
+	fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(fade_rect)  # After root: drawn over everything.
 
 	score_label = Label.new()
 	score_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -1086,6 +1112,21 @@ func _build_ui() -> void:
 	over_label.visible = false
 	root.add_child(over_label)
 
+	title_label = Label.new()
+	title_label.text = "STACK"
+	title_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	title_label.offset_top = 180
+	title_label.offset_bottom = 340
+	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title_label.add_theme_font_size_override("font_size", 128)
+	title_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.96))
+	title_label.add_theme_constant_override("outline_size", 16)
+	title_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.4))
+	title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_label.visible = false
+	root.add_child(title_label)
+
 
 	# Upgrade-choice overlay (hidden until a choice is offered).
 	upgrade_root = Control.new()
@@ -1221,11 +1262,30 @@ func _on_seed_submitted(_text: String) -> void:
 
 ## Starts a run from the title screen: rebuilds the tower from the chosen seed first.
 func _begin_run() -> void:
-	if state != State.READY or codex_open:
+	if state != State.READY:
 		return
+	_fade_into_run()
+
+
+## Fades to black, starts a fresh run from the seed box, and fades back in. Used by PLAY and RETRY.
+func _fade_into_run() -> void:
+	if starting or codex_open or bag_open or (state != State.READY and state != State.OVER):
+		return
+	starting = true
+	fade_rect.mouse_filter = Control.MOUSE_FILTER_STOP
 	seed_edit.release_focus()
+	var fade_out := create_tween()
+	fade_out.tween_property(fade_rect, "modulate:a", 1.0, FADE_TIME)
+	await fade_out.finished
+	title_active = false
+	_clear_title()
 	_reset()
 	_start()
+	var fade_in := create_tween()
+	fade_in.tween_property(fade_rect, "modulate:a", 0.0, FADE_TIME)
+	await fade_in.finished
+	fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	starting = false
 
 
 func _start() -> void:
@@ -1675,6 +1735,9 @@ func _update_ui() -> void:
 		_:
 			music.level = 0.4
 	hud_layer.visible = state == State.PLAYING
+	tower_root.visible = not title_active
+	title_root.visible = title_active
+	title_label.visible = title_active and state == State.READY and not codex_open
 	over_label.visible = state == State.OVER and not bag_open and not codex_open
 	score_label.text = _fmt_points(score)
 	best_label.text = "BEST  %s" % _fmt_points(best)
@@ -1744,8 +1807,7 @@ func _on_play_pressed() -> void:
 func _on_retry_pressed() -> void:
 	sfx.play("click")
 	if state == State.OVER and not bag_open and not codex_open:
-		seed_edit.release_focus()
-		_reset()
+		_fade_into_run()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -1786,12 +1848,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			pass  # Handled by the overlay's buttons.
 		State.OVER:
 			if keyed and not bag_open and not codex_open:
-				_reset()
+				_fade_into_run()
 
 
 # ------------------------------------------------------------- gameplay ----
 
 func _process(delta: float) -> void:
+	if title_active:
+		_update_title(delta)
 	if state == State.PLAYING and moving:
 		var base_speed := _slide_speed() * (slide_range / SLIDE_REFERENCE_RANGE)
 		var speed := base_speed * _blackhole_speed_scale(moving.position, base_speed)
@@ -3722,6 +3786,8 @@ func _camera_focus_y() -> float:
 
 
 func _camera_target(y_offset: float) -> Vector3:
+	if title_active:
+		return Vector3(0, float(title_count) * BLOCK_HEIGHT + y_offset, 0)  # Follows the title tower.
 	# Look exactly at the center of the last block of the stack.
 	var top_pos: Vector3 = tower.back()["pos"]
 	return Vector3(top_pos.x, top_pos.y + y_offset, top_pos.z)
@@ -3884,6 +3950,64 @@ func _block_color(index: int) -> Color:
 func _set_background(index: int) -> void:
 	var h := fmod(0.45 + index * 0.025 + 0.05, 1.0)
 	env.background_color = Color.from_hsv(h, 0.35, 0.55)
+
+
+# ---------------------------------------------------------------- title ----
+
+## Starts the title animation: a short tower already built, then one block per beat.
+func _start_title() -> void:
+	_clear_title()
+	title_active = true
+	title_beat = 0.0
+	title_count = 0
+	for i in 8:
+		title_count = i
+		_title_add_block(i, false)
+	_set_background(title_count)
+	_update_ui()
+
+
+func _clear_title() -> void:
+	for c in title_root.get_children():
+		c.queue_free()
+	title_blocks.clear()
+
+
+## One block per beat (TITLE_BPM), each stacked perfectly on the tower.
+func _update_title(delta: float) -> void:
+	title_beat += delta
+	var period := 60.0 / TITLE_BPM
+	while title_beat >= period:
+		title_beat -= period
+		title_count += 1
+		_title_add_block(title_count, true)
+		_set_background(title_count)
+
+
+## Adds a block to the title tower: a plain hue-cycling one, or (sometimes) a special block's colour
+## and icon picked at random. It only looks the part: nothing it shows has an effect.
+func _title_add_block(index: int, fall: bool) -> void:
+	var color := _block_color(index)
+	if index > 0 and fx_rng.randf() < TITLE_SPECIAL_CHANCE:
+		var ids: Array = UPGRADES.keys()
+		ids.erase("curse")
+		color = _upgrade_color(str(ids[fx_rng.randi() % ids.size()]))
+	var y := float(index) * BLOCK_HEIGHT
+	var mi := _make_block(Vector3(0, y, 0), START_SIZE, color)
+	title_root.add_child(mi)
+	title_blocks.append(mi)
+	if fall:
+		mi.position.y = y + TITLE_DROP_HEIGHT
+		var tw := create_tween()
+		tw.tween_property(mi, "position:y", y, TITLE_FALL_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_callback(_title_landed.bind(mi, color))
+	while title_blocks.size() > TITLE_MAX_BLOCKS:
+		title_blocks.pop_front().queue_free()  # Far below the view by now.
+
+
+func _title_landed(mi: MeshInstance3D, color: Color) -> void:
+	if title_active and is_instance_valid(mi):
+		_perfect_vfx(mi.position, START_SIZE, color, 0.6)
 
 
 # ----------------------------------------------------------------- save ----

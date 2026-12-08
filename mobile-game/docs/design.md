@@ -31,6 +31,14 @@ The camera zooms back to normal size and glides slowly from the top of the tower
 seconds, longer for taller towers) so you can admire it. Dragging up or down at any time (also during the glide) slides
 the view along the tower to look at other levels. A RETRY button restarts (tapping the screen no longer does). The title
 screen has a PLAY button instead of "tap to start". Space/Enter still start and retry on a keyboard.
+
+**Title screen.** The game opens on a title menu ("STACK", the seed box, PLAY, and the book and speaker buttons) over an
+animation: a tower stacks itself, perfectly, one block per beat at 120 bpm (a block drops from above every 0.5 s, with a
+short flash where it lands), the camera follows its top and the background hue drifts as it grows. About half of the
+blocks are plain hue-cycling blocks and the rest are random special blocks (their colour and icon). It is only an animation:
+the blocks have no effects and the real tower is hidden. Pressing PLAY (or Space/Enter, or submitting the seed box) fades
+the screen to black, builds the first run from the seed, and fades back in. RETRY on the game over screen does the same
+fade straight into a new run (it no longer goes back to the title screen).
 **Codex and saved bests.** A book icon button (top left of the title and game over screens) opens the codex: your best stats
 (high score, tallest tower, longest perfect streak, best single block, runs played) and a card for every block you
 have discovered, shown as a grid of compact cards (smaller icon and text, only as tall as the description needs) that scrolls up and down. Undiscovered blocks are dark "?" cards. A block is discovered
