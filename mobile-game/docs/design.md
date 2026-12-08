@@ -50,9 +50,10 @@ Descriptions stay simple: multipliers and extra points may be mentioned (e.g. +1
 Hovering the WISH button explains what a wish is; hovering the LIVES label explains what an extra life is.
 
 ## Tap guard and points
-Every block (normal, special or cursed) scores x2 on its own points when it is placed perfectly. That x2 is applied to
+A perfect placement scores x(perfect placement multiplier) on the block's own points. That multiplier starts at x1 (no
+bonus: perfect placements pay double money instead, see Money) and is raised by Metal and Crit blocks. It is applied to
 the base amount before the other modifiers: prisms, the Perfect block multiplier, Midas and the Speed score multiplier
-then apply on top, while added amounts (such as winning the jackpot pot) are not doubled.
+then apply on top, while added amounts (such as winning the jackpot pot) are not multiplied.
 Taps closer than 0.25 seconds apart are ignored while playing, so a double tap cannot place two blocks. Points shown
 anywhere (score, best, toasts, labels) are always rounded up to a whole number.
 
@@ -141,10 +142,10 @@ Block types are drawn from a shuffled bag without replacement (except Destiny dr
 - **Option**: adds 1 option block (teal) to the bag (unlimited picks). When placed (perfectly or not), it is used up (removed from your
   bag for good) and gives you one more block option.
 - **Metal**: adds 1 metal block to the bag (unlimited picks). Shiny steel, with an ingot icon. When placed
-  (perfectly or not), it raises the perfect placement multiplier (the x2 every block gets for a perfect placement) by +1 for
-  the rest of the run (x3, x4...), and scores with the new value itself if it was placed perfectly. The block stays in the bag.
+  (perfectly or not), it raises the perfect placement multiplier (x1 to start with) by +1 for
+  the rest of the run (x2, x3...), and scores with the new value itself if it was placed perfectly. The block stays in the bag.
 - **Crit**: adds 1 crit block (fire red) to the bag (unlimited picks). Placed perfectly, while it is visible on screen, it adds
-  +10 to the perfect placement multiplier (x2 base, so x12 with one crit visible; several add up). It takes effect for
+  +10 to the perfect placement multiplier (x1 base, so x11 with one crit visible; several add up). It takes effect for
   the blocks placed after it. A perfect lightning strike on it counts as one more crit while visible. Otherwise a normal block.
 - **Lucky**: adds 1 lucky block (clover green) to the bag (unlimited picks). When placed, it adds +1% to your lucky chance for
   the rest of the run. Every block you place then has that chance to score 5x (applied with the perfect placement
@@ -230,7 +231,7 @@ New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
   (two = 0.56x). It applies to its own placement too, after Midas, before the jackpot and negative handling.
 
 ## Money
-Every block you place gives you $1 (perfect or not, any type). It is shown as "$ N" in the top left HUD (under HEIGHT)
+Every block you place gives you $1, or $2 when it is placed perfectly (any type; an immortal block is never perfect, so $1). It is shown as "$ N" in the top left HUD (under HEIGHT)
 and on the game over screen, and resets each run. It carries over between rounds and is spent in the shop (see Rounds and the shop).
 
 ## Seeded runs

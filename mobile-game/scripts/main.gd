@@ -55,8 +55,10 @@ const PERFECT_COLOR := Color(0.35, 0.8, 1.0)
 # scores points equal to the girth of the tower after it grows (times the multipliers).
 const ZOOM_COLOR := Color(1.0, 0.6, 0.25)
 # Every block, whatever its type, scores x PERFECT_PLACE_MULT on its own points when placed
-# perfectly, before the other modifiers.
-const PERFECT_PLACE_MULT := 2.0
+# perfectly, before the other modifiers. It starts at x1 (no bonus): Metal and Crit raise it.
+# A perfect placement pays double money instead (see MONEY_PERFECT_MULT).
+const PERFECT_PLACE_MULT := 1.0
+const MONEY_PERFECT_MULT := 2
 const BuildInfo := preload("res://scripts/build_info.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const Music := preload("res://scripts/music.gd")
@@ -227,13 +229,13 @@ const RECYCLE_COLOR := Color(0.6, 0.6, 0.2)
 const OPTION_COLOR := Color(0.25, 0.85, 0.8)
 
 # Metal blocks (BlockType.PRECISION): steel, shiny. When placed, a precision block raises the
-# perfect placement multiplier (the x2 every block gets for a perfect placement) by PRECISION_STEP
+# perfect placement multiplier (x1 to start with) by PRECISION_STEP
 # for the rest of the run.
 const PRECISION_COLOR := Color(0.7, 0.74, 0.8)
 const PRECISION_STEP := 1.0
 
 # Crit blocks: fire red. When placed perfectly, while a crit block is visible it adds CRIT_BONUS to the
-# perfect placement multiplier (the x2 every block gets for a perfect placement). Several add up.
+# perfect placement multiplier (x1 to start with). Several add up.
 const CRIT_COLOR := Color(1.0, 0.3, 0.05)
 const CRIT_BONUS := 10.0
 
@@ -2268,7 +2270,7 @@ func _place() -> void:
 	else:
 		sfx.play("cut")
 	stat_best_streak = maxi(stat_best_streak, perfect_streak)
-	# Placed perfectly, every block scores x2 on its own points, before any other modifier
+	# Placed perfectly, every block scores x(perfect placement multiplier) on its own points, before any other modifier
 	# (prisms, midas, bonuses and the jackpot pot are added or applied on top).
 	if moving_precision:
 		perfect_place_mult += PRECISION_STEP  # This block already scores with the new value.
@@ -2314,8 +2316,9 @@ func _place() -> void:
 		new_pos.x = top_pos.x
 
 	blocks += 1
-	money += MONEY_PER_BLOCK
-	round_earned += MONEY_PER_BLOCK
+	var pay := MONEY_PER_BLOCK * (MONEY_PERFECT_MULT if perfect_placed else 1)  # Perfect placements pay double.
+	money += pay
+	round_earned += pay
 	if moving_karma:
 		points = float(cursed_placed * base_x * prism_mult)
 	if moving_hand:
