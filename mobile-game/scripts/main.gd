@@ -4,6 +4,8 @@ extends Node3D
 ## file stays trivial.
 
 const BLOCK_HEIGHT := 0.5
+const MONEY_PER_BLOCK := 1
+const MONEY_COLOR := Color(0.55, 0.95, 0.5)
 # The block options along the bottom left: a slim strip, so the bottom right stays free for taps.
 const HAND_STRIP_WIDTH := 450.0
 const HAND_STRIP_HEIGHT := 130.0
@@ -591,6 +593,7 @@ enum State { READY, PLAYING, UPGRADE, PAUSED, OVER }
 var state: State = State.READY
 var score := 0.0 # Points shown to the player (and saved as the best). Can be fractional.
 var removed_height := 0  # Blocks demolished by bombs this run; the speed forgets them.
+var money := 0  # Dollars: every block placed gives MONEY_PER_BLOCK, perfect or not.
 var blocks := 0  # Blocks placed; drives speed, colors and when upgrades are offered.
 var best := 0.0
 # Saved between runs: the codex and the other "best" stats.
@@ -695,6 +698,7 @@ var pot_label: Label
 var perfect_streak := 0  # Blocks in a row placed perfectly.
 var streak_label: Label
 var height_label: Label
+var money_label: Label
 var moving_blackhole := false
 var moving_sacrifice := false
 var moving_negative := false
@@ -1025,6 +1029,7 @@ func _build_ui() -> void:
 	hud_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(hud_box)
 	height_label = _hud_label(hud_box, Color(1, 1, 1, 0.9))
+	money_label = _hud_label(hud_box, MONEY_COLOR)
 	streak_label = _hud_label(hud_box, COMBO_COLOR)
 	pot_label = _hud_label(hud_box, JACKPOT_COLOR)
 	perfect_label = _hud_label(hud_box, PERFECT_COLOR)
@@ -1192,6 +1197,7 @@ func _reset() -> void:
 	run_gen += 1
 	pending_offers.clear()
 	blocks = 0
+	money = 0
 	wish_points = 0
 	option_count = 1
 	hand.clear()
@@ -1870,7 +1876,7 @@ func _update_ui() -> void:
 			hint_label.text = ""
 		State.OVER:
 			hint_label.text = ""
-			over_label.text = "GAME OVER\nSCORE  %s\nBEST  %s" % [_fmt_points(score), _fmt_points(best)]
+			over_label.text = "GAME OVER\nSCORE  %s\nBEST  %s\n$ %d" % [_fmt_points(score), _fmt_points(best), money]
 
 
 # ---------------------------------------------------------------- input ----
@@ -2218,6 +2224,7 @@ func _place() -> void:
 		moving.queue_free()
 		moving = null
 		blocks += 1
+		money += MONEY_PER_BLOCK
 		if moving_rock:
 			base_points += ROCK_BASE_STEP
 		score += base_points * prism_mult * midas_mult
@@ -2300,6 +2307,7 @@ func _place() -> void:
 		new_pos.x = top_pos.x
 
 	blocks += 1
+	money += MONEY_PER_BLOCK
 	if moving_karma:
 		points = float(cursed_placed * base_x * prism_mult)
 	if moving_hand:
@@ -3469,6 +3477,8 @@ func _update_prism_hud() -> void:
 		lockdown_label.text = "LOCKDOWN  %d left" % lockdown_left
 	height_label.visible = tower.size() > 1
 	height_label.text = "HEIGHT  %d" % (tower.size() - 1)
+	money_label.visible = state != State.OVER
+	money_label.text = "$ %d" % money
 	perfect_label.visible = perfect_mult > 1.0
 	perfect_label.text = "PERFECT  x%s" % _fmt_points(perfect_mult)
 	speed_label.visible = speed_blocks > 0

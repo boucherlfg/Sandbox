@@ -229,6 +229,10 @@ Block choices are offered by score. New upgrades are added to the `UPGRADES` tab
   (like a prism), every block you place scores 0.75x its points; each visible sleepy block applies it, so they multiply
   (two = 0.56x). It applies to its own placement too, after Midas, before the jackpot and negative handling.
 
+## Money
+Every block you place gives you $1 (perfect or not, any type). It is shown as "$ N" in the top left HUD (under HEIGHT)
+and on the game over screen, and resets each run. For now it can't be spent on anything.
+
 ## Seeded runs
 A seed box on the title screen and the game over screen sets the seed of the next run (a number, or any text, which is
 hashed); empty means a random seed. On the game over screen the empty seed box shows the seed the run used (greyed, "Seed 123456"), so you can type it
