@@ -4,11 +4,10 @@ extends Node3D
 ## file stays trivial.
 
 const BLOCK_HEIGHT := 0.5
-# Title screen: a tower stacks itself, perfectly, one block per beat (just an animation: the
-# blocks have no effects).
+# Title screen: a tower stacks itself, perfectly, one block per beat: each block slides in from
+# the edge of the track (like in the game, alternating axes) and stops dead centre on the beat.
+# Just an animation: the blocks have no effects.
 const TITLE_BPM := 120.0
-const TITLE_FALL_TIME := 0.22
-const TITLE_DROP_HEIGHT := 7.0
 const TITLE_MAX_BLOCKS := 36
 const TITLE_SPECIAL_CHANCE := 0.45
 const FADE_TIME := 0.45
@@ -761,6 +760,10 @@ var title_blocks: Array[MeshInstance3D] = []
 var title_active := false
 var title_beat := 0.0           # Seconds since the last block dropped.
 var title_count := 0            # Height of the title tower.
+var title_moving: MeshInstance3D  # The block sliding in.
+var title_color := Color.WHITE
+var title_axis := 0             # 0 = slides along x, 1 = along z.
+var title_side := 1.0           # Which edge it comes from.
 var title_label: Label
 var fade_rect: ColorRect        # Black fade between the title (or game over) and a run.
 var starting := false           # A fade into a run is in progress.
@@ -3954,15 +3957,19 @@ func _set_background(index: int) -> void:
 
 # ---------------------------------------------------------------- title ----
 
-## Starts the title animation: a short tower already built, then one block per beat.
+## Starts the title animation: a short tower already built, then a block slides in every beat.
 func _start_title() -> void:
 	_clear_title()
 	title_active = true
 	title_beat = 0.0
-	title_count = 0
+	title_count = -1
+	title_axis = 0
 	for i in 8:
 		title_count = i
-		_title_add_block(i, false)
+		var mi := _make_block(Vector3(0, float(i) * BLOCK_HEIGHT, 0), START_SIZE, _title_color(i))
+		title_root.add_child(mi)
+		title_blocks.append(mi)
+	_title_spawn_moving()
 	_set_background(title_count)
 	_update_ui()
 
@@ -3971,43 +3978,62 @@ func _clear_title() -> void:
 	for c in title_root.get_children():
 		c.queue_free()
 	title_blocks.clear()
+	title_moving = null
 
 
-## One block per beat (TITLE_BPM), each stacked perfectly on the tower.
+## A hue-cycling colour, or (sometimes) a random special block's colour, which also gives it its
+## icon. It only looks the part: nothing it shows has an effect.
+func _title_color(index: int) -> Color:
+	if index > 0 and fx_rng.randf() < TITLE_SPECIAL_CHANCE:
+		var ids: Array = UPGRADES.keys()
+		ids.erase("curse")
+		return _upgrade_color(str(ids[fx_rng.randi() % ids.size()]))
+	return _block_color(index)
+
+
+## A new block appears on the edge of the track, one level above the tower.
+func _title_spawn_moving() -> void:
+	var index := title_count + 1
+	title_color = _title_color(index)
+	title_moving = _make_block(Vector3(0, float(index) * BLOCK_HEIGHT, 0), START_SIZE, title_color)
+	title_root.add_child(title_moving)
+	_title_slide(0.0)
+
+
+## Puts the sliding block on its way: `k` = 0 at the edge of the track, 1 in the middle.
+func _title_slide(k: float) -> void:
+	if title_moving == null:
+		return
+	var p := title_moving.position
+	p[0 if title_axis == 0 else 2] = title_side * SLIDE_REFERENCE_RANGE * (1.0 - k)
+	title_moving.position = p
+
+
+## The sliding block reaches the middle exactly on the beat: it is placed perfectly.
+func _title_place() -> void:
+	if title_moving == null:
+		return
+	_title_slide(1.0)
+	title_blocks.append(title_moving)
+	title_count += 1
+	_perfect_vfx(title_moving.position, START_SIZE, title_color, 0.6)
+	_set_background(title_count)
+	title_moving = null
+	while title_blocks.size() > TITLE_MAX_BLOCKS:
+		title_blocks.pop_front().queue_free()  # Far below the view by now.
+	title_axis = 1 - title_axis  # The next one comes from the other side, like in the game.
+	title_side = 1.0 if fx_rng.randf() < 0.5 else -1.0
+
+
+## One block per beat (TITLE_BPM): it slides from the edge to the middle in exactly one beat.
 func _update_title(delta: float) -> void:
 	title_beat += delta
 	var period := 60.0 / TITLE_BPM
 	while title_beat >= period:
 		title_beat -= period
-		title_count += 1
-		_title_add_block(title_count, true)
-		_set_background(title_count)
-
-
-## Adds a block to the title tower: a plain hue-cycling one, or (sometimes) a special block's colour
-## and icon picked at random. It only looks the part: nothing it shows has an effect.
-func _title_add_block(index: int, fall: bool) -> void:
-	var color := _block_color(index)
-	if index > 0 and fx_rng.randf() < TITLE_SPECIAL_CHANCE:
-		var ids: Array = UPGRADES.keys()
-		ids.erase("curse")
-		color = _upgrade_color(str(ids[fx_rng.randi() % ids.size()]))
-	var y := float(index) * BLOCK_HEIGHT
-	var mi := _make_block(Vector3(0, y, 0), START_SIZE, color)
-	title_root.add_child(mi)
-	title_blocks.append(mi)
-	if fall:
-		mi.position.y = y + TITLE_DROP_HEIGHT
-		var tw := create_tween()
-		tw.tween_property(mi, "position:y", y, TITLE_FALL_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		tw.tween_callback(_title_landed.bind(mi, color))
-	while title_blocks.size() > TITLE_MAX_BLOCKS:
-		title_blocks.pop_front().queue_free()  # Far below the view by now.
-
-
-func _title_landed(mi: MeshInstance3D, color: Color) -> void:
-	if title_active and is_instance_valid(mi):
-		_perfect_vfx(mi.position, START_SIZE, color, 0.6)
+		_title_place()
+		_title_spawn_moving()
+	_title_slide(title_beat / period)
 
 
 # ----------------------------------------------------------------- save ----

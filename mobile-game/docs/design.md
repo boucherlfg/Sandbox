@@ -33,8 +33,9 @@ the view along the tower to look at other levels. A RETRY button restarts (tappi
 screen has a PLAY button instead of "tap to start". Space/Enter still start and retry on a keyboard.
 
 **Title screen.** The game opens on a title menu ("STACK", the seed box, PLAY, and the book and speaker buttons) over an
-animation: a tower stacks itself, perfectly, one block per beat at 120 bpm (a block drops from above every 0.5 s, with a
-short flash where it lands), the camera follows its top and the background hue drifts as it grows. About half of the
+animation: a tower stacks itself, perfectly, one block per beat at 120 bpm. Like in the game, each block slides in from
+the edge of the track (alternating axes and sides) and reaches the middle exactly on the beat, where it is placed with a
+short flash. The camera follows the top and the background hue drifts as it grows. About half of the
 blocks are plain hue-cycling blocks and the rest are random special blocks (their colour and icon). It is only an animation:
 the blocks have no effects and the real tower is hidden. Pressing PLAY (or Space/Enter, or submitting the seed box) fades
 the screen to black, builds the first run from the seed, and fades back in. RETRY on the game over screen does the same
