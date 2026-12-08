@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Two identical blocks side by side -->
+  <g fill="#e8f4f8" stroke="#111820" stroke-width="14" stroke-linejoin="round">
+    <rect x="22" y="62" width="100" height="132" rx="14"/>
+    <rect x="134" y="62" width="100" height="132" rx="14"/>
+  </g>
+  <g fill="#111820">
+    <circle cx="72" cy="118" r="10"/><circle cx="184" cy="118" r="10"/>
+  </g>
+  <g fill="none" stroke="#111820" stroke-width="10" stroke-linecap="round">
+    <path d="M54 150 Q72 166 90 150"/><path d="M166 150 Q184 166 202 150"/>
+  </g>
+</svg>

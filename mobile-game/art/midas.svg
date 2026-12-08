@@ -1,7 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <!-- Hand-free Midas touch: a coin with x2 -->
-  <circle cx="128" cy="128" r="100" fill="#111820" stroke="#111820" stroke-width="24"/>
-  <circle cx="128" cy="128" r="100" fill="#e8f4f8"/>
-  <path d="M62 96 L100 160 M100 96 L62 160" stroke="#111820" stroke-width="16" stroke-linecap="round"/>
-  <path d="M124 104 Q124 88 144 88 Q166 88 166 106 Q166 118 146 134 L124 160 H170" fill="none" stroke="#111820" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- A golden crown (King Midas) -->
+  <path d="M32 190 L22 78 L82 122 L128 54 L174 122 L234 78 L224 190 Z" fill="#ffd54a" stroke="#111820" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M32 190 H224" stroke="#111820" stroke-width="14" stroke-linecap="round"/>
+  <g fill="#111820"><circle cx="22" cy="74" r="12"/><circle cx="128" cy="50" r="12"/><circle cx="234" cy="74" r="12"/></g>
 </svg>

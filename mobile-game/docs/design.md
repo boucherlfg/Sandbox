@@ -17,9 +17,9 @@ face and pops a few sparkles. The effect objects are created once and reused, an
 warm up the renderer, to avoid stutter.
 
 Blocks with an effect also show it: a burst in the block's color where it lands, and a screen flash in that color for
-the bigger effects (bomb and reaper also shake the camera; jackpot only when it pays out; speed, zoom, midas, dice,
+the bigger effects (bomb and reaper also shake the camera; jackpot only when it pays out; speed, zoom, twin, dice,
 eraser, doctor, black hole, wish, destiny, extra life and a good treasure chest). Effects that need a perfect placement
-only show when it was one. A used wish and a used extra life flash too, and Midas flashes gold when its double pays out.
+only show when it was one. A used wish and a used extra life flash too, and Twin flashes jade when its double pays out.
 
 Every time blocks are added to your bag (a card you chose, the blocks a Cursed Bargain or a cursed chest gives, a
 Clutter block adding a normal one), a card pops up over the game for each block, one after the other (up to 3 per
@@ -52,7 +52,7 @@ Hovering the WISH button explains what a wish is; hovering the LIVES label expla
 ## Tap guard and points
 A perfect placement scores x(perfect placement multiplier) on the block's own points. That multiplier starts at x1 (no
 bonus) and is raised by Metal and Crit blocks. It is applied to
-the base amount before the other modifiers: prisms, the Perfect block multiplier, Midas and the Speed score multiplier
+the base amount before the other modifiers: prisms, the Perfect block multiplier, Twin and the Speed score multiplier
 then apply on top, while added amounts (such as winning the jackpot pot) are not multiplied.
 Taps closer than 0.25 seconds apart are ignored while playing, so a double tap cannot place two blocks. Points shown
 anywhere (score, best, toasts, labels) are always rounded up to a whole number.
@@ -182,7 +182,7 @@ Block types are drawn from a shuffled bag without replacement (except Destiny dr
 - **Lightning**: adds 1 lightning block (electric yellow) to the bag (unlimited picks). When placed perfectly, it
   retriggers up to the last 3 special blocks you placed that are still visible on screen (demolished or off-screen ones
   are skipped), one after the other (about half a second apart, each with a flash and a toast). Retriggered: rock, cold,
-  speed, perfect, Midas, destiny, wish, extra life, eraser, reaper, karma, tower, combo, zoom, elite, socialist, dice,
+  speed, perfect, Twin, destiny, wish, extra life, eraser, reaper, karma, tower, combo, zoom, elite, socialist, dice,
   jackpot, sacrifice, black hole, recycle, doctor (the top block grows), treasure (an upgrade offer opens, even
   mid-slide: the sliding block goes back in the bag), bomb (only if it was placed perfectly, even if it was destroyed since: the
   top block acts as the bomb and blows up the 5 blocks under it), prism and magnet (the block counts as one more prism / magnet while visible). Perfect-only blocks only
@@ -196,9 +196,10 @@ Block types are drawn from a shuffled bag without replacement (except Destiny dr
 - **Dice**: adds 1 dice block (cream) to the bag (unlimited picks). Rolls 1 to 6 when placed and scores that many times
   the base points (times prism). Average 3.5x.
   Every dice block still visible on screen retriggers: each adds its own roll to the total, shown in the toast ("DICE 4 + 2").
-- **Midas**: adds 1 Midas block (bronze gold) to the bag (unlimited picks). The next block you place after it scores
-  double, special blocks too (their own score is doubled). A "MIDAS" label shows while the touch is waiting. Midas
-  blocks placed one after the other accumulate: each doubles the next block again (two in a row = x4, and so on).
+- **Twin**: adds 1 twin block (jade, two identical blocks icon; this was the Midas block before) to the bag (unlimited picks). The next
+  block you place after it scores double, special blocks too (their own score is doubled). A "TWIN" label shows while the
+  double is waiting. Twin blocks placed one after the other accumulate: each doubles the next block again (two in a row = x4, and
+  so on).
 - **Eraser**: adds 1 eraser block (pale teal) to the bag (unlimited picks). Placed, it removes one random cursed block
   from your bag (and from the pause list), or does nothing if there is none. It scores 1 point (times multipliers) for every cursed block eraser blocks have
   removed this run, counting this one.
@@ -230,11 +231,14 @@ Block types are drawn from a shuffled bag without replacement (except Destiny dr
   The **Clutter** block (brown) is another bad outcome: when placed, it adds 1 normal block to your bag for good, so
   special blocks come up a little less often. It counts as a cursed block.
 New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
+  The **Midas** block (muted gold, crown icon) is another bad outcome and counts as cursed. When placed, every block option you are dealt
+  on the next turn turns into a golden block: each pays $2 when placed and loses its own effect (the blocks it replaces are used up
+  for now, they do not go back into the bag).
   The **Shackle** block (dusty rose) is another bad outcome: when placed it is used up (removed from your bag for good).
   If it was placed imperfectly, you also lose one block option (never below one). It scores like a normal block.
   The **Sleepy** block (dusty periwinkle, moon icon) is another bad outcome and counts as cursed. While it is on screen
   (like a prism), every block you place scores 0.75x its points; each visible sleepy block applies it, so they multiply
-  (two = 0.56x). It applies to its own placement too, after Midas, before the jackpot and negative handling.
+  (two = 0.56x). It applies to its own placement too, after Twin, before the jackpot and negative handling.
 
 ## Money
 Money ("$ N", top left HUD under HEIGHT and on the game over screen; resets each run, carries over between rounds, is spent in the

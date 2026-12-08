@@ -171,11 +171,15 @@ const EXTRALIFE_COLOR := Color(1.0, 0.7, 0.78)
 const DICE_COLOR := Color(0.95, 0.95, 0.78)
 const DICE_SIDES := 6
 
-# Midas blocks: bronze gold. The next block you place after a Midas scores double. That
-# applies to any block, special ones included (their own score is doubled), and a Midas
-# placed right after another Midas is doubled too and passes the touch on.
-const MIDAS_COLOR := Color(0.85, 0.65, 0.15)
-const MIDAS_MULT := 2.0
+# Twin blocks: jade. The next block you place after a Twin scores double. That
+# applies to any block, special ones included (their own score is doubled), and a Twin
+# placed right after another Twin is doubled too and passes the touch on.
+const TWIN_COLOR := Color(0.3, 0.72, 0.62)
+const TWIN_MULT := 2.0
+# Midas (cursed): when placed, every option you are dealt next turn turns into a golden block
+# (it pays GOLDEN_PAY dollars and loses its own effect).
+const MIDAS_COLOR := Color(0.7, 0.57, 0.2)
+const MIDAS_ICON := "res://art/midas.svg"
 
 # Eraser blocks: pale teal. Placed, it removes one random cursed block from your bag.
 const ERASER_COLOR := Color(0.6, 0.85, 0.85)
@@ -296,7 +300,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA, EXTRALIFE, DICE, MIDAS, ERASER, CLUTTER, DOCTOR, DESTINY, REAPER, ELITE, SOCIALIST, SPEED, LIGHTNING, RECYCLE, OPTION, SHACKLE, PRECISION, CRIT, LUCKY, FOCUS, HAND, ARROW, SLEEPY, GOLDEN, DIAMOND }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA, EXTRALIFE, DICE, TWIN, ERASER, CLUTTER, DOCTOR, DESTINY, REAPER, ELITE, SOCIALIST, SPEED, LIGHTNING, RECYCLE, OPTION, SHACKLE, PRECISION, CRIT, LUCKY, FOCUS, HAND, ARROW, SLEEPY, GOLDEN, DIAMOND, MIDAS }
 const BAG_START_NORMAL := 5
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -323,7 +327,7 @@ const BAG_WISH_PER_UPGRADE := 1      # Added each time Wish is taken.
 const BAG_KARMA_PER_UPGRADE := 1     # Added each time Karma is taken.
 const BAG_EXTRALIFE_PER_UPGRADE := 1
 const BAG_DICE_PER_UPGRADE := 1
-const BAG_MIDAS_PER_UPGRADE := 1
+const BAG_TWIN_PER_UPGRADE := 1
 const BAG_ERASER_PER_UPGRADE := 1
 const BAG_DOCTOR_PER_UPGRADE := 1
 const BAG_DESTINY_PER_UPGRADE := 1
@@ -361,7 +365,7 @@ const GOOD_TYPES := [
 	BlockType.ROCK, BlockType.COLD, BlockType.TREASURE, BlockType.BLACKHOLE, BlockType.SACRIFICE,
 	BlockType.COMBO, BlockType.JACKPOT, BlockType.TOWER,
 	BlockType.BOMB, BlockType.WISH, BlockType.KARMA,
-	BlockType.EXTRALIFE, BlockType.DICE, BlockType.MIDAS, BlockType.ERASER,
+	BlockType.EXTRALIFE, BlockType.DICE, BlockType.TWIN, BlockType.ERASER,
 	BlockType.DOCTOR, BlockType.DESTINY, BlockType.REAPER, BlockType.ELITE, BlockType.SOCIALIST, BlockType.SPEED, BlockType.LIGHTNING, BlockType.RECYCLE, BlockType.OPTION, BlockType.PRECISION, BlockType.CRIT, BlockType.LUCKY, BlockType.FOCUS, BlockType.HAND, BlockType.ARROW, BlockType.GOLDEN, BlockType.DIAMOND,
 ]
 # What the curse can add. Each outcome puts `count` blocks of `type` in the bag.
@@ -373,11 +377,12 @@ const BAD_OUTCOMES := [
 	{ "type": BlockType.CLUTTER, "count": 1, "name": "Clutter", "icon": CLUTTER_ICON },
 	{ "type": BlockType.SHACKLE, "count": 1, "name": "Shackle", "icon": SHACKLE_ICON },
 	{ "type": BlockType.SLEEPY, "count": 1, "name": "Sleepy", "icon": SLEEPY_ICON },
+	{ "type": BlockType.MIDAS, "count": 1, "name": "Midas", "icon": MIDAS_ICON },
 ]
 const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
 	BlockType.ZOOM: "Zoom", BlockType.PRISM: "Prism", BlockType.ROCK: "Rock", BlockType.COLD: "Cold",
-	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish", BlockType.KARMA: "Karma", BlockType.EXTRALIFE: "Extra Life", BlockType.DICE: "Dice", BlockType.MIDAS: "Midas", BlockType.ERASER: "Eraser", BlockType.DOCTOR: "Doctor", BlockType.DESTINY: "Destiny", BlockType.REAPER: "Reaper", BlockType.ELITE: "Elite", BlockType.SOCIALIST: "Socialist", BlockType.SPEED: "Speed", BlockType.LIGHTNING: "Lightning", BlockType.RECYCLE: "Recycle", BlockType.OPTION: "Option", BlockType.PRECISION: "Metal", BlockType.CRIT: "Crit", BlockType.LUCKY: "Lucky", BlockType.FOCUS: "Focus", BlockType.HAND: "Hand", BlockType.ARROW: "Arrow", BlockType.GOLDEN: "Golden", BlockType.DIAMOND: "Diamond",
+	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish", BlockType.KARMA: "Karma", BlockType.EXTRALIFE: "Extra Life", BlockType.DICE: "Dice", BlockType.TWIN: "Twin", BlockType.ERASER: "Eraser", BlockType.DOCTOR: "Doctor", BlockType.DESTINY: "Destiny", BlockType.REAPER: "Reaper", BlockType.ELITE: "Elite", BlockType.SOCIALIST: "Socialist", BlockType.SPEED: "Speed", BlockType.LIGHTNING: "Lightning", BlockType.RECYCLE: "Recycle", BlockType.OPTION: "Option", BlockType.PRECISION: "Metal", BlockType.CRIT: "Crit", BlockType.LUCKY: "Lucky", BlockType.FOCUS: "Focus", BlockType.HAND: "Hand", BlockType.ARROW: "Arrow", BlockType.GOLDEN: "Golden", BlockType.DIAMOND: "Diamond",
 }
 const UPGRADE_COLORS := {
 	"immortal": IMMORTAL_COLOR,
@@ -398,7 +403,7 @@ const UPGRADE_COLORS := {
 	"karma": KARMA_COLOR,
 	"extralife": EXTRALIFE_COLOR,
 	"dice": DICE_COLOR,
-	"midas": MIDAS_COLOR,
+	"twin": TWIN_COLOR,
 	"eraser": ERASER_COLOR,
 	"doctor": DOCTOR_COLOR,
 	"destiny": DESTINY_COLOR,
@@ -557,9 +562,9 @@ const UPGRADES := {
 		"icon": "res://art/dice.svg",
 		"max_level": UNLIMITED,
 	},
-	"midas": {
-		"name": "Midas",
-		"icon": "res://art/midas.svg",
+	"twin": {
+		"name": "Twin",
+		"icon": "res://art/twin.svg",
 		"max_level": UNLIMITED,
 	},
 	"eraser": {
@@ -661,11 +666,13 @@ var moving_wish := false
 var moving_karma := false
 var moving_extralife := false
 var moving_dice := false
-var moving_midas := false
+var moving_twin := false
 var moving_eraser := false
 var moving_clutter := false
 var moving_shackle := false
 var moving_sleepy := false
+var moving_midas := false
+var gold_next := false  # A cursed Midas was placed: the next hand turns to gold.
 var moving_doctor := false
 var moving_destiny := false
 var moving_reaper := false
@@ -713,11 +720,11 @@ var destiny_left := 0  # Blocks that are guaranteed to be good special blocks.
 var destiny_label: Label
 var snail_label: Label
 var lives := 0  # Extra lives: each saves you from one death.
-var midas_stack := 0  # Midas blocks placed in a row: the next block scores x2 for each.
+var twin_stack := 0  # Twin blocks placed in a row: the next block scores x2 for each.
 var erased_count := 0  # Cursed blocks removed by eraser blocks this run.
 var lives_label: Label
 var perfect_label: Label
-var midas_label: Label
+var twin_label: Label
 var cursed_placed := 0  # Cursed blocks placed this run.
 var cursed_label: Label
 var wish_points := 0
@@ -1074,7 +1081,7 @@ func _build_ui() -> void:
 	speed_label = _hud_label(hud_box, SPEED_COLOR)
 	destiny_label = _hud_label(hud_box, DESTINY_COLOR.lightened(0.4))
 	snail_label = _hud_label(hud_box, COLD_COLOR)
-	midas_label = _hud_label(hud_box, MIDAS_COLOR)
+	twin_label = _hud_label(hud_box, TWIN_COLOR)
 	prism_label = _hud_label(hud_box, PRISM_COLOR)
 	magnet_label = _hud_label(hud_box, MAGNET_COLOR)
 	gain_panel = PanelContainer.new()
@@ -1220,6 +1227,7 @@ func _reset() -> void:
 	arrow_bonus = 0
 	diamond_reward = 0
 	round_blocks = 0
+	gold_next = false
 	perfect_place_mult = PERFECT_PLACE_MULT
 	base_points = 1
 	cold_count = 0
@@ -1241,7 +1249,7 @@ func _reset() -> void:
 	hand_sel = 0
 	cursed_placed = 0
 	lives = 0
-	midas_stack = 0
+	twin_stack = 0
 	erased_count = 0
 	destiny_left = 0
 	speed_boost = 1.0
@@ -1613,6 +1621,8 @@ func _cursed_card_color(type: int) -> Color:
 			return SHACKLE_COLOR
 		BlockType.SLEEPY:
 			return SLEEPY_COLOR
+		BlockType.MIDAS:
+			return MIDAS_COLOR
 	return Color(0.35, 0.35, 0.4)
 
 
@@ -1752,6 +1762,13 @@ func _deal_hand() -> void:
 		else:
 			hand.append(_draw_from_bag())
 			hand_bag.append(true)
+	if gold_next:
+		# A cursed Midas touched this turn: every option becomes a golden block (the block it
+		# replaces is used up for now, it does not go back into the bag).
+		gold_next = false
+		for i in hand.size():
+			hand[i] = BlockType.GOLDEN
+			hand_bag[i] = false
 	_refresh_hand()
 
 
@@ -2030,11 +2047,12 @@ func _spawn_moving(forced_type := -1) -> void:
 	moving_karma = type == BlockType.KARMA
 	moving_extralife = type == BlockType.EXTRALIFE
 	moving_dice = type == BlockType.DICE
-	moving_midas = type == BlockType.MIDAS
+	moving_twin = type == BlockType.TWIN
 	moving_eraser = type == BlockType.ERASER
 	moving_clutter = type == BlockType.CLUTTER
 	moving_shackle = type == BlockType.SHACKLE
 	moving_sleepy = type == BlockType.SLEEPY
+	moving_midas = type == BlockType.MIDAS
 	moving_type = type
 	_discover_type(type)
 	moving_doctor = type == BlockType.DOCTOR
@@ -2120,8 +2138,8 @@ func _spawn_moving(forced_type := -1) -> void:
 		block_color = EXTRALIFE_COLOR
 	elif moving_dice:
 		block_color = DICE_COLOR
-	elif moving_midas:
-		block_color = MIDAS_COLOR
+	elif moving_twin:
+		block_color = TWIN_COLOR
 	elif moving_eraser:
 		block_color = ERASER_COLOR
 	elif moving_clutter:
@@ -2130,6 +2148,8 @@ func _spawn_moving(forced_type := -1) -> void:
 		block_color = SHACKLE_COLOR
 	elif moving_sleepy:
 		block_color = SLEEPY_COLOR
+	elif moving_midas:
+		block_color = MIDAS_COLOR
 	elif moving_doctor:
 		block_color = DOCTOR_COLOR
 	elif moving_destiny:
@@ -2251,8 +2271,8 @@ func _place() -> void:
 	var hi := minf(top_pos[vi] + top_len / 2.0, moving.position[vi] + move_len / 2.0)
 	var overlap := hi - lo
 	var prism_mult := _mult_without_perfect() * perfect_mult  # Prisms and snails in view times the perfect multiplier; applies to every block.
-	var midas_active := midas_stack > 0  # Midas blocks before this block double its score each.
-	var midas_mult := pow(MIDAS_MULT, midas_stack)
+	var twin_active := twin_stack > 0  # Twin blocks before this block double its score each.
+	var twin_mult := pow(TWIN_MULT, twin_stack)
 
 	if moving_immortal:
 		# Immortal blocks: land wherever you drop them, as long as they touch
@@ -2270,8 +2290,8 @@ func _place() -> void:
 		round_blocks += 1
 		if moving_rock:
 			base_points += ROCK_BASE_STEP
-		score += base_points * prism_mult * midas_mult
-		midas_stack = 0
+		score += base_points * prism_mult * twin_mult
+		twin_stack = 0
 		_add_tower_block(sp_pos, moving_size, blocks, sp_color)
 		tower.back()["points"] = float(base_points * prism_mult)
 		tower.back()["special"] = true  # Immortal blocks are special.
@@ -2305,7 +2325,7 @@ func _place() -> void:
 		sfx.play("cut")
 	stat_best_streak = maxi(stat_best_streak, perfect_streak)
 	# Placed perfectly, every block scores x(perfect placement multiplier) on its own points, before any other modifier
-	# (prisms, midas, bonuses and the jackpot pot are added or applied on top).
+	# (prisms, twin, bonuses and the jackpot pot are added or applied on top).
 	if moving_precision:
 		perfect_place_mult += PRECISION_STEP  # This block already scores with the new value.
 		_show_toast("METAL  perfect placements are x%s" % _fmt_points(perfect_place_mult), PRECISION_COLOR)
@@ -2402,8 +2422,8 @@ func _place() -> void:
 	if arrow_now > 0:
 		points += arrow_now * base_x * prism_mult
 		_show_toast("ARROW  +%d" % arrow_now, ARROW_COLOR)
-	if midas_active:
-		points *= midas_mult
+	if twin_active:
+		points *= twin_mult
 	# Sleepy blocks drag every score down while they are on screen (this one counts as it lands).
 	var sleepy_n := _visible_count("sleepy") + (1 if moving_sleepy else 0)
 	if sleepy_n > 0:
@@ -2444,6 +2464,9 @@ func _place() -> void:
 		_show_toast("LUCKY  %s%% chance of x%d" % [_fmt_points(snappedf(lucky_chance * 100.0, 0.1)), int(LUCKY_MULT)], LUCKY_COLOR)
 	if moving_crit and perfect_placed:
 		tower.back()["crit"] = true  # Adds to perfect placements while it stays in view.
+	if moving_midas:
+		gold_next = true
+		_show_toast("MIDAS  your next block turns to gold", MIDAS_COLOR)
 	if moving_sleepy:
 		tower.back()["sleepy"] = true  # Slows scoring while it stays in view.
 	if moving_dice:
@@ -2457,7 +2480,7 @@ func _place() -> void:
 		lockdown_left = LOCKDOWN_BLOCKS  # Placing another one restarts the count, it doesn't add up.
 	if moving_blackhole:
 		blackholes.append(new_pos)  # Final position, after any snap.
-	if moving_negative or moving_lockdown or moving_small or moving_monster or moving_clutter or moving_shackle or moving_sleepy:
+	if moving_negative or moving_lockdown or moving_small or moving_monster or moving_clutter or moving_shackle or moving_sleepy or moving_midas:
 		cursed_placed += 1
 	if moving_shackle:
 		# Used up: gone from the bag for good. Placed imperfectly, it also costs you an option.
@@ -2474,7 +2497,7 @@ func _place() -> void:
 			_show_toast("SHACKLE  -1 BLOCK OPTION", SHACKLE_COLOR)
 	if moving_clutter:
 		_add_to_bag(BlockType.NORMAL, CLUTTER_ADD)
-	midas_stack = midas_stack + 1 if moving_midas else 0  # Used up, unless this block is a Midas too: they accumulate.
+	twin_stack = twin_stack + 1 if moving_twin else 0  # Used up, unless this block is a Twin too: they accumulate.
 	if moving_speed:
 		speed_blocks += 1
 		speed_boost = minf(speed_boost * SPEED_BLOCK_STEP, SPEED_BLOCK_MAX)
@@ -2536,7 +2559,7 @@ func _place() -> void:
 		placed.position = drop_pos
 		placed.create_tween().tween_property(placed, "position", new_pos, MAGNET_SNAP_TIME) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_effect_vfx(new_pos, new_size, color, perfect_placed, midas_active, jackpot_won)
+	_effect_vfx(new_pos, new_size, color, perfect_placed, twin_active, jackpot_won)
 	if moving_recycle:
 		_recycle_copy()
 	if moving_lightning and perfect_placed:
@@ -2549,7 +2572,7 @@ func _place() -> void:
 
 
 const LIGHTNING_REPLAYABLE := [
-	BlockType.ROCK, BlockType.COLD, BlockType.SPEED, BlockType.PERFECT, BlockType.MIDAS,
+	BlockType.ROCK, BlockType.COLD, BlockType.SPEED, BlockType.PERFECT, BlockType.TWIN,
 	BlockType.DESTINY, BlockType.WISH, BlockType.EXTRALIFE, BlockType.ERASER, BlockType.REAPER,
 	BlockType.KARMA, BlockType.TOWER, BlockType.HAND, BlockType.COMBO, BlockType.ZOOM, BlockType.ELITE,
 	BlockType.SOCIALIST, BlockType.DICE, BlockType.JACKPOT, BlockType.SACRIFICE,
@@ -2603,8 +2626,8 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 		BlockType.PERFECT:
 			if perfect:
 				perfect_mult += PERFECT_MULT_STEP
-		BlockType.MIDAS:
-			midas_stack += 1
+		BlockType.TWIN:
+			twin_stack += 1
 		BlockType.DESTINY:
 			if perfect:
 				destiny_left += 1 + wish_points
@@ -3109,6 +3132,8 @@ func _cursed_desc(card_name: String) -> String:
 			return "When placed, the block is removed from your bag. If placed imperfectly, you lose a block option (never below one)."
 		"Clutter":
 			return "When placed, adds a normal block to your bag."
+		"Midas":
+			return "When placed, all your block options next turn turn into golden blocks."
 		"Sleepy":
 			return "While visible, multiplies the score of every block by %sx. Several multiply together." % str(SLEEPY_MULT)
 	return ""
@@ -3178,8 +3203,8 @@ func _upgrade_desc(id: String) -> String:
 			return "When placed, the block is removed from your bag. You get an extra life."
 		"dice":
 			return "When placed, roll a dice and score that many times the base points. Retriggers every visible dice."
-		"midas":
-			return "When placed, the next block scores double. Midas blocks accumulate when placed one after the other."
+		"twin":
+			return "When placed, the next block scores double. Twin blocks accumulate when placed one after the other."
 		"eraser":
 			return "When placed, remove one cursed block from your bag. Scores one point per cursed block removed by eraser blocks."
 		"karma":
@@ -3235,7 +3260,7 @@ func _apply_curse() -> String:
 ## Feedback for what a block just did: a burst in its color where it landed, plus a screen flash
 ## (and sometimes a shake) for the bigger effects. Blocks whose effect needs a perfect placement
 ## only fire when it was one. Normal blocks have no effect, so nothing happens.
-func _effect_vfx(pos: Vector3, size: Vector2, color: Color, perfect: bool, midas_applied: bool, jackpot_won: bool) -> void:
+func _effect_vfx(pos: Vector3, size: Vector2, color: Color, perfect: bool, twin_applied: bool, jackpot_won: bool) -> void:
 	var fired := moving_type != BlockType.NORMAL
 	var alpha := 0.0
 	var big := 0.0
@@ -3261,7 +3286,7 @@ func _effect_vfx(pos: Vector3, size: Vector2, color: Color, perfect: bool, midas
 			alpha = 0.3
 		BlockType.JACKPOT:
 			alpha = 0.45 if jackpot_won else 0.0
-		BlockType.SPEED, BlockType.ZOOM, BlockType.MIDAS:
+		BlockType.SPEED, BlockType.ZOOM, BlockType.TWIN:
 			alpha = 0.25
 		BlockType.RECYCLE:
 			alpha = 0.2
@@ -3279,8 +3304,8 @@ func _effect_vfx(pos: Vector3, size: Vector2, color: Color, perfect: bool, midas
 		if alpha > 0.0:
 			_flash(color, alpha)
 		shake = maxf(shake, big)
-	if midas_applied:
-		_flash(MIDAS_COLOR, 0.25)  # The golden touch just paid out.
+	if twin_applied:
+		_flash(TWIN_COLOR, 0.25)  # The golden touch just paid out.
 
 
 ## Full screen color flash that fades out.
@@ -3544,8 +3569,8 @@ func _grant_upgrade(id: String) -> void:
 				_add_to_bag(BlockType.EXTRALIFE, BAG_EXTRALIFE_PER_UPGRADE)
 			"dice":
 				_add_to_bag(BlockType.DICE, BAG_DICE_PER_UPGRADE)
-			"midas":
-				_add_to_bag(BlockType.MIDAS, BAG_MIDAS_PER_UPGRADE)
+			"twin":
+				_add_to_bag(BlockType.TWIN, BAG_TWIN_PER_UPGRADE)
 			"eraser":
 				_add_to_bag(BlockType.ERASER, BAG_ERASER_PER_UPGRADE)
 			"karma":
@@ -3599,7 +3624,7 @@ func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> Me
 		mat.emission = color * 0.3
 	if color == IMMORTAL_COLOR or color == MAGNET_COLOR or color == PERFECT_COLOR \
 			or color == ZOOM_COLOR or color == PRISM_COLOR or color == COLD_COLOR \
-			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == WISH_COLOR or color == KARMA_COLOR or color == EXTRALIFE_COLOR or color == DICE_COLOR or color == MIDAS_COLOR or color == ERASER_COLOR or color == SPEED_COLOR or color == LIGHTNING_COLOR or color == RECYCLE_COLOR or color == OPTION_COLOR or color == CRIT_COLOR or color == LUCKY_COLOR or color == FOCUS_COLOR or color == HAND_COLOR or color == ARROW_COLOR or color == GOLDEN_COLOR or color == DIAMOND_COLOR or color == DOCTOR_COLOR or color == DESTINY_COLOR or color == REAPER_COLOR or color == ELITE_COLOR or color == SOCIALIST_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
+			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == WISH_COLOR or color == KARMA_COLOR or color == EXTRALIFE_COLOR or color == DICE_COLOR or color == TWIN_COLOR or color == ERASER_COLOR or color == SPEED_COLOR or color == LIGHTNING_COLOR or color == RECYCLE_COLOR or color == OPTION_COLOR or color == CRIT_COLOR or color == LUCKY_COLOR or color == FOCUS_COLOR or color == HAND_COLOR or color == ARROW_COLOR or color == GOLDEN_COLOR or color == DIAMOND_COLOR or color == DOCTOR_COLOR or color == DESTINY_COLOR or color == REAPER_COLOR or color == ELITE_COLOR or color == SOCIALIST_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
 			or color == SACRIFICE_COLOR \
 			or color == ROCK_COLOR:
 		mat.emission_enabled = true
@@ -3673,8 +3698,8 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["extralife"]["icon"]
 	if color == DICE_COLOR:
 		return UPGRADES["dice"]["icon"]
-	if color == MIDAS_COLOR:
-		return UPGRADES["midas"]["icon"]
+	if color == TWIN_COLOR:
+		return UPGRADES["twin"]["icon"]
 	if color == ERASER_COLOR:
 		return UPGRADES["eraser"]["icon"]
 	if color == KARMA_COLOR:
@@ -3705,6 +3730,8 @@ func _icon_for_color(color: Color) -> String:
 		return SHACKLE_ICON
 	if color == SLEEPY_COLOR:
 		return SLEEPY_ICON
+	if color == MIDAS_COLOR:
+		return MIDAS_ICON
 	if color == MONSTER_COLOR:
 		return MONSTER_ICON
 	return ""
@@ -3755,8 +3782,8 @@ func _update_prism_hud() -> void:
 	snail_label.text = "COLD  +%s" % _fmt_points(snails * _snail_bonus())
 	lives_label.visible = lives > 0
 	lives_label.text = "LIVES  %d" % lives
-	midas_label.visible = midas_stack > 0
-	midas_label.text = "MIDAS  next block x%d" % int(pow(MIDAS_MULT, midas_stack))
+	twin_label.visible = twin_stack > 0
+	twin_label.text = "TWIN  next block x%d" % int(pow(TWIN_MULT, twin_stack))
 	cursed_label.visible = cursed_placed > 0
 	cursed_label.text = "CURSED  %d" % cursed_placed
 	streak_label.visible = perfect_streak > 0
@@ -4140,6 +4167,10 @@ func _load_best() -> void:
 		sound_on = bool(cfg.get_value("settings", "sound", true))
 		for key in cfg.get_value("codex", "discovered", []):
 			discovered[str(key)] = true
+		if discovered.has("midas") and not discovered.has("twin"):
+			# Before, the Midas block was today's Twin block (the new Midas is a cursed block).
+			discovered.erase("midas")
+			discovered["twin"] = true
 
 
 func _save_best() -> void:
