@@ -138,9 +138,7 @@ Block types are drawn from a shuffled bag without replacement (except Destiny dr
   the Tower block and prism/magnet visibility follow the shorter tower; upgrade timing follows your score. The slide speed follows blocks placed minus the blocks bombs removed, so a bomb also slows the game back down by the height it removed.
 - **Wish**: adds 1 wish block (lavender) to the bag (unlimited picks). Placing it (perfect or not) gives you 1 wish
   point ("+1 WISH") and uses the block up: it is removed from your bag for good. A "WISH n" button (top right, left of the pause button, shown while you have points) spends one point to
-  discard the block option you have selected (it goes back to the bottom of the bag) and draw a new one in its place.
-- **Option**: adds 1 option block (teal) to the bag (unlimited picks). When placed (perfectly or not), it is used up (removed from your
-  bag for good) and gives you one more block option.
+  change the block you are playing: it goes to the bottom of the bag and a new one is drawn in its place.
 - **Metal**: adds 1 metal block to the bag (unlimited picks). Shiny steel, with an ingot icon. When placed
   (perfectly or not), it raises the perfect placement multiplier (x1 to start with) by +1 for
   the rest of the run (x2, x3...), and scores with the new value itself if it was placed perfectly. The block stays in the bag.
@@ -150,11 +148,9 @@ Block types are drawn from a shuffled bag without replacement (except Destiny dr
 - **Lucky**: adds 1 lucky block (clover green) to the bag (unlimited picks). When placed, it adds +1% to your lucky chance for
   the rest of the run. Every block you place then has that chance to score 5x (applied with the perfect placement
   multiplier, before the other modifiers; "LUCKY! x5" pops up). The chance builds from the blocks after the lucky one.
-- **Focus**: adds 1 focus block (deep blue) to the bag (unlimited picks). Placed perfectly, you are dealt 3 more block
-  options on the next turn only (on top of the options you have; several add up). Otherwise a normal block.
-- **Hand**: adds 1 hand block (peach) to the bag (unlimited picks). When placed, it scores 1 point for every block option
-  you have this turn (the cards along the bottom, focus extras included), times the usual amplifiers. A Lightning strike
-  on it scores the options you have at that moment.
+- **Focus**: adds 1 focus block (deep blue) to the bag (unlimited picks). When placed, it gives you $1 for every wish you have
+  (it does not use them up). A Lightning strike on it pays for the wishes you have at that moment. (This was the Hand block;
+  the old Focus block and the whole block-options system were removed.)
 - **Arrow**: adds 1 arrow block (violet, arrow icon) to the bag (unlimited picks). It rewards going straight (not to be
   confused with Speed, which changes the game's pace). When placed, it raises your arrow bonus by 1, forever. Every block
   you place scores the arrow bonus as extra points (times the usual amplifiers), minus 1 for each time the block turned
@@ -166,13 +162,6 @@ Block types are drawn from a shuffled bag without replacement (except Destiny dr
   from your bag for good) and every perfect placement from then on gives you $1 more (several add up; the diamond's own perfect
   placement already pays). Placed imperfectly it does nothing and stays in the bag. A perfect Lightning strike on it adds $1 more
   per perfect placement, without removing anything.
-- **Block options**: each turn you are dealt as many blocks as you have options (you start with 1), drawn from the bag
-  (lockdown and destiny still apply). If the bag runs out while dealing, it is refilled (minus the blocks already in
-  your hand) so you always get the full number. They show as a slim strip of compact cards (about 130 px tall, 450 px wide) in the bottom left, so the bottom right
-  stays free for tapping to place blocks; the row scrolls sideways (drag it) when it does not fit. Touches on the strip select or scroll, they never place a block. The selected card is a bit wider and outlined in white;
-  all cards show an icon and a name. The selected block's description shows as a caption above the strip for about 2 seconds
-  on each new turn and each new selection, then fades. Tap a card to select it: the sliding block turns into it, keeping its
-  place on the track. The options you did not play go back into the bag at random positions.
 - **Karma**: adds 1 karma block (plum) to the bag (unlimited picks). It scores as many points as the number of cursed
   blocks you have placed this run (0 if none yet), times the prism multiplier. A "CURSED n" label in the top left counts them.
 - **Recycle**: adds 1 recycle block (olive) to the bag (unlimited picks). When placed, it adds a copy of the most recent
@@ -231,11 +220,9 @@ Block types are drawn from a shuffled bag without replacement (except Destiny dr
   The **Clutter** block (brown) is another bad outcome: when placed, it adds 1 normal block to your bag for good, so
   special blocks come up a little less often. It counts as a cursed block.
 New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
-  The **Midas** block (muted gold, crown icon) is another bad outcome and counts as cursed. When placed, every block option you are dealt
-  on the next turn turns into a golden block: each pays $2 when placed and loses its own effect (the blocks it replaces are used up
-  for now, they do not go back into the bag).
-  The **Shackle** block (dusty rose) is another bad outcome: when placed it is used up (removed from your bag for good).
-  If it was placed imperfectly, you also lose one block option (never below one). It scores like a normal block.
+  The **Midas** block (muted gold, crown icon) is another bad outcome and counts as cursed. When placed, your next block turns into
+  a golden block: it pays $2 when placed and loses its own effect (the block it replaces is used up for now, it does not go back
+  into the bag).
   The **Sleepy** block (dusty periwinkle, moon icon) is another bad outcome and counts as cursed. While it is on screen
   (like a prism), every block you place scores 0.75x its points; each visible sleepy block applies it, so they multiply
   (two = 0.56x). It applies to its own placement too, after Twin, before the jackpot and negative handling.
@@ -251,7 +238,7 @@ shop) has only these sources, nothing is paid per block and perfect placements p
 ## Seeded runs
 A seed box on the title screen and the game over screen sets the seed of the next run (a number, or any text, which is
 hashed); empty means a random seed. On the game over screen the empty seed box shows the seed the run used (greyed, "Seed 123456"), so you can type it
-back to replay it; an empty box still means a new random seed. A seed fixes the bag order, hand deals, upgrade offers, bargains and every dice roll, so the same
+back to replay it; an empty box still means a new random seed. A seed fixes the bag order, draws, upgrade offers, bargains and every dice roll, so the same
 seed starts identically; the run only diverges once you make different choices, since those change which random
 numbers are drawn next. Sound and camera shake use their own random numbers so they never disturb a seeded run.
 Seeded runs still count toward your saved bests.
@@ -272,7 +259,7 @@ the ceiling forever.
 
 ## HUD and menus
 
-The HUD (score, best, upgrade progress, status labels, pause and wish buttons, block option cards) is only shown while
+The HUD (score, best, upgrade progress, status labels, pause and wish buttons) is only shown while
 playing. It is hidden on the title screen, in the upgrade offer, in the pause menu and at game over, so those menus only show
 their own buttons and cards. The game over screen shows "GAME OVER" with your final score and the best score under it.
 
@@ -285,7 +272,7 @@ Sound effects are synthesized in code (`scripts/sfx.gd`, no audio files): short 
 AudioStreamWAV at startup and played through a pool of 8 players, so they overlap and keep playing in menus.
 Sounds: a thud for a normal placement, a duller one for a cut, a chime for a perfect placement that climbs a pentatonic scale
 with your perfect streak, game over (falling tones), the upgrade offer and pick, wish, extra life, lucky, bomb, lightning,
-monster hit, a card added to your bag, option select, and menu clicks. A speaker icon button (top left of the title and
+monster hit, a card added to your bag, wish, and menu clicks. A speaker icon button (top left of the title and
 game over screens, under the book, and next to Resume in the pause menu) mutes everything (a crossed-out speaker when
 muted); the choice is saved with the other settings.
 

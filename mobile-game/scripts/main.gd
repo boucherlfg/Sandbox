@@ -5,11 +5,6 @@ extends Node3D
 
 const BLOCK_HEIGHT := 0.5
 const MONEY_COLOR := Color(0.55, 0.95, 0.5)
-# The block options along the bottom left: a slim strip, so the bottom right stays free for taps.
-const HAND_STRIP_WIDTH := 450.0
-const HAND_STRIP_HEIGHT := 130.0
-const HAND_CAPTION_WIDTH := 560.0
-const HAND_CAPTION_SECONDS := 2.2
 const START_SIZE := Vector2(3.0, 3.0)
 # The slide speed is for a block with the reference half-path (the first block's); other blocks
 # move proportionally faster or slower in world units, so a trip across takes the same time
@@ -98,10 +93,6 @@ const MONSTER_HIT_REWARD := 2    # Paid when it is slain, per perfect tap: this 
 const CLUTTER_COLOR := Color(0.5, 0.42, 0.35)
 const CLUTTER_ICON := "res://art/clutter.svg"
 const CLUTTER_ADD := 1
-# Shackle: when placed it is used up (gone from the bag for good). If it was placed
-# imperfectly, you lose one block option (never going below one).
-const SHACKLE_COLOR := Color(0.58, 0.32, 0.42)
-const SHACKLE_ICON := "res://art/shackle.svg"
 # Sleepy: while it is visible (on screen), every block you place scores SLEEPY_MULT times its
 # points. Each visible sleepy block applies it, so several multiply together. It counts as cursed.
 const SLEEPY_COLOR := Color(0.5, 0.5, 0.78)
@@ -176,7 +167,7 @@ const DICE_SIDES := 6
 # placed right after another Twin is doubled too and passes the touch on.
 const TWIN_COLOR := Color(0.3, 0.72, 0.62)
 const TWIN_MULT := 2.0
-# Midas (cursed): when placed, every option you are dealt next turn turns into a golden block
+# Midas (cursed): when placed, your next block turns into a golden block
 # (it pays GOLDEN_PAY dollars and loses its own effect).
 const MIDAS_COLOR := Color(0.7, 0.57, 0.2)
 const MIDAS_ICON := "res://art/midas.svg"
@@ -224,11 +215,6 @@ const TAP_COOLDOWN_MSEC := 250
 # tower (not cursed, not a recycle) to your bag. It stays in the bag itself.
 const RECYCLE_COLOR := Color(0.6, 0.6, 0.2)
 
-# Option blocks: teal. When placed, an option block is used up (gone from the bag for good)
-# and gives you one more block option: each turn you are dealt that many blocks from the bag
-# and choose which one slides in by tapping its card.
-const OPTION_COLOR := Color(0.25, 0.85, 0.8)
-
 # Metal blocks (BlockType.PRECISION): steel, shiny. When placed, a precision block raises the
 # perfect placement multiplier (x1 to start with) by PRECISION_STEP
 # for the rest of the run.
@@ -247,14 +233,9 @@ const LUCKY_COLOR := Color(0.1, 0.65, 0.25)
 const LUCKY_STEP := 0.01
 const LUCKY_MULT := 5.0
 
-# Focus blocks: deep blue. Placed perfectly, a focus block gives you FOCUS_OPTIONS extra block
-# options on the next turn only.
+# Focus blocks: deep blue. When placed, a focus block gives you $1 for every wish you have.
 const FOCUS_COLOR := Color(0.1, 0.45, 0.6)
-const FOCUS_OPTIONS := 3
-
-# Hand blocks: peach. When placed, a hand block scores 1 point for every block option you have
-# this turn (the cards along the bottom), times the usual amplifiers.
-const HAND_COLOR := Color(0.9, 0.62, 0.45)
+const FOCUS_PAY_PER_WISH := 1
 
 # Arrow blocks: violet. When placed, an arrow block raises your arrow bonus by 1, forever. Every
 # block you place scores that many extra points (times the usual amplifiers), minus 1 for every
@@ -300,7 +281,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA, EXTRALIFE, DICE, TWIN, ERASER, CLUTTER, DOCTOR, DESTINY, REAPER, ELITE, SOCIALIST, SPEED, LIGHTNING, RECYCLE, OPTION, SHACKLE, PRECISION, CRIT, LUCKY, FOCUS, HAND, ARROW, SLEEPY, GOLDEN, DIAMOND, MIDAS }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA, EXTRALIFE, DICE, TWIN, ERASER, CLUTTER, DOCTOR, DESTINY, REAPER, ELITE, SOCIALIST, SPEED, LIGHTNING, RECYCLE, PRECISION, CRIT, LUCKY, FOCUS, ARROW, SLEEPY, GOLDEN, DIAMOND, MIDAS }
 const BAG_START_NORMAL := 5
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -337,12 +318,10 @@ const BAG_SOCIALIST_PER_UPGRADE := 1
 const BAG_SPEED_PER_UPGRADE := 1
 const BAG_LIGHTNING_PER_UPGRADE := 1
 const BAG_RECYCLE_PER_UPGRADE := 1
-const BAG_OPTION_PER_UPGRADE := 1
 const BAG_PRECISION_PER_UPGRADE := 1
 const BAG_CRIT_PER_UPGRADE := 1
 const BAG_LUCKY_PER_UPGRADE := 1
 const BAG_FOCUS_PER_UPGRADE := 1
-const BAG_HAND_PER_UPGRADE := 1
 const BAG_ARROW_PER_UPGRADE := 1
 const BAG_GOLDEN_PER_UPGRADE := 1
 const BAG_DIAMOND_PER_UPGRADE := 1
@@ -366,7 +345,7 @@ const GOOD_TYPES := [
 	BlockType.COMBO, BlockType.JACKPOT, BlockType.TOWER,
 	BlockType.BOMB, BlockType.WISH, BlockType.KARMA,
 	BlockType.EXTRALIFE, BlockType.DICE, BlockType.TWIN, BlockType.ERASER,
-	BlockType.DOCTOR, BlockType.DESTINY, BlockType.REAPER, BlockType.ELITE, BlockType.SOCIALIST, BlockType.SPEED, BlockType.LIGHTNING, BlockType.RECYCLE, BlockType.OPTION, BlockType.PRECISION, BlockType.CRIT, BlockType.LUCKY, BlockType.FOCUS, BlockType.HAND, BlockType.ARROW, BlockType.GOLDEN, BlockType.DIAMOND,
+	BlockType.DOCTOR, BlockType.DESTINY, BlockType.REAPER, BlockType.ELITE, BlockType.SOCIALIST, BlockType.SPEED, BlockType.LIGHTNING, BlockType.RECYCLE, BlockType.PRECISION, BlockType.CRIT, BlockType.LUCKY, BlockType.FOCUS, BlockType.ARROW, BlockType.GOLDEN, BlockType.DIAMOND,
 ]
 # What the curse can add. Each outcome puts `count` blocks of `type` in the bag.
 const BAD_OUTCOMES := [
@@ -375,14 +354,13 @@ const BAD_OUTCOMES := [
 	{ "type": BlockType.SMALL, "count": 1, "name": "Small", "icon": SMALL_ICON },
 	{ "type": BlockType.MONSTER, "count": 1, "name": "Monster", "icon": MONSTER_ICON },
 	{ "type": BlockType.CLUTTER, "count": 1, "name": "Clutter", "icon": CLUTTER_ICON },
-	{ "type": BlockType.SHACKLE, "count": 1, "name": "Shackle", "icon": SHACKLE_ICON },
 	{ "type": BlockType.SLEEPY, "count": 1, "name": "Sleepy", "icon": SLEEPY_ICON },
 	{ "type": BlockType.MIDAS, "count": 1, "name": "Midas", "icon": MIDAS_ICON },
 ]
 const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
 	BlockType.ZOOM: "Zoom", BlockType.PRISM: "Prism", BlockType.ROCK: "Rock", BlockType.COLD: "Cold",
-	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish", BlockType.KARMA: "Karma", BlockType.EXTRALIFE: "Extra Life", BlockType.DICE: "Dice", BlockType.TWIN: "Twin", BlockType.ERASER: "Eraser", BlockType.DOCTOR: "Doctor", BlockType.DESTINY: "Destiny", BlockType.REAPER: "Reaper", BlockType.ELITE: "Elite", BlockType.SOCIALIST: "Socialist", BlockType.SPEED: "Speed", BlockType.LIGHTNING: "Lightning", BlockType.RECYCLE: "Recycle", BlockType.OPTION: "Option", BlockType.PRECISION: "Metal", BlockType.CRIT: "Crit", BlockType.LUCKY: "Lucky", BlockType.FOCUS: "Focus", BlockType.HAND: "Hand", BlockType.ARROW: "Arrow", BlockType.GOLDEN: "Golden", BlockType.DIAMOND: "Diamond",
+	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish", BlockType.KARMA: "Karma", BlockType.EXTRALIFE: "Extra Life", BlockType.DICE: "Dice", BlockType.TWIN: "Twin", BlockType.ERASER: "Eraser", BlockType.DOCTOR: "Doctor", BlockType.DESTINY: "Destiny", BlockType.REAPER: "Reaper", BlockType.ELITE: "Elite", BlockType.SOCIALIST: "Socialist", BlockType.SPEED: "Speed", BlockType.LIGHTNING: "Lightning", BlockType.RECYCLE: "Recycle", BlockType.PRECISION: "Metal", BlockType.CRIT: "Crit", BlockType.LUCKY: "Lucky", BlockType.FOCUS: "Focus", BlockType.ARROW: "Arrow", BlockType.GOLDEN: "Golden", BlockType.DIAMOND: "Diamond",
 }
 const UPGRADE_COLORS := {
 	"immortal": IMMORTAL_COLOR,
@@ -413,12 +391,10 @@ const UPGRADE_COLORS := {
 	"speed": SPEED_COLOR,
 	"lightning": LIGHTNING_COLOR,
 	"recycle": RECYCLE_COLOR,
-	"option": OPTION_COLOR,
 	"precision": PRECISION_COLOR,
 	"crit": CRIT_COLOR,
 	"lucky": LUCKY_COLOR,
 	"focus": FOCUS_COLOR,
-	"hand": HAND_COLOR,
 	"arrow": ARROW_COLOR,
 	"golden": GOLDEN_COLOR,
 	"diamond": DIAMOND_COLOR,
@@ -502,11 +478,6 @@ const UPGRADES := {
 		"icon": "res://art/recycle.svg",
 		"max_level": UNLIMITED,
 	},
-	"option": {
-		"name": "Option",
-		"icon": "res://art/option.svg",
-		"max_level": UNLIMITED,
-	},
 	"precision": {
 		"name": "Metal",
 		"icon": "res://art/metal.svg",
@@ -525,11 +496,6 @@ const UPGRADES := {
 	"focus": {
 		"name": "Focus",
 		"icon": "res://art/focus.svg",
-		"max_level": UNLIMITED,
-	},
-	"hand": {
-		"name": "Hand",
-		"icon": "res://art/hand.svg",
 		"max_level": UNLIMITED,
 	},
 	"arrow": {
@@ -669,10 +635,9 @@ var moving_dice := false
 var moving_twin := false
 var moving_eraser := false
 var moving_clutter := false
-var moving_shackle := false
 var moving_sleepy := false
 var moving_midas := false
-var gold_next := false  # A cursed Midas was placed: the next hand turns to gold.
+var gold_next := false  # A cursed Midas was placed: the next block turns to gold.
 var moving_doctor := false
 var moving_destiny := false
 var moving_reaper := false
@@ -681,12 +646,10 @@ var moving_socialist := false
 var moving_speed := false
 var moving_lightning := false
 var moving_recycle := false
-var moving_option := false
 var moving_precision := false
 var moving_crit := false
 var moving_lucky := false
 var moving_focus := false
-var moving_hand := false
 var moving_arrow := false
 var moving_golden := false
 var moving_diamond := false
@@ -694,18 +657,10 @@ var diamond_reward := 0  # Dollars every perfect placement gives (diamond blocks
 var round_blocks := 0    # Blocks placed this round (the speed bonus counts them).
 var arrow_bonus := 0  # Extra points every block scores for going straight (see ARROW_COLOR).
 var moving_bounces := 0  # Times the moving block has turned around at the end of the track.
-var focus_bonus := 0  # Extra block options on the next turn only.
 var lucky_chance := 0.0  # Chance that a placed block scores LUCKY_MULT times.
 var perfect_place_mult := PERFECT_PLACE_MULT  # What a perfect placement multiplies a block's points by.
-var option_count := 1          # Blocks you are dealt each turn; you play one of them.
-var hand: Array[int] = []      # This turn's block options (BlockType each).
-var hand_bag: Array[bool] = [] # Whether each option was drawn from the bag (so it can go back).
-var hand_sel := 0              # Which option is sliding.
 var draw_from_bag := true      # Whether the last _draw_block_type() came out of the bag.
-var hand_row: HBoxContainer
-var hand_scroll: ScrollContainer
-var hand_caption: Label
-var hand_caption_tween: Tween
+var current_from_bag := true   # Whether the block now sliding came out of the bag (a wish puts it back).
 var over_label: Label
 var hud_layer: Control  # The HUD: hidden while a menu is open (title, upgrade, pause, game over).
 var last_tap_msec := 0
@@ -906,45 +861,9 @@ func _build_ui() -> void:
 	wish_button.add_theme_font_size_override("font_size", 32)
 	wish_button.visible = false
 	wish_button.pressed.connect(_use_wish)
-	wish_button.tooltip_text = "A wish discards the block option you have selected and draws a new one in its place. Each use costs one wish."
+	wish_button.tooltip_text = "A wish changes the block you are playing: it goes to the bottom of the bag and a new one is drawn in its place. Each use costs one wish."
 	root.add_child(wish_button)
 
-	# The block options for this turn, as cards along the bottom. The selected one is bigger.
-	hand_scroll = ScrollContainer.new()
-	# A slim strip in the bottom left: the bottom right stays free for tapping to place blocks.
-	hand_scroll.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	hand_scroll.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	hand_scroll.offset_left = 15
-	hand_scroll.offset_right = 15 + HAND_STRIP_WIDTH
-	hand_scroll.offset_bottom = -24
-	hand_scroll.custom_minimum_size = Vector2(HAND_STRIP_WIDTH, HAND_STRIP_HEIGHT)
-	hand_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	hand_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	hand_scroll.mouse_filter = Control.MOUSE_FILTER_PASS  # Taps beside the cards still place the block.
-	hand_scroll.visible = false
-	root.add_child(hand_scroll)
-	hand_row = HBoxContainer.new()
-	hand_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hand_row.alignment = BoxContainer.ALIGNMENT_BEGIN
-	hand_row.add_theme_constant_override("separation", 10)
-	hand_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hand_scroll.add_child(hand_row)
-	# The selected block's description: shows for a moment on each new selection or turn.
-	hand_caption = Label.new()
-	hand_caption.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	hand_caption.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	hand_caption.offset_left = 15
-	hand_caption.offset_right = 15 + HAND_CAPTION_WIDTH
-	hand_caption.offset_bottom = -24 - HAND_STRIP_HEIGHT - 8
-	hand_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hand_caption.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	hand_caption.add_theme_font_size_override("font_size", 24)
-	hand_caption.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
-	hand_caption.add_theme_constant_override("outline_size", 8)
-	hand_caption.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55))
-	hand_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE  # Taps go through it.
-	hand_caption.modulate.a = 0.0
-	root.add_child(hand_caption)
 
 	play_button = Button.new()
 	play_button.text = "PLAY"
@@ -1138,7 +1057,7 @@ func _build_ui() -> void:
 	hud_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(hud_layer)
 	root.move_child(hud_layer, score_label.get_index())
-	for hud_node in [score_label, best_label, pause_button, wish_button, hand_scroll, hand_caption, upgrade_label, upgrade_bar, lockdown_label, hud_box]:
+	for hud_node in [score_label, best_label, pause_button, wish_button, upgrade_label, upgrade_bar, lockdown_label, hud_box]:
 		hud_node.reparent(hud_layer, false)
 
 	hint_label = Label.new()
@@ -1223,7 +1142,6 @@ func _reset() -> void:
 	score = 0.0
 	perfect_mult = 1.0
 	lucky_chance = 0.0
-	focus_bonus = 0
 	arrow_bonus = 0
 	diamond_reward = 0
 	round_blocks = 0
@@ -1243,10 +1161,6 @@ func _reset() -> void:
 	blocks = 0
 	money = 0
 	wish_points = 0
-	option_count = 1
-	hand.clear()
-	hand_bag.clear()
-	hand_sel = 0
 	cursed_placed = 0
 	lives = 0
 	twin_stack = 0
@@ -1316,7 +1230,6 @@ func _begin_run() -> void:
 
 func _start() -> void:
 	state = State.PLAYING
-	_show_hand_caption()
 	_update_ui()
 
 
@@ -1617,8 +1530,6 @@ func _cursed_card_color(type: int) -> Color:
 			return MONSTER_COLOR
 		BlockType.CLUTTER:
 			return CLUTTER_COLOR
-		BlockType.SHACKLE:
-			return SHACKLE_COLOR
 		BlockType.SLEEPY:
 			return SLEEPY_COLOR
 		BlockType.MIDAS:
@@ -1690,40 +1601,28 @@ func _bag_row_info(type: int) -> Array:
 	return [str(BLOCK_NAMES.get(type, id.capitalize())), icon]
 
 
-## Wish: discards the selected block option (it goes back to the bottom of the bag) and draws
-## a new one in its place. Costs 1 wish.
+## Wish: changes the block you are playing. It goes to the bottom of the bag (if it came from
+## there) and a new one is drawn in its place, keeping the place on the track. Costs 1 wish.
 func _use_wish() -> void:
-	if state != State.PLAYING or wish_points <= 0 or moving == null or hand.is_empty():
+	if state != State.PLAYING or wish_points <= 0 or moving == null:
 		return
 	wish_points -= 1
 	sfx.play("wish")
-	if hand_bag[hand_sel]:
-		bag.insert(0, hand[hand_sel])
+	if current_from_bag:
+		bag.insert(0, moving_type)
 	var t := _draw_block_type()
-	hand[hand_sel] = t
-	hand_bag[hand_sel] = draw_from_bag
 	_swap_moving(t)
+	current_from_bag = draw_from_bag  # After the swap, which resets it.
 	_perfect_vfx(moving.global_position, moving_size, WISH_COLOR)
 	_flash(WISH_COLOR, 0.3)
-	_refresh_hand()
 	_update_ui()
-
-
-## Tapping an option card makes it the one that slides.
-func _select_option(i: int) -> void:
-	if (state != State.PLAYING and state != State.READY) or moving == null or i == hand_sel or i >= hand.size():
-		return
-	hand_sel = i
-	sfx.play("tick")
-	_swap_moving(hand[i])
-	_refresh_hand()
 
 
 ## The sliding block turns into `type`, keeping its place on the track.
 func _swap_moving(type: int) -> void:
 	var along: float = moving.position[_vi()]
 	var dir := moving_dir
-	var bounces := moving_bounces  # Swapping cards doesn't reset the bounce count.
+	var bounces := moving_bounces  # Swapping doesn't reset the bounce count.
 	moving.queue_free()
 	moving = null
 	hint_label.text = ""
@@ -1733,69 +1632,6 @@ func _swap_moving(type: int) -> void:
 	moving.position = p
 	moving_dir = dir
 	moving_bounces = bounces
-
-
-## Deals this turn's options. Options you didn't play last turn go back into the bag first.
-func _deal_hand() -> void:
-	for i in hand.size():
-		if i != hand_sel and hand_bag[i]:
-			bag.insert(randi_range(0, bag.size()), hand[i])
-	hand.clear()
-	hand_bag.clear()
-	hand_sel = 0
-	var locked := lockdown_left > 0
-	var fated := destiny_left > 0
-	var first := _draw_block_type()
-	hand.append(first)
-	hand_bag.append(draw_from_bag)
-	var dealt := option_count + focus_bonus
-	focus_bonus = 0  # Only for this turn.
-	for i in range(1, dealt):
-		if locked:
-			hand.append(BlockType.NORMAL)
-			hand_bag.append(false)
-			continue
-		var good := _draw_good_special() if fated else -1
-		if good >= 0:
-			hand.append(good)
-			hand_bag.append(false)
-		else:
-			hand.append(_draw_from_bag())
-			hand_bag.append(true)
-	if gold_next:
-		# A cursed Midas touched this turn: every option becomes a golden block (the block it
-		# replaces is used up for now, it does not go back into the bag).
-		gold_next = false
-		for i in hand.size():
-			hand[i] = BlockType.GOLDEN
-			hand_bag[i] = false
-	_refresh_hand()
-
-
-func _refresh_hand() -> void:
-	var keep := hand_scroll.scroll_horizontal
-	for c in hand_row.get_children():
-		hand_row.remove_child(c)
-		c.queue_free()
-	for i in hand.size():
-		hand_row.add_child(_make_option_card(i))
-	hand_scroll.visible = (state == State.PLAYING or state == State.READY) and not hand.is_empty()
-	hand_scroll.set_deferred("scroll_horizontal", keep)  # Keep the scroll place after the new layout.
-	_show_hand_caption()
-
-
-## Shows the selected option's description above the strip for a moment, then fades it out.
-func _show_hand_caption() -> void:
-	if hand.is_empty() or state != State.PLAYING:
-		return
-	var info := _type_card_info(hand[hand_sel])
-	hand_caption.text = "%s: %s" % [str(info[0]), str(info[3])]
-	if hand_caption_tween and hand_caption_tween.is_valid():
-		hand_caption_tween.kill()
-	hand_caption.modulate.a = 1.0
-	hand_caption_tween = create_tween()
-	hand_caption_tween.tween_interval(HAND_CAPTION_SECONDS)
-	hand_caption_tween.tween_property(hand_caption, "modulate:a", 0.0, 0.5)
 
 
 ## [name, icon path, color, description] of any block type, for a card.
@@ -1810,55 +1646,6 @@ func _type_card_info(type: int) -> Array:
 	if UPGRADES.has(id):
 		icon = str(UPGRADES[id]["icon"])
 	return [str(BLOCK_NAMES.get(type, id.capitalize())), icon, _upgrade_color(id), _upgrade_desc(id)]
-
-
-## An option card: the same look as an upgrade card but compact, bigger when it is the selected one.
-func _make_option_card(i: int) -> PanelContainer:
-	var info := _type_card_info(hand[i])
-	var color: Color = info[2]
-	var sel := i == hand_sel
-	var ink := _card_ink(color)
-	# A panel, not a button: a button would swallow the drag, and the strip could not scroll.
-	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(150, HAND_STRIP_HEIGHT - 6.0) if sel else Vector2(110, 104)
-	card.size_flags_vertical = Control.SIZE_SHRINK_END
-	card.mouse_filter = Control.MOUSE_FILTER_PASS  # Drags reach the scroll container.
-	var sb := _card_style(color)
-	if sel:
-		sb.set_border_width_all(6)
-		sb.border_color = Color.WHITE
-	card.add_theme_stylebox_override("panel", sb)
-	card.gui_input.connect(_on_option_card_input.bind(i, card))
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 4)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if str(info[1]) != "":
-		var icon := TextureRect.new()
-		icon.texture = load(str(info[1])) as Texture2D
-		icon.custom_minimum_size = Vector2(0, 62 if sel else 46)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.add_child(icon)
-	box.add_child(_card_label(str(info[0]).to_upper(), 19 if sel else 14, 1.0, ink))
-	card.add_child(box)
-	return card
-
-
-## A tap on an option card selects it; a drag scrolls the strip instead (the scroll container
-## gets the event too).
-func _on_option_card_input(event: InputEvent, i: int, card: Control) -> void:
-	if not (event is InputEventMouseButton) or event.button_index != MOUSE_BUTTON_LEFT:
-		return
-	if event.pressed:
-		card.set_meta("press_x", event.global_position.x)
-		card.set_meta("press_scroll", hand_scroll.scroll_horizontal)
-	elif card.has_meta("press_x"):
-		var moved := absf(event.global_position.x - float(card.get_meta("press_x")))
-		var scrolled := absi(hand_scroll.scroll_horizontal - int(card.get_meta("press_scroll")))
-		card.remove_meta("press_x")
-		if moved < 14.0 and scrolled < 6:
-			call_deferred("_select_option", i)  # Rebuilds the cards: not in the middle of their own event.
 
 
 func _resume() -> void:
@@ -1921,7 +1708,6 @@ func _update_ui() -> void:
 	sound_button.visible = codex_button.visible
 	sound_button.icon = _sound_icon()
 	wish_button.visible = state == State.PLAYING and wish_points > 0
-	hand_scroll.visible = state == State.PLAYING and not hand.is_empty()
 	wish_button.text = "WISH  %d" % wish_points
 	match state:
 		State.READY:
@@ -1974,8 +1760,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	var pressed := false
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		pressed = true  # Touch is emulated as mouse (see project.godot).
-		if state == State.PLAYING and hand_scroll.visible and hand_scroll.get_global_rect().has_point(event.position):
-			return  # A touch on the option strip selects or scrolls: it never places a block.
 		keyed = false
 	elif event is InputEventKey and event.pressed and not event.echo \
 			and (event.keycode == KEY_SPACE or event.keycode == KEY_ENTER):
@@ -2041,8 +1825,13 @@ func _spawn_moving(forced_type := -1) -> void:
 	var top_pos: Vector3 = top["pos"]
 	var type := forced_type
 	if forced_type < 0:
-		_deal_hand()
-		type = hand[hand_sel]
+		type = _draw_block_type()
+		current_from_bag = draw_from_bag
+		if gold_next:
+			# A cursed Midas: this block turns to gold (the block it replaces is used up for now).
+			gold_next = false
+			type = BlockType.GOLDEN
+			current_from_bag = false
 	moving_wish = type == BlockType.WISH
 	moving_karma = type == BlockType.KARMA
 	moving_extralife = type == BlockType.EXTRALIFE
@@ -2050,7 +1839,6 @@ func _spawn_moving(forced_type := -1) -> void:
 	moving_twin = type == BlockType.TWIN
 	moving_eraser = type == BlockType.ERASER
 	moving_clutter = type == BlockType.CLUTTER
-	moving_shackle = type == BlockType.SHACKLE
 	moving_sleepy = type == BlockType.SLEEPY
 	moving_midas = type == BlockType.MIDAS
 	moving_type = type
@@ -2063,12 +1851,10 @@ func _spawn_moving(forced_type := -1) -> void:
 	moving_speed = type == BlockType.SPEED
 	moving_lightning = type == BlockType.LIGHTNING
 	moving_recycle = type == BlockType.RECYCLE
-	moving_option = type == BlockType.OPTION
 	moving_precision = type == BlockType.PRECISION
 	moving_crit = type == BlockType.CRIT
 	moving_lucky = type == BlockType.LUCKY
 	moving_focus = type == BlockType.FOCUS
-	moving_hand = type == BlockType.HAND
 	moving_arrow = type == BlockType.ARROW
 	moving_golden = type == BlockType.GOLDEN
 	moving_diamond = type == BlockType.DIAMOND
@@ -2144,8 +1930,6 @@ func _spawn_moving(forced_type := -1) -> void:
 		block_color = ERASER_COLOR
 	elif moving_clutter:
 		block_color = CLUTTER_COLOR
-	elif moving_shackle:
-		block_color = SHACKLE_COLOR
 	elif moving_sleepy:
 		block_color = SLEEPY_COLOR
 	elif moving_midas:
@@ -2166,8 +1950,6 @@ func _spawn_moving(forced_type := -1) -> void:
 		block_color = LIGHTNING_COLOR
 	elif moving_recycle:
 		block_color = RECYCLE_COLOR
-	elif moving_option:
-		block_color = OPTION_COLOR
 	elif moving_precision:
 		block_color = PRECISION_COLOR
 	elif moving_crit:
@@ -2176,8 +1958,6 @@ func _spawn_moving(forced_type := -1) -> void:
 		block_color = LUCKY_COLOR
 	elif moving_focus:
 		block_color = FOCUS_COLOR
-	elif moving_hand:
-		block_color = HAND_COLOR
 	elif moving_arrow:
 		block_color = ARROW_COLOR
 	elif moving_golden:
@@ -2390,8 +2170,6 @@ func _place() -> void:
 		_earn(diamond_reward)
 	if moving_karma:
 		points = float(cursed_placed * base_x * prism_mult)
-	if moving_hand:
-		points = float(maxi(hand.size(), 1) * base_x * prism_mult)  # One point per block option you have this turn.
 	if moving_tower:
 		points = float(tower.size() * base_x * prism_mult)  # Tower height after this block (foundation not counted).
 	if moving_combo:
@@ -2456,9 +2234,10 @@ func _place() -> void:
 		_perfect_vfx(new_pos, new_size, color)
 	if moving_prism:
 		tower.back()["prism"] = true
-	if moving_focus and perfect_placed:
-		focus_bonus += FOCUS_OPTIONS
-		_show_toast("FOCUS  +%d options next turn" % FOCUS_OPTIONS, FOCUS_COLOR)
+	if moving_focus and wish_points > 0:
+		var focus_pay := wish_points * FOCUS_PAY_PER_WISH
+		_earn(focus_pay)
+		_show_toast("FOCUS  +$%d for your wishes" % focus_pay, FOCUS_COLOR)
 	if moving_lucky:
 		lucky_chance += LUCKY_STEP
 		_show_toast("LUCKY  %s%% chance of x%d" % [_fmt_points(snappedf(lucky_chance * 100.0, 0.1)), int(LUCKY_MULT)], LUCKY_COLOR)
@@ -2480,21 +2259,8 @@ func _place() -> void:
 		lockdown_left = LOCKDOWN_BLOCKS  # Placing another one restarts the count, it doesn't add up.
 	if moving_blackhole:
 		blackholes.append(new_pos)  # Final position, after any snap.
-	if moving_negative or moving_lockdown or moving_small or moving_monster or moving_clutter or moving_shackle or moving_sleepy or moving_midas:
+	if moving_negative or moving_lockdown or moving_small or moving_monster or moving_clutter or moving_sleepy or moving_midas:
 		cursed_placed += 1
-	if moving_shackle:
-		# Used up: gone from the bag for good. Placed imperfectly, it also costs you an option.
-		var shackle_left := _bag_count(BlockType.SHACKLE) - 1
-		if shackle_left > 0:
-			bag_template[BlockType.SHACKLE] = shackle_left
-		else:
-			bag_template.erase(BlockType.SHACKLE)
-		while bag.count(BlockType.SHACKLE) > maxi(shackle_left, 0):
-			bag.remove_at(bag.find(BlockType.SHACKLE))
-		cursed_taken["Shackle"] = maxi(int(cursed_taken.get("Shackle", 0)) - 1, 0)
-		if not perfect_placed and option_count > 1:
-			option_count -= 1
-			_show_toast("SHACKLE  -1 BLOCK OPTION", SHACKLE_COLOR)
 	if moving_clutter:
 		_add_to_bag(BlockType.NORMAL, CLUTTER_ADD)
 	twin_stack = twin_stack + 1 if moving_twin else 0  # Used up, unless this block is a Twin too: they accumulate.
@@ -2519,18 +2285,6 @@ func _place() -> void:
 		upgrade_levels["extralife"] = maxi(int(upgrade_levels.get("extralife", 0)) - 1, 0)
 		while bag.count(BlockType.EXTRALIFE) > maxi(left, 0):
 			bag.remove_at(bag.find(BlockType.EXTRALIFE))
-	if moving_option:
-		# Used up: gone from the bag for good, and you are dealt one more block each turn.
-		option_count += 1
-		_show_toast("+1 BLOCK OPTION", OPTION_COLOR)
-		var opt_left := _bag_count(BlockType.OPTION) - 1
-		if opt_left > 0:
-			bag_template[BlockType.OPTION] = opt_left
-		else:
-			bag_template.erase(BlockType.OPTION)
-		upgrade_levels["option"] = maxi(int(upgrade_levels.get("option", 0)) - 1, 0)
-		while bag.count(BlockType.OPTION) > maxi(opt_left, 0):
-			bag.remove_at(bag.find(BlockType.OPTION))
 	if moving_wish:
 		# Always gives the wish, and the block is used up: gone from the bag for good.
 		wish_points += 1
@@ -2574,10 +2328,10 @@ func _place() -> void:
 const LIGHTNING_REPLAYABLE := [
 	BlockType.ROCK, BlockType.COLD, BlockType.SPEED, BlockType.PERFECT, BlockType.TWIN,
 	BlockType.DESTINY, BlockType.WISH, BlockType.EXTRALIFE, BlockType.ERASER, BlockType.REAPER,
-	BlockType.KARMA, BlockType.TOWER, BlockType.HAND, BlockType.COMBO, BlockType.ZOOM, BlockType.ELITE,
+	BlockType.KARMA, BlockType.TOWER, BlockType.COMBO, BlockType.ZOOM, BlockType.ELITE,
 	BlockType.SOCIALIST, BlockType.DICE, BlockType.JACKPOT, BlockType.SACRIFICE,
 	BlockType.BLACKHOLE, BlockType.LIGHTNING, BlockType.RECYCLE, BlockType.DOCTOR, BlockType.TREASURE,
-	BlockType.BOMB, BlockType.PRISM, BlockType.MAGNET, BlockType.OPTION, BlockType.PRECISION, BlockType.CRIT, BlockType.LUCKY, BlockType.FOCUS, BlockType.HAND, BlockType.ARROW, BlockType.GOLDEN, BlockType.DIAMOND,
+	BlockType.BOMB, BlockType.PRISM, BlockType.MAGNET, BlockType.PRECISION, BlockType.CRIT, BlockType.LUCKY, BlockType.FOCUS, BlockType.ARROW, BlockType.GOLDEN, BlockType.DIAMOND,
 ]
 
 
@@ -2633,8 +2387,6 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 				destiny_left += 1 + wish_points
 		BlockType.WISH:
 			wish_points += 1
-		BlockType.OPTION:
-			option_count += 1
 		BlockType.PRECISION:
 			perfect_place_mult += PRECISION_STEP
 		BlockType.EXTRALIFE:
@@ -2650,8 +2402,6 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 			pts = float(cursed_placed) * mult
 		BlockType.TOWER:
 			pts = float(tower.size()) * mult
-		BlockType.HAND:
-			pts = float(maxi(hand.size(), 1)) * mult
 		BlockType.ARROW:
 			arrow_bonus += ARROW_STEP
 		BlockType.GOLDEN:
@@ -2712,8 +2462,7 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 		BlockType.LUCKY:
 			lucky_chance += LUCKY_STEP
 		BlockType.FOCUS:
-			if perfect:
-				focus_bonus += FOCUS_OPTIONS
+			_earn(wish_points * FOCUS_PAY_PER_WISH)
 		BlockType.CRIT:
 			if perfect:
 				_boost_visible(entry, "crit")  # Worth one more crit.
@@ -2886,13 +2635,10 @@ func _draw_block_type() -> int:
 
 
 ## Takes the next block out of the bag (without replacement). An empty bag is refilled with every
-## block you own, minus the ones already in your hand this turn.
+## block you own.
 func _draw_from_bag() -> int:
 	if bag.is_empty():
 		_refill_bag()
-		for i in hand.size():
-			if hand_bag[i] and bag.size() > 1 and bag.has(hand[i]):
-				bag.remove_at(bag.find(hand[i]))
 	return bag.pop_back()
 
 
@@ -3128,12 +2874,10 @@ func _cursed_desc(card_name: String) -> String:
 			return "The next %d blocks are guaranteed normal." % LOCKDOWN_BLOCKS
 		"Monster":
 			return "Takes %d hit to place." % MONSTER_TAPS
-		"Shackle":
-			return "When placed, the block is removed from your bag. If placed imperfectly, you lose a block option (never below one)."
 		"Clutter":
 			return "When placed, adds a normal block to your bag."
 		"Midas":
-			return "When placed, all your block options next turn turn into golden blocks."
+			return "When placed, your next block turns into a golden block."
 		"Sleepy":
 			return "While visible, multiplies the score of every block by %sx. Several multiply together." % str(SLEEPY_MULT)
 	return ""
@@ -3165,8 +2909,6 @@ func _upgrade_desc(id: String) -> String:
 			return "When placed, while visible, slows by 2 when close to center."
 		"jackpot":
 			return "When placed, you have %d%% to win the pot. Otherwise, the score is added to the pot. The pot is worth +1x per miss." % int(JACKPOT_CHANCE * 100.0)
-		"hand":
-			return "When placed, scores 1 point for every block option you have."
 		"arrow":
 			return "When placed, adds 1 to the bonus points every block scores for going straight, forever. Each bounce before placing drops it by 1."
 		"golden":
@@ -3174,15 +2916,13 @@ func _upgrade_desc(id: String) -> String:
 		"diamond":
 			return "When placed perfectly, the block is removed from your bag. Every perfect placement gives you an extra $1, forever."
 		"focus":
-			return "When placed perfectly, adds three options to the next turn."
+			return "When placed, gives you $1 for every wish you have."
 		"lucky":
 			return "When placed, adds 1% chance to get 5x score when placing a block."
 		"crit":
 			return "When placed perfectly, while visible, adds 10x to the multiplier of placing a block perfectly."
 		"precision":
 			return "When placed, adds 1x to the multiplier of placing a block perfectly, forever."
-		"option":
-			return "When placed, the block is removed from your bag. You get an extra block option."
 		"recycle":
 			return "When placed, adds a copy of the last special block you placed to your bag."
 		"lightning":
@@ -3278,7 +3018,7 @@ func _effect_vfx(pos: Vector3, size: Vector2, color: Color, perfect: bool, twin_
 			alpha = 0.3
 		BlockType.GOLDEN:
 			alpha = 0.2
-		BlockType.WISH, BlockType.DESTINY, BlockType.EXTRALIFE, BlockType.MAGNET, BlockType.OPTION:
+		BlockType.WISH, BlockType.DESTINY, BlockType.EXTRALIFE, BlockType.MAGNET:
 			fired = perfect
 			alpha = 0.0 if moving_type == BlockType.MAGNET else 0.3
 		BlockType.TREASURE:
@@ -3351,7 +3091,9 @@ func _round_won() -> void:
 	var during := round_earned  # Golden and diamond blocks.
 	_earn(ROUND_CLEAR_PAY + speed_bonus)
 	if moving:
-		moving.queue_free()  # Its card goes back into the bag the next time the hand is dealt.
+		if current_from_bag:
+			bag.append(moving_type)  # Back into the bag: it was not played.
+		moving.queue_free()
 		moving = null
 	sfx.play("offer")
 	hint_label.text = ""
@@ -3537,8 +3279,6 @@ func _grant_upgrade(id: String) -> void:
 				_add_to_bag(BlockType.LIGHTNING, BAG_LIGHTNING_PER_UPGRADE)
 			"recycle":
 				_add_to_bag(BlockType.RECYCLE, BAG_RECYCLE_PER_UPGRADE)
-			"option":
-				_add_to_bag(BlockType.OPTION, BAG_OPTION_PER_UPGRADE)
 			"precision":
 				_add_to_bag(BlockType.PRECISION, BAG_PRECISION_PER_UPGRADE)
 			"crit":
@@ -3547,8 +3287,6 @@ func _grant_upgrade(id: String) -> void:
 				_add_to_bag(BlockType.LUCKY, BAG_LUCKY_PER_UPGRADE)
 			"focus":
 				_add_to_bag(BlockType.FOCUS, BAG_FOCUS_PER_UPGRADE)
-			"hand":
-				_add_to_bag(BlockType.HAND, BAG_HAND_PER_UPGRADE)
 			"arrow":
 				_add_to_bag(BlockType.ARROW, BAG_ARROW_PER_UPGRADE)
 			"golden":
@@ -3624,7 +3362,7 @@ func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> Me
 		mat.emission = color * 0.3
 	if color == IMMORTAL_COLOR or color == MAGNET_COLOR or color == PERFECT_COLOR \
 			or color == ZOOM_COLOR or color == PRISM_COLOR or color == COLD_COLOR \
-			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == WISH_COLOR or color == KARMA_COLOR or color == EXTRALIFE_COLOR or color == DICE_COLOR or color == TWIN_COLOR or color == ERASER_COLOR or color == SPEED_COLOR or color == LIGHTNING_COLOR or color == RECYCLE_COLOR or color == OPTION_COLOR or color == CRIT_COLOR or color == LUCKY_COLOR or color == FOCUS_COLOR or color == HAND_COLOR or color == ARROW_COLOR or color == GOLDEN_COLOR or color == DIAMOND_COLOR or color == DOCTOR_COLOR or color == DESTINY_COLOR or color == REAPER_COLOR or color == ELITE_COLOR or color == SOCIALIST_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
+			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == WISH_COLOR or color == KARMA_COLOR or color == EXTRALIFE_COLOR or color == DICE_COLOR or color == TWIN_COLOR or color == ERASER_COLOR or color == SPEED_COLOR or color == LIGHTNING_COLOR or color == RECYCLE_COLOR or color == CRIT_COLOR or color == LUCKY_COLOR or color == FOCUS_COLOR or color == ARROW_COLOR or color == GOLDEN_COLOR or color == DIAMOND_COLOR or color == DOCTOR_COLOR or color == DESTINY_COLOR or color == REAPER_COLOR or color == ELITE_COLOR or color == SOCIALIST_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
 			or color == SACRIFICE_COLOR \
 			or color == ROCK_COLOR:
 		mat.emission_enabled = true
@@ -3666,8 +3404,6 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["lightning"]["icon"]
 	if color == RECYCLE_COLOR:
 		return UPGRADES["recycle"]["icon"]
-	if color == OPTION_COLOR:
-		return UPGRADES["option"]["icon"]
 	if color == PRECISION_COLOR:
 		return UPGRADES["precision"]["icon"]
 	if color == CRIT_COLOR:
@@ -3676,8 +3412,6 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["lucky"]["icon"]
 	if color == FOCUS_COLOR:
 		return UPGRADES["focus"]["icon"]
-	if color == HAND_COLOR:
-		return UPGRADES["hand"]["icon"]
 	if color == ARROW_COLOR:
 		return UPGRADES["arrow"]["icon"]
 	if color == GOLDEN_COLOR:
@@ -3726,8 +3460,6 @@ func _icon_for_color(color: Color) -> String:
 		return SMALL_ICON
 	if color == CLUTTER_COLOR:
 		return CLUTTER_ICON
-	if color == SHACKLE_COLOR:
-		return SHACKLE_ICON
 	if color == SLEEPY_COLOR:
 		return SLEEPY_ICON
 	if color == MIDAS_COLOR:
@@ -4167,11 +3899,17 @@ func _load_best() -> void:
 		sound_on = bool(cfg.get_value("settings", "sound", true))
 		for key in cfg.get_value("codex", "discovered", []):
 			discovered[str(key)] = true
-		if discovered.has("midas") and not discovered.has("twin"):
-			# Before, the Midas block was today's Twin block (the new Midas is a cursed block).
-			discovered.erase("midas")
-			discovered["twin"] = true
-
+		# One-time clean-up for the new block set: options, hands and shackles are gone, the old hand
+		# block became the focus block, and the old Midas block is now the Twin block.
+		if not bool(cfg.get_value("codex", "no_options", false)):
+			var had_hand := discovered.has("hand")
+			var had_midas := discovered.has("midas")
+			for gone in ["option", "shackle", "hand", "focus", "midas"]:
+				discovered.erase(gone)
+			if had_hand:
+				discovered["focus"] = true
+			if had_midas:
+				discovered["twin"] = true
 
 func _save_best() -> void:
 	var cfg := ConfigFile.new()
@@ -4182,4 +3920,5 @@ func _save_best() -> void:
 	cfg.set_value("stats", "runs", stat_runs)
 	cfg.set_value("settings", "sound", sound_on)
 	cfg.set_value("codex", "discovered", discovered.keys())
+	cfg.set_value("codex", "no_options", true)
 	cfg.save(SAVE_PATH)
