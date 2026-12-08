@@ -3365,7 +3365,20 @@ func _buy(id: String) -> void:
 	shop_bought[id] = int(shop_bought.get(id, 0)) + 1
 	sfx.play("pick")
 	_grant_upgrade(id)
-	_build_shop()  # The same stock again, with the new price and balance.
+	# The bought block is replaced by another random one (not already for sale here).
+	var spot := shop_offers.find(id)
+	var stock := _available_upgrades()
+	stock.erase("curse")
+	for offered in shop_offers:
+		stock.erase(offered)
+	if spot >= 0:
+		if stock.is_empty():
+			shop_offers.remove_at(spot)  # Nothing else left to sell.
+		else:
+			var fresh: String = str(stock.pick_random())
+			shop_offers[spot] = fresh
+			_discover_id(fresh)
+	_build_shop()  # With the new stock, prices and balance.
 
 
 ## Done shopping: the next round starts on the same tower, with a higher target.
