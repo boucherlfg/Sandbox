@@ -86,7 +86,7 @@ Orthographic isometric camera, flat-shaded pastel blocks, hue shifts as the towe
 
 ## Upgrades
 Block types are drawn from a shuffled bag without replacement (except Destiny draws, which are independent of the bag, see Destiny): a drawn block is out of the bag until it is empty, then every block you own goes back in and is reshuffled. The bag starts with 5 normal blocks.
-At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap before offer n is 5 + sum(x + 5 for x = 1..n), so the gaps themselves keep growing and the curve is steep), the game pauses (when the next block is placed) and offers up to 3 random blocks, or Skip. A bar and "UPGRADE IN N POINTS" show the way.
+**Rounds and the shop.** The run is a series of rounds. To win a round you must score a number of points (15 in round 1, then x1.5 each round: 15, 23, 34, 51, 76, ...), counted from the start of the round; a bar and "ROUND n  x / target" show the way. When you reach the target (after a placement, or when Lightning strikes push you over it) the round is won: the sliding block is dropped and a SUCCESS screen says how much money you made this round. It leads to the SHOP: 3 random blocks for sale (not the curse card), each with its price at the bottom ($4 the first time, +$2 for every time you already bought that block, unlimited purchases, cards grey out when you can't pay; the same stock stays until you leave). "Next round" continues the same tower at the size it has, with the next target. Blocks no longer come from points: only from the shop and from treasure chests (the "CHOOSE A BLOCK" screen with Skip, shown for treasure). A miss still ends the run. Money (see Money) carries over from round to round and is spent in the shop.
 - **Immortal**: adds 1 immortal block to the bag. Immortal blocks are
   golden and never cut: they keep the current tower width, but never less than a quarter of the first block's size (max(current size, 0.25 x first block), per side). They stop wherever you drop them as long as they touch the tower, with no slicing and no
   re-centering. The next block then slides centered on them.
@@ -222,7 +222,7 @@ At 5 points, then after 11 more points, then 18 more, 26, 35, ... (the gap befor
   Every perfect tap pays 2x the base points when it is slain. The third tap places it like a normal block (cut if needed, snapped if perfect).
   The **Clutter** block (brown) is another bad outcome: when placed, it adds 1 normal block to your bag for good, so
   special blocks come up a little less often. It counts as a cursed block.
-Block choices are offered by score. New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
+New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
   The **Shackle** block (dusty rose) is another bad outcome: when placed it is used up (removed from your bag for good).
   If it was placed imperfectly, you also lose one block option (never below one). It scores like a normal block.
   The **Sleepy** block (dusty periwinkle, moon icon) is another bad outcome and counts as cursed. While it is on screen
@@ -231,7 +231,7 @@ Block choices are offered by score. New upgrades are added to the `UPGRADES` tab
 
 ## Money
 Every block you place gives you $1 (perfect or not, any type). It is shown as "$ N" in the top left HUD (under HEIGHT)
-and on the game over screen, and resets each run. For now it can't be spent on anything.
+and on the game over screen, and resets each run. It carries over between rounds and is spent in the shop (see Rounds and the shop).
 
 ## Seeded runs
 A seed box on the title screen and the game over screen sets the seed of the next run (a number, or any text, which is

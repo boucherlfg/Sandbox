@@ -290,12 +290,14 @@ const BAG_START_NORMAL := 5
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
 
-# A block choice is offered after a gap of points that keeps growing. The gap before offer n
-# (n = 0 for the first) is UPGRADE_FIRST_GAP + sum(x + UPGRADE_GAP_STEP for x = 1..n), i.e.
-# 5, 11, 18, 26, 35, ... points. It is checked when a block is placed. Add new upgrades to this table
-# (and handle them where they take effect).
-const UPGRADE_FIRST_GAP := 5
-const UPGRADE_GAP_STEP := 5
+# Rounds: you must score ROUND_BASE_TARGET points (x ROUND_GROWTH for every round after) to win a
+# round. Winning shows how much money you made, then a shop where money buys blocks; the next
+# round continues the same tower. Blocks come only from the shop and from treasure chests.
+const ROUND_BASE_TARGET := 15.0
+const ROUND_GROWTH := 1.5
+# A shop block costs SHOP_BASE_PRICE, plus SHOP_PRICE_STEP for every time you already bought it.
+const SHOP_BASE_PRICE := 4
+const SHOP_PRICE_STEP := 2
 const CHOICES_PER_OFFER := 3
 const PERFECT_MULT_STEP := 1.0       # Added to the multiplier per perfect block placed perfectly.
 const BAG_PERFECT_PER_UPGRADE := 1   # Added each time Perfect Block is taken.
@@ -588,7 +590,7 @@ const UPGRADES := {
 }
 const SAVE_PATH := "user://save.cfg"
 
-enum State { READY, PLAYING, UPGRADE, PAUSED, OVER }
+enum State { READY, PLAYING, UPGRADE, PAUSED, OVER, SUCCESS, SHOP }
 
 var state: State = State.READY
 var score := 0.0 # Points shown to the player (and saved as the best). Can be fractional.
@@ -730,9 +732,12 @@ var upgrade_levels: Dictionary = {}  # upgrade id -> times taken (blocks a curse
 var cursed_taken: Dictionary = {}    # cursed outcome name -> times received
 var bag_template: Dictionary = {}    # BlockType -> how many are in a full bag
 var bag: Array[int] = []             # Block types still to be drawn this round
-var upgrade_offers := 0  # Scheduled offers made so far.
-var next_upgrade := float(UPGRADE_FIRST_GAP)  # Score at which the next choice is offered.
-var last_upgrade := 0.0                 # Score when the previous choice was offered.
+var round_num := 1                  # Current round (1 = the first).
+var round_target := ROUND_BASE_TARGET  # Points to make this round.
+var round_start_score := 0.0        # Score when this round began.
+var round_earned := 0               # Money made this round.
+var shop_bought: Dictionary = {}    # upgrade id -> times bought in the shop (prices rise with it)
+var shop_offers: Array[String] = [] # What the shop sells this time.
 var upgrade_root: Control
 var upgrade_box: VBoxContainer
 var pause_button: Button
@@ -1221,9 +1226,12 @@ func _reset() -> void:
 	cursed_taken.clear()
 	bag_template = { BlockType.NORMAL: BAG_START_NORMAL }
 	_refill_bag()
-	upgrade_offers = 0
-	next_upgrade = float(UPGRADE_FIRST_GAP)
-	last_upgrade = 0.0
+	round_num = 1
+	round_target = _round_target(1)
+	round_start_score = 0.0
+	round_earned = 0
+	shop_bought.clear()
+	shop_offers.clear()
 	removed_height = 0
 	upgrade_root.visible = false
 	state = State.READY
@@ -1835,15 +1843,13 @@ func _update_ui() -> void:
 	over_label.visible = state == State.OVER and not bag_open and not codex_open
 	score_label.text = _fmt_points(score)
 	best_label.text = "BEST  %s" % _fmt_points(best)
-	# Progress toward the next upgrade offer (hidden once every upgrade is maxed).
-	var show_progress := not _available_upgrades().is_empty()
-	upgrade_label.visible = show_progress
-	upgrade_bar.visible = show_progress
-	if show_progress:
-		var left := maxf(next_upgrade - score, 0.0)
-		upgrade_label.text = "UPGRADE IN %s POINT%s" % [_fmt_points(left), "" if is_equal_approx(left, 1.0) else "S"]
-		upgrade_bar.max_value = next_upgrade - last_upgrade
-		upgrade_bar.value = clampf(score - last_upgrade, 0.0, next_upgrade - last_upgrade)
+	# Progress toward this round's target.
+	var made := maxf(score - round_start_score, 0.0)
+	upgrade_label.visible = true
+	upgrade_bar.visible = true
+	upgrade_label.text = "ROUND %d   %s / %s" % [round_num, _fmt_points(minf(made, round_target)), _fmt_points(round_target)]
+	upgrade_bar.max_value = round_target
+	upgrade_bar.value = clampf(made, 0.0, round_target)
 	pause_button.visible = state == State.PLAYING
 	bag_button.visible = state == State.OVER and not bag_open and not codex_open
 	play_button.visible = state == State.READY and not codex_open
@@ -1876,7 +1882,7 @@ func _update_ui() -> void:
 			hint_label.text = ""
 		State.OVER:
 			hint_label.text = ""
-			over_label.text = "GAME OVER\nSCORE  %s\nBEST  %s\n$ %d" % [_fmt_points(score), _fmt_points(best), money]
+			over_label.text = "GAME OVER\nSCORE  %s\nBEST  %s\nROUND  %d     $ %d" % [_fmt_points(score), _fmt_points(best), round_num, money]
 
 
 # ---------------------------------------------------------------- input ----
@@ -1944,7 +1950,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_monster_tap()
 			else:
 				_place()
-		State.UPGRADE, State.PAUSED:
+		State.UPGRADE, State.PAUSED, State.SUCCESS, State.SHOP:
 			pass  # Handled by the overlay's buttons.
 		State.OVER:
 			if keyed and not bag_open and not codex_open:
@@ -2225,6 +2231,7 @@ func _place() -> void:
 		moving = null
 		blocks += 1
 		money += MONEY_PER_BLOCK
+		round_earned += MONEY_PER_BLOCK
 		if moving_rock:
 			base_points += ROCK_BASE_STEP
 		score += base_points * prism_mult * midas_mult
@@ -2308,6 +2315,7 @@ func _place() -> void:
 
 	blocks += 1
 	money += MONEY_PER_BLOCK
+	round_earned += MONEY_PER_BLOCK
 	if moving_karma:
 		points = float(cursed_placed * base_x * prism_mult)
 	if moving_hand:
@@ -2642,6 +2650,8 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 	_flash(vcolor, 0.2)
 	_show_toast("LIGHTNING  %s%s" % [label, ("  +%s" % _fmt_points(pts)) if pts > 0.0 else ""], LIGHTNING_COLOR)
 	_update_ui()
+	if state == State.PLAYING and score - round_start_score >= round_target:
+		_round_won()  # The strikes pushed you over the target while the next block was sliding.
 
 
 ## Lightning on a prism or magnet: that block now counts as one more of its kind while visible.
@@ -2870,23 +2880,21 @@ func _bag_count(type: int) -> int:
 
 ## Called after every placed block: offer an upgrade choice when one is due,
 ## otherwise just send in the next block.
-## Points between offers: UPGRADE_FIRST_GAP + sum(x + UPGRADE_GAP_STEP, x = 1..n).
-func _upgrade_gap(n: int) -> float:
-	return float(UPGRADE_FIRST_GAP + UPGRADE_GAP_STEP * n + n * (n + 1) / 2)
-
-
 func _after_place() -> void:
 	var offers: Array[String] = []
-	if score >= next_upgrade:
-		upgrade_offers += 1
-		last_upgrade = score
-		next_upgrade = score + _upgrade_gap(upgrade_offers)
-		offers.append("CHOOSE A BLOCK")
 	if treasure_pending:
 		treasure_pending = false
 		offers.append("TREASURE FOUND!")
 	pending_offers = offers
 	if _show_next_offer():
+		return
+	_continue_play()
+
+
+## Sends in the next block, unless the round's target has been reached: then the round is won.
+func _continue_play() -> void:
+	if score - round_start_score >= round_target:
+		_round_won()
 		return
 	_spawn_moving()
 	_update_ui()
@@ -3232,9 +3240,149 @@ func _show_toast(text: String, color := Color(1, 1, 1, 0.9)) -> void:
 			hint_label.text = "")
 
 
-func _on_upgrade_chosen(id: String) -> void:
-	if id != "":
-		sfx.play("pick")
+# --------------------------------------------------------------- rounds ----
+
+## Points needed to win round n.
+func _round_target(n: int) -> float:
+	return roundf(ROUND_BASE_TARGET * pow(ROUND_GROWTH, n - 1))
+
+
+## The round's target was reached: the sliding block is dropped and the success screen opens.
+func _round_won() -> void:
+	if state != State.PLAYING:
+		return
+	state = State.SUCCESS
+	if moving:
+		moving.queue_free()  # Its card goes back into the bag the next time the hand is dealt.
+		moving = null
+	sfx.play("offer")
+	hint_label.text = ""
+	for c in upgrade_box.get_children():
+		c.queue_free()
+	var title := Label.new()
+	title.text = "ROUND %d COMPLETE" % round_num
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 54)
+	upgrade_box.add_child(title)
+	var made := Label.new()
+	made.text = "You made $ %d" % round_earned
+	made.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	made.add_theme_font_size_override("font_size", 46)
+	made.add_theme_color_override("font_color", MONEY_COLOR)
+	upgrade_box.add_child(made)
+	var total := Label.new()
+	total.text = "SCORE  %s     TOTAL  $ %d" % [_fmt_points(score), money]
+	total.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	total.add_theme_font_size_override("font_size", 28)
+	total.modulate = Color(1, 1, 1, 0.75)
+	upgrade_box.add_child(total)
+	var go := Button.new()
+	go.text = "To the shop"
+	go.custom_minimum_size = Vector2(340, 90)
+	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	go.add_theme_font_size_override("font_size", 36)
+	go.pressed.connect(_open_shop)
+	upgrade_box.add_child(go)
+	upgrade_root.visible = true
+	_update_ui()
+
+
+## What a shop block costs: it rises with every time you already bought it.
+func _shop_price(id: String) -> int:
+	return SHOP_BASE_PRICE + SHOP_PRICE_STEP * int(shop_bought.get(id, 0))
+
+
+func _open_shop() -> void:
+	sfx.play("click")
+	state = State.SHOP
+	# Fresh stock every round (the curse card is not for sale).
+	var stock := _available_upgrades()
+	stock.erase("curse")
+	stock.shuffle()
+	shop_offers.clear()
+	for id in stock.slice(0, CHOICES_PER_OFFER):
+		shop_offers.append(str(id))
+		_discover_id(str(id))
+	_build_shop()
+	_update_ui()
+
+
+func _build_shop() -> void:
+	for c in upgrade_box.get_children():
+		c.queue_free()
+	var title := Label.new()
+	title.text = "SHOP"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 54)
+	upgrade_box.add_child(title)
+	var cash := Label.new()
+	cash.text = "$ %d" % money
+	cash.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cash.add_theme_font_size_override("font_size", 46)
+	cash.add_theme_color_override("font_color", MONEY_COLOR)
+	upgrade_box.add_child(cash)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	upgrade_box.add_child(row)
+	for id in shop_offers:
+		row.add_child(_make_shop_card(id))
+	var next := Button.new()
+	next.text = "Next round"
+	next.custom_minimum_size = Vector2(340, 90)
+	next.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	next.add_theme_font_size_override("font_size", 36)
+	next.pressed.connect(_next_round)
+	upgrade_box.add_child(next)
+	upgrade_root.visible = true
+
+
+## A shop card: the upgrade card with its price at the bottom. Greyed out when you can't pay.
+func _make_shop_card(id: String) -> Button:
+	var def: Dictionary = UPGRADES[id]
+	var price := _shop_price(id)
+	var color := _upgrade_color(id)
+	var card := Button.new()
+	card.custom_minimum_size = Vector2(216, 520)
+	card.add_theme_stylebox_override("normal", _card_style(color))
+	card.add_theme_stylebox_override("hover", _card_style(color.lightened(0.15)))
+	card.add_theme_stylebox_override("pressed", _card_style(color.darkened(0.15)))
+	card.add_theme_stylebox_override("disabled", _card_style(color.darkened(0.55)))
+	card.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	card.disabled = money < price
+	card.pressed.connect(_buy.bind(id))
+	var box := _card_content(str(def["name"]), str(def["icon"]), color, "$ %d" % price, _upgrade_desc(id))
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
+	card.add_child(box)
+	return card
+
+
+func _buy(id: String) -> void:
+	var price := _shop_price(id)
+	if state != State.SHOP or money < price:
+		return
+	money -= price
+	shop_bought[id] = int(shop_bought.get(id, 0)) + 1
+	sfx.play("pick")
+	_grant_upgrade(id)
+	_build_shop()  # The same stock again, with the new price and balance.
+
+
+## Done shopping: the next round starts on the same tower, with a higher target.
+func _next_round() -> void:
+	sfx.play("click")
+	round_num += 1
+	round_target = _round_target(round_num)
+	round_start_score = score
+	round_earned = 0
+	upgrade_root.visible = false
+	state = State.PLAYING
+	_spawn_moving()
+	_update_ui()
+
+
+## Gives an upgrade: counts it and adds its blocks to the bag (id "" = nothing).
+func _grant_upgrade(id: String) -> void:
 	if id != "":
 		if id != "curse":  # A curse is listed by the blocks it gives (see _apply_curse).
 			upgrade_levels[id] = int(upgrade_levels.get(id, 0)) + 1
@@ -3311,12 +3459,17 @@ func _on_upgrade_chosen(id: String) -> void:
 				_add_to_bag(BlockType.SACRIFICE, BAG_SACRIFICE_PER_UPGRADE)
 			"curse":
 				_apply_curse()  # Each block it gives pops up as a card.
+
+
+func _on_upgrade_chosen(id: String) -> void:
+	if id != "":
+		sfx.play("pick")
+	_grant_upgrade(id)
 	upgrade_root.visible = false
 	if _show_next_offer():
 		return  # Another offer is queued (e.g. scheduled one plus a treasure).
 	state = State.PLAYING
-	_spawn_moving()
-	_update_ui()
+	_continue_play()
 	if toast_text != "":
 		_show_toast(toast_text)
 		toast_text = ""
