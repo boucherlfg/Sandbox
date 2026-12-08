@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Coin with a dollar sign -->
+  <circle cx="128" cy="128" r="94" fill="#ffd54a" stroke="#111820" stroke-width="16"/>
+  <circle cx="128" cy="128" r="66" fill="none" stroke="#111820" stroke-width="8" opacity="0.55"/>
+  <path d="M158 100 C150 86 100 82 100 112 C100 142 158 118 158 150 C158 178 106 174 98 156 M128 66 V190" fill="none" stroke="#111820" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

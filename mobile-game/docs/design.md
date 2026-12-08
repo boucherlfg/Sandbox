@@ -51,7 +51,7 @@ Hovering the WISH button explains what a wish is; hovering the LIVES label expla
 
 ## Tap guard and points
 A perfect placement scores x(perfect placement multiplier) on the block's own points. That multiplier starts at x1 (no
-bonus: perfect placements pay double money instead, see Money) and is raised by Metal and Crit blocks. It is applied to
+bonus) and is raised by Metal and Crit blocks. It is applied to
 the base amount before the other modifiers: prisms, the Perfect block multiplier, Midas and the Speed score multiplier
 then apply on top, while added amounts (such as winning the jackpot pot) are not multiplied.
 Taps closer than 0.25 seconds apart are ignored while playing, so a double tap cannot place two blocks. Points shown
@@ -160,6 +160,12 @@ Block types are drawn from a shuffled bag without replacement (except Destiny dr
   you place scores the arrow bonus as extra points (times the usual amplifiers), minus 1 for each time the block turned
   around at either end of the track before you placed it (never below 0). The arrow block scores with its own +1. A
   Lightning strike on it adds 1 more to the bonus.
+- **Golden**: adds 1 golden block (shiny gold, coin icon) to the bag (unlimited picks). When placed, it gives you $2. A Lightning
+  strike on it gives $2 again.
+- **Diamond**: adds 1 diamond block (ice blue, gem icon) to the bag (unlimited picks). When placed perfectly, it is used up (removed
+  from your bag for good) and every perfect placement from then on gives you $1 more (several add up; the diamond's own perfect
+  placement already pays). Placed imperfectly it does nothing and stays in the bag. A perfect Lightning strike on it adds $1 more
+  per perfect placement, without removing anything.
 - **Block options**: each turn you are dealt as many blocks as you have options (you start with 1), drawn from the bag
   (lockdown and destiny still apply). If the bag runs out while dealing, it is refilled (minus the blocks already in
   your hand) so you always get the full number. They show as a slim strip of compact cards (about 130 px tall, 450 px wide) in the bottom left, so the bottom right
@@ -231,8 +237,12 @@ New upgrades are added to the `UPGRADES` table in `scripts/main.gd`.
   (two = 0.56x). It applies to its own placement too, after Midas, before the jackpot and negative handling.
 
 ## Money
-Every block you place gives you $1, or $2 when it is placed perfectly (any type; an immortal block is never perfect, so $1). It is shown as "$ N" in the top left HUD (under HEIGHT)
-and on the game over screen, and resets each run. It carries over between rounds and is spent in the shop (see Rounds and the shop).
+Money ("$ N", top left HUD under HEIGHT and on the game over screen; resets each run, carries over between rounds, is spent in the
+shop) has only these sources, nothing is paid per block and perfect placements pay nothing by themselves:
+- **End of a round**: $5 plus floor(log2(par - blocks placed this round)) dollars, where par is the round's target counted in blocks
+  (target 10 = par 10 blocks). Finishing in 6 of 10 blocks pays 5 + log2(4) = $7; at par or over there is no bonus. The success
+  screen shows the breakdown.
+- **Golden** blocks (when placed, $2) and **Diamond** blocks (see their entries).
 
 ## Seeded runs
 A seed box on the title screen and the game over screen sets the seed of the next run (a number, or any text, which is

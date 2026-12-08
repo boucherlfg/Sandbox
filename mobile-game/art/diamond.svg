@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Cut diamond -->
+  <g stroke="#111820" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M70 58 H186 L232 108 L128 224 L24 108 Z" fill="#e8f4f8"/>
+    <path d="M24 108 H232 M70 58 L98 108 L128 224 L158 108 L186 58 M98 108 L128 58 L158 108" fill="none"/>
+  </g>
+</svg>

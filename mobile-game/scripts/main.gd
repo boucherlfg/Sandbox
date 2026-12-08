@@ -4,7 +4,6 @@ extends Node3D
 ## file stays trivial.
 
 const BLOCK_HEIGHT := 0.5
-const MONEY_PER_BLOCK := 1
 const MONEY_COLOR := Color(0.55, 0.95, 0.5)
 # The block options along the bottom left: a slim strip, so the bottom right stays free for taps.
 const HAND_STRIP_WIDTH := 450.0
@@ -56,9 +55,7 @@ const PERFECT_COLOR := Color(0.35, 0.8, 1.0)
 const ZOOM_COLOR := Color(1.0, 0.6, 0.25)
 # Every block, whatever its type, scores x PERFECT_PLACE_MULT on its own points when placed
 # perfectly, before the other modifiers. It starts at x1 (no bonus): Metal and Crit raise it.
-# A perfect placement pays double money instead (see MONEY_PERFECT_MULT).
 const PERFECT_PLACE_MULT := 1.0
-const MONEY_PERFECT_MULT := 2
 const BuildInfo := preload("res://scripts/build_info.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const Music := preload("res://scripts/music.gd")
@@ -260,6 +257,18 @@ const HAND_COLOR := Color(0.9, 0.62, 0.45)
 # time its block turned around at the end of the track before you placed it.
 const ARROW_COLOR := Color(0.7, 0.55, 1.0)
 const ARROW_STEP := 1
+
+# Golden blocks: shiny gold. When placed, a golden block gives you GOLDEN_PAY dollars.
+const GOLDEN_COLOR := Color(0.95, 0.75, 0.15)
+const GOLDEN_PAY := 2
+# Diamond blocks: ice. When placed perfectly, a diamond block is used up (removed from your bag)
+# and from then on every perfect placement gives you DIAMOND_STEP more dollars.
+const DIAMOND_COLOR := Color(0.55, 0.95, 1.0)
+const DIAMOND_STEP := 1
+# At the end of a round you are paid ROUND_CLEAR_PAY, plus log2(par - blocks placed) dollars
+# (rounded down) where par is the round's target counted in blocks. This is the only income besides
+# golden and diamond blocks.
+const ROUND_CLEAR_PAY := 5
 const LIGHTNING_COLOR := Color(1.0, 0.93, 0.3)
 const LIGHTNING_STRIKES := 3
 const LIGHTNING_DELAY := 0.45      # Seconds between strikes.
@@ -287,7 +296,7 @@ const PRISM_COLOR := Color(0.85, 0.92, 1.0)
 # Block types come from a shuffled bag that is drawn without replacement and
 # refilled when empty. It starts with BAG_START_NORMAL normal blocks; upgrades
 # add special blocks to it.
-enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA, EXTRALIFE, DICE, MIDAS, ERASER, CLUTTER, DOCTOR, DESTINY, REAPER, ELITE, SOCIALIST, SPEED, LIGHTNING, RECYCLE, OPTION, SHACKLE, PRECISION, CRIT, LUCKY, FOCUS, HAND, ARROW, SLEEPY }
+enum BlockType { NORMAL, IMMORTAL, MAGNET, PERFECT, ZOOM, PRISM, ROCK, COLD, TREASURE, BLACKHOLE, SACRIFICE, NEGATIVE, LOCKDOWN, SMALL, MONSTER, COMBO, JACKPOT, TOWER, BOMB, WISH, KARMA, EXTRALIFE, DICE, MIDAS, ERASER, CLUTTER, DOCTOR, DESTINY, REAPER, ELITE, SOCIALIST, SPEED, LIGHTNING, RECYCLE, OPTION, SHACKLE, PRECISION, CRIT, LUCKY, FOCUS, HAND, ARROW, SLEEPY, GOLDEN, DIAMOND }
 const BAG_START_NORMAL := 5
 const BAG_IMMORTAL_PER_UPGRADE := 1  # Added each time Immortal Block is taken.
 const BAG_MAGNET_PER_UPGRADE := 1    # Added each time Magnet Block is taken.
@@ -331,6 +340,8 @@ const BAG_LUCKY_PER_UPGRADE := 1
 const BAG_FOCUS_PER_UPGRADE := 1
 const BAG_HAND_PER_UPGRADE := 1
 const BAG_ARROW_PER_UPGRADE := 1
+const BAG_GOLDEN_PER_UPGRADE := 1
+const BAG_DIAMOND_PER_UPGRADE := 1
 # Whenever blocks are added to your bag, a card pops up over the game for each one (special,
 # normal or cursed), one after the other.
 const GAIN_MAX_SHOWN := 3     # Cards shown at most per add (a card per block).
@@ -351,7 +362,7 @@ const GOOD_TYPES := [
 	BlockType.COMBO, BlockType.JACKPOT, BlockType.TOWER,
 	BlockType.BOMB, BlockType.WISH, BlockType.KARMA,
 	BlockType.EXTRALIFE, BlockType.DICE, BlockType.MIDAS, BlockType.ERASER,
-	BlockType.DOCTOR, BlockType.DESTINY, BlockType.REAPER, BlockType.ELITE, BlockType.SOCIALIST, BlockType.SPEED, BlockType.LIGHTNING, BlockType.RECYCLE, BlockType.OPTION, BlockType.PRECISION, BlockType.CRIT, BlockType.LUCKY, BlockType.FOCUS, BlockType.HAND, BlockType.ARROW,
+	BlockType.DOCTOR, BlockType.DESTINY, BlockType.REAPER, BlockType.ELITE, BlockType.SOCIALIST, BlockType.SPEED, BlockType.LIGHTNING, BlockType.RECYCLE, BlockType.OPTION, BlockType.PRECISION, BlockType.CRIT, BlockType.LUCKY, BlockType.FOCUS, BlockType.HAND, BlockType.ARROW, BlockType.GOLDEN, BlockType.DIAMOND,
 ]
 # What the curse can add. Each outcome puts `count` blocks of `type` in the bag.
 const BAD_OUTCOMES := [
@@ -366,7 +377,7 @@ const BAD_OUTCOMES := [
 const BLOCK_NAMES := {
 	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
 	BlockType.ZOOM: "Zoom", BlockType.PRISM: "Prism", BlockType.ROCK: "Rock", BlockType.COLD: "Cold",
-	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish", BlockType.KARMA: "Karma", BlockType.EXTRALIFE: "Extra Life", BlockType.DICE: "Dice", BlockType.MIDAS: "Midas", BlockType.ERASER: "Eraser", BlockType.DOCTOR: "Doctor", BlockType.DESTINY: "Destiny", BlockType.REAPER: "Reaper", BlockType.ELITE: "Elite", BlockType.SOCIALIST: "Socialist", BlockType.SPEED: "Speed", BlockType.LIGHTNING: "Lightning", BlockType.RECYCLE: "Recycle", BlockType.OPTION: "Option", BlockType.PRECISION: "Metal", BlockType.CRIT: "Crit", BlockType.LUCKY: "Lucky", BlockType.FOCUS: "Focus", BlockType.HAND: "Hand", BlockType.ARROW: "Arrow",
+	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish", BlockType.KARMA: "Karma", BlockType.EXTRALIFE: "Extra Life", BlockType.DICE: "Dice", BlockType.MIDAS: "Midas", BlockType.ERASER: "Eraser", BlockType.DOCTOR: "Doctor", BlockType.DESTINY: "Destiny", BlockType.REAPER: "Reaper", BlockType.ELITE: "Elite", BlockType.SOCIALIST: "Socialist", BlockType.SPEED: "Speed", BlockType.LIGHTNING: "Lightning", BlockType.RECYCLE: "Recycle", BlockType.OPTION: "Option", BlockType.PRECISION: "Metal", BlockType.CRIT: "Crit", BlockType.LUCKY: "Lucky", BlockType.FOCUS: "Focus", BlockType.HAND: "Hand", BlockType.ARROW: "Arrow", BlockType.GOLDEN: "Golden", BlockType.DIAMOND: "Diamond",
 }
 const UPGRADE_COLORS := {
 	"immortal": IMMORTAL_COLOR,
@@ -404,6 +415,8 @@ const UPGRADE_COLORS := {
 	"focus": FOCUS_COLOR,
 	"hand": HAND_COLOR,
 	"arrow": ARROW_COLOR,
+	"golden": GOLDEN_COLOR,
+	"diamond": DIAMOND_COLOR,
 	"curse": Color(0.55, 0.12, 0.2),
 }
 const PRISM_MULT_STEP := 1           # Multiplier added per visible prism block.
@@ -519,6 +532,16 @@ const UPGRADES := {
 		"icon": "res://art/arrow.svg",
 		"max_level": UNLIMITED,
 	},
+	"golden": {
+		"name": "Golden",
+		"icon": "res://art/golden.svg",
+		"max_level": UNLIMITED,
+	},
+	"diamond": {
+		"name": "Diamond",
+		"icon": "res://art/diamond.svg",
+		"max_level": UNLIMITED,
+	},
 	"lightning": {
 		"name": "Lightning",
 		"icon": "res://art/lightning.svg",
@@ -597,7 +620,7 @@ enum State { READY, PLAYING, UPGRADE, PAUSED, OVER, SUCCESS, SHOP }
 var state: State = State.READY
 var score := 0.0 # Points shown to the player (and saved as the best). Can be fractional.
 var removed_height := 0  # Blocks demolished by bombs this run; the speed forgets them.
-var money := 0  # Dollars: every block placed gives MONEY_PER_BLOCK, perfect or not.
+var money := 0  # Dollars: from round payouts, golden and diamond blocks. Spent in the shop.
 var blocks := 0  # Blocks placed; drives speed, colors and when upgrades are offered.
 var best := 0.0
 # Saved between runs: the codex and the other "best" stats.
@@ -658,6 +681,10 @@ var moving_lucky := false
 var moving_focus := false
 var moving_hand := false
 var moving_arrow := false
+var moving_golden := false
+var moving_diamond := false
+var diamond_reward := 0  # Dollars every perfect placement gives (diamond blocks raise it).
+var round_blocks := 0    # Blocks placed this round (the speed bonus counts them).
 var arrow_bonus := 0  # Extra points every block scores for going straight (see ARROW_COLOR).
 var moving_bounces := 0  # Times the moving block has turned around at the end of the track.
 var focus_bonus := 0  # Extra block options on the next turn only.
@@ -1191,6 +1218,8 @@ func _reset() -> void:
 	lucky_chance = 0.0
 	focus_bonus = 0
 	arrow_bonus = 0
+	diamond_reward = 0
+	round_blocks = 0
 	perfect_place_mult = PERFECT_PLACE_MULT
 	base_points = 1
 	cold_count = 0
@@ -2023,6 +2052,8 @@ func _spawn_moving(forced_type := -1) -> void:
 	moving_focus = type == BlockType.FOCUS
 	moving_hand = type == BlockType.HAND
 	moving_arrow = type == BlockType.ARROW
+	moving_golden = type == BlockType.GOLDEN
+	moving_diamond = type == BlockType.DIAMOND
 	moving_bounces = 0
 	moving_immortal = type == BlockType.IMMORTAL
 	moving_magnet = type == BlockType.MAGNET
@@ -2129,6 +2160,10 @@ func _spawn_moving(forced_type := -1) -> void:
 		block_color = HAND_COLOR
 	elif moving_arrow:
 		block_color = ARROW_COLOR
+	elif moving_golden:
+		block_color = GOLDEN_COLOR
+	elif moving_diamond:
+		block_color = DIAMOND_COLOR
 	elif moving_jackpot:
 		block_color = JACKPOT_COLOR
 	elif moving_blackhole:
@@ -2232,8 +2267,7 @@ func _place() -> void:
 		moving.queue_free()
 		moving = null
 		blocks += 1
-		money += MONEY_PER_BLOCK
-		round_earned += MONEY_PER_BLOCK
+		round_blocks += 1
 		if moving_rock:
 			base_points += ROCK_BASE_STEP
 		score += base_points * prism_mult * midas_mult
@@ -2316,9 +2350,24 @@ func _place() -> void:
 		new_pos.x = top_pos.x
 
 	blocks += 1
-	var pay := MONEY_PER_BLOCK * (MONEY_PERFECT_MULT if perfect_placed else 1)  # Perfect placements pay double.
-	money += pay
-	round_earned += pay
+	round_blocks += 1
+	if moving_golden:
+		_earn(GOLDEN_PAY)
+		_show_toast("GOLDEN  +$%d" % GOLDEN_PAY, GOLDEN_COLOR)
+	if moving_diamond and perfect_placed:
+		# Used up: gone from the bag for good, and every perfect placement pays more from now on.
+		diamond_reward += DIAMOND_STEP
+		_show_toast("DIAMOND  perfect placements pay $%d" % diamond_reward, DIAMOND_COLOR)
+		var diamond_left := _bag_count(BlockType.DIAMOND) - 1
+		if diamond_left > 0:
+			bag_template[BlockType.DIAMOND] = diamond_left
+		else:
+			bag_template.erase(BlockType.DIAMOND)
+		upgrade_levels["diamond"] = maxi(int(upgrade_levels.get("diamond", 0)) - 1, 0)
+		while bag.count(BlockType.DIAMOND) > maxi(diamond_left, 0):
+			bag.remove_at(bag.find(BlockType.DIAMOND))
+	if perfect_placed and diamond_reward > 0:
+		_earn(diamond_reward)
 	if moving_karma:
 		points = float(cursed_placed * base_x * prism_mult)
 	if moving_hand:
@@ -2505,7 +2554,7 @@ const LIGHTNING_REPLAYABLE := [
 	BlockType.KARMA, BlockType.TOWER, BlockType.HAND, BlockType.COMBO, BlockType.ZOOM, BlockType.ELITE,
 	BlockType.SOCIALIST, BlockType.DICE, BlockType.JACKPOT, BlockType.SACRIFICE,
 	BlockType.BLACKHOLE, BlockType.LIGHTNING, BlockType.RECYCLE, BlockType.DOCTOR, BlockType.TREASURE,
-	BlockType.BOMB, BlockType.PRISM, BlockType.MAGNET, BlockType.OPTION, BlockType.PRECISION, BlockType.CRIT, BlockType.LUCKY, BlockType.FOCUS, BlockType.HAND, BlockType.ARROW,
+	BlockType.BOMB, BlockType.PRISM, BlockType.MAGNET, BlockType.OPTION, BlockType.PRECISION, BlockType.CRIT, BlockType.LUCKY, BlockType.FOCUS, BlockType.HAND, BlockType.ARROW, BlockType.GOLDEN, BlockType.DIAMOND,
 ]
 
 
@@ -2582,6 +2631,11 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 			pts = float(maxi(hand.size(), 1)) * mult
 		BlockType.ARROW:
 			arrow_bonus += ARROW_STEP
+		BlockType.GOLDEN:
+			_earn(GOLDEN_PAY)
+		BlockType.DIAMOND:
+			if perfect:
+				diamond_reward += DIAMOND_STEP
 		BlockType.COMBO:
 			pts = float(1 + perfect_streak) * mult
 		BlockType.ELITE:
@@ -3090,6 +3144,10 @@ func _upgrade_desc(id: String) -> String:
 			return "When placed, scores 1 point for every block option you have."
 		"arrow":
 			return "When placed, adds 1 to the bonus points every block scores for going straight, forever. Each bounce before placing drops it by 1."
+		"golden":
+			return "When placed, gives you $2."
+		"diamond":
+			return "When placed perfectly, the block is removed from your bag. Every perfect placement gives you an extra $1, forever."
 		"focus":
 			return "When placed perfectly, adds three options to the next turn."
 		"lucky":
@@ -3190,6 +3248,11 @@ func _effect_vfx(pos: Vector3, size: Vector2, color: Color, perfect: bool, midas
 			fired = perfect
 			alpha = 0.45
 			big = 0.4
+		BlockType.DIAMOND:
+			fired = perfect
+			alpha = 0.3
+		BlockType.GOLDEN:
+			alpha = 0.2
 		BlockType.WISH, BlockType.DESTINY, BlockType.EXTRALIFE, BlockType.MAGNET, BlockType.OPTION:
 			fired = perfect
 			alpha = 0.0 if moving_type == BlockType.MAGNET else 0.3
@@ -3255,6 +3318,13 @@ func _round_won() -> void:
 	if state != State.PLAYING:
 		return
 	state = State.SUCCESS
+	# The payout: a clear bonus plus a speed bonus for finishing under par (blocks, counted as
+	# many as the target has points): floor(log2(par - blocks placed)).
+	var par := int(round_target)
+	var left := par - round_blocks
+	var speed_bonus := int(floor(log(float(left)) / log(2.0))) if left >= 1 else 0
+	var during := round_earned  # Golden and diamond blocks.
+	_earn(ROUND_CLEAR_PAY + speed_bonus)
 	if moving:
 		moving.queue_free()  # Its card goes back into the bag the next time the hand is dealt.
 		moving = null
@@ -3273,6 +3343,14 @@ func _round_won() -> void:
 	made.add_theme_font_size_override("font_size", 46)
 	made.add_theme_color_override("font_color", MONEY_COLOR)
 	upgrade_box.add_child(made)
+	var detail := Label.new()
+	detail.text = "Round clear  $ %d\nSpeed bonus  $ %d   (par %d blocks, you used %d)" % [ROUND_CLEAR_PAY, speed_bonus, par, round_blocks]
+	if during > 0:
+		detail.text += "\nGolden and diamond blocks  $ %d" % during
+	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	detail.add_theme_font_size_override("font_size", 26)
+	detail.modulate = Color(1, 1, 1, 0.85)
+	upgrade_box.add_child(detail)
 	var total := Label.new()
 	total.text = "SCORE  %s     TOTAL  $ %d" % [_fmt_points(score), money]
 	total.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -3288,6 +3366,12 @@ func _round_won() -> void:
 	upgrade_box.add_child(go)
 	upgrade_root.visible = true
 	_update_ui()
+
+
+## Money earned (this round too).
+func _earn(amount: int) -> void:
+	money += amount
+	round_earned += amount
 
 
 ## What a shop block costs: it rises with every time you already bought it.
@@ -3391,6 +3475,7 @@ func _next_round() -> void:
 	round_target = _round_target(round_num)
 	round_start_score = score
 	round_earned = 0
+	round_blocks = 0
 	upgrade_root.visible = false
 	state = State.PLAYING
 	_spawn_moving()
@@ -3441,6 +3526,10 @@ func _grant_upgrade(id: String) -> void:
 				_add_to_bag(BlockType.HAND, BAG_HAND_PER_UPGRADE)
 			"arrow":
 				_add_to_bag(BlockType.ARROW, BAG_ARROW_PER_UPGRADE)
+			"golden":
+				_add_to_bag(BlockType.GOLDEN, BAG_GOLDEN_PER_UPGRADE)
+			"diamond":
+				_add_to_bag(BlockType.DIAMOND, BAG_DIAMOND_PER_UPGRADE)
 			"doctor":
 				_add_to_bag(BlockType.DOCTOR, BAG_DOCTOR_PER_UPGRADE)
 			"destiny":
@@ -3499,6 +3588,9 @@ func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> Me
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
 	mat.roughness = 0.9
+	if color == GOLDEN_COLOR or color == DIAMOND_COLOR:
+		mat.metallic = 0.8 if color == GOLDEN_COLOR else 0.3
+		mat.roughness = 0.2
 	if color == PRECISION_COLOR:
 		# The metal block: shiny steel, with only a faint glow.
 		mat.metallic = 0.85
@@ -3507,7 +3599,7 @@ func _make_block(pos: Vector3, size: Vector2, color: Color, decal := true) -> Me
 		mat.emission = color * 0.3
 	if color == IMMORTAL_COLOR or color == MAGNET_COLOR or color == PERFECT_COLOR \
 			or color == ZOOM_COLOR or color == PRISM_COLOR or color == COLD_COLOR \
-			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == WISH_COLOR or color == KARMA_COLOR or color == EXTRALIFE_COLOR or color == DICE_COLOR or color == MIDAS_COLOR or color == ERASER_COLOR or color == SPEED_COLOR or color == LIGHTNING_COLOR or color == RECYCLE_COLOR or color == OPTION_COLOR or color == CRIT_COLOR or color == LUCKY_COLOR or color == FOCUS_COLOR or color == HAND_COLOR or color == ARROW_COLOR or color == DOCTOR_COLOR or color == DESTINY_COLOR or color == REAPER_COLOR or color == ELITE_COLOR or color == SOCIALIST_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
+			or color == TREASURE_COLOR or color == COMBO_COLOR or color == TOWER_COLOR or color == BOMB_COLOR or color == WISH_COLOR or color == KARMA_COLOR or color == EXTRALIFE_COLOR or color == DICE_COLOR or color == MIDAS_COLOR or color == ERASER_COLOR or color == SPEED_COLOR or color == LIGHTNING_COLOR or color == RECYCLE_COLOR or color == OPTION_COLOR or color == CRIT_COLOR or color == LUCKY_COLOR or color == FOCUS_COLOR or color == HAND_COLOR or color == ARROW_COLOR or color == GOLDEN_COLOR or color == DIAMOND_COLOR or color == DOCTOR_COLOR or color == DESTINY_COLOR or color == REAPER_COLOR or color == ELITE_COLOR or color == SOCIALIST_COLOR or color == JACKPOT_COLOR or color == BLACKHOLE_COLOR \
 			or color == SACRIFICE_COLOR \
 			or color == ROCK_COLOR:
 		mat.emission_enabled = true
@@ -3563,6 +3655,10 @@ func _icon_for_color(color: Color) -> String:
 		return UPGRADES["hand"]["icon"]
 	if color == ARROW_COLOR:
 		return UPGRADES["arrow"]["icon"]
+	if color == GOLDEN_COLOR:
+		return UPGRADES["golden"]["icon"]
+	if color == DIAMOND_COLOR:
+		return UPGRADES["diamond"]["icon"]
 	if color == DOCTOR_COLOR:
 		return UPGRADES["doctor"]["icon"]
 	if color == DESTINY_COLOR:
