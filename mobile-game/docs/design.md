@@ -290,3 +290,7 @@ Music (`scripts/music.gd`) is a calm, slightly dreamy chiptune loop (Am - F - C 
 rendered a little each frame at startup and started when ready. It has four layers that play in sync: a pad and a soft bass
 always, an arpeggio that fades in after about 10 blocks and a melody after about 22, so it gets busier as the run goes on.
 It calms down again in menus. The SOUND button mutes it together with the effects.
+
+## Language
+
+All text shown in the game is in French (block names, descriptions, menus, toasts, shop). The code, comments and this document stay in English. Cursed blocks keep their English `name` as an internal key (save data, codex ids) and show their French `label`.

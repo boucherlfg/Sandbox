@@ -358,18 +358,18 @@ const GOOD_TYPES := [
 ]
 # What the curse can add. Each outcome puts `count` blocks of `type` in the bag.
 const BAD_OUTCOMES := [
-	{ "type": BlockType.NEGATIVE, "count": 1, "name": "Negative", "icon": NEGATIVE_ICON },
-	{ "type": BlockType.LOCKDOWN, "count": 1, "name": "Lockdown", "icon": LOCKDOWN_ICON },
-	{ "type": BlockType.SMALL, "count": 1, "name": "Small", "icon": SMALL_ICON },
-	{ "type": BlockType.MONSTER, "count": 1, "name": "Monster", "icon": MONSTER_ICON },
-	{ "type": BlockType.CLUTTER, "count": 1, "name": "Clutter", "icon": CLUTTER_ICON },
-	{ "type": BlockType.SLEEPY, "count": 1, "name": "Sleepy", "icon": SLEEPY_ICON },
-	{ "type": BlockType.MIDAS, "count": 1, "name": "Midas", "icon": MIDAS_ICON },
+	{ "type": BlockType.NEGATIVE, "count": 1, "name": "Negative", "label": "Négatif", "icon": NEGATIVE_ICON },
+	{ "type": BlockType.LOCKDOWN, "count": 1, "name": "Lockdown", "label": "Verrouillage", "icon": LOCKDOWN_ICON },
+	{ "type": BlockType.SMALL, "count": 1, "name": "Small", "label": "Petit", "icon": SMALL_ICON },
+	{ "type": BlockType.MONSTER, "count": 1, "name": "Monster", "label": "Monstre", "icon": MONSTER_ICON },
+	{ "type": BlockType.CLUTTER, "count": 1, "name": "Clutter", "label": "Fouillis", "icon": CLUTTER_ICON },
+	{ "type": BlockType.SLEEPY, "count": 1, "name": "Sleepy", "label": "Endormi", "icon": SLEEPY_ICON },
+	{ "type": BlockType.MIDAS, "count": 1, "name": "Midas", "label": "Midas", "icon": MIDAS_ICON },
 ]
 const BLOCK_NAMES := {
-	BlockType.IMMORTAL: "Immortal", BlockType.MAGNET: "Magnet", BlockType.PERFECT: "Perfect",
-	BlockType.ZOOM: "Zoom", BlockType.PRISM: "Prism", BlockType.ROCK: "Rock", BlockType.COLD: "Cold",
-	BlockType.TREASURE: "Treasure", BlockType.BLACKHOLE: "Black Hole", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tower", BlockType.BOMB: "Bomb", BlockType.WISH: "Wish", BlockType.KARMA: "Karma", BlockType.EXTRALIFE: "Extra Life", BlockType.DICE: "Dice", BlockType.TWIN: "Twin", BlockType.ERASER: "Eraser", BlockType.DOCTOR: "Doctor", BlockType.DESTINY: "Destiny", BlockType.REAPER: "Reaper", BlockType.ELITE: "Elite", BlockType.SOCIALIST: "Socialist", BlockType.SPEED: "Speed", BlockType.LIGHTNING: "Lightning", BlockType.RECYCLE: "Recycle", BlockType.PRECISION: "Metal", BlockType.CRIT: "Crit", BlockType.LUCKY: "Lucky", BlockType.FOCUS: "Focus", BlockType.ARROW: "Arrow", BlockType.GOLDEN: "Golden", BlockType.DIAMOND: "Diamond",
+	BlockType.IMMORTAL: "Immortel", BlockType.MAGNET: "Aimant", BlockType.PERFECT: "Parfait",
+	BlockType.ZOOM: "Zoom", BlockType.PRISM: "Prisme", BlockType.ROCK: "Roche", BlockType.COLD: "Froid",
+	BlockType.TREASURE: "Trésor", BlockType.BLACKHOLE: "Trou noir", BlockType.SACRIFICE: "Sacrifice", BlockType.COMBO: "Combo", BlockType.JACKPOT: "Jackpot", BlockType.TOWER: "Tour", BlockType.BOMB: "Bombe", BlockType.WISH: "Vœu", BlockType.KARMA: "Karma", BlockType.EXTRALIFE: "Vie bonus", BlockType.DICE: "Dé", BlockType.TWIN: "Jumeau", BlockType.ERASER: "Gomme", BlockType.DOCTOR: "Docteur", BlockType.DESTINY: "Destin", BlockType.REAPER: "Faucheuse", BlockType.ELITE: "Élite", BlockType.SOCIALIST: "Socialiste", BlockType.SPEED: "Vitesse", BlockType.LIGHTNING: "Foudre", BlockType.RECYCLE: "Recyclage", BlockType.PRECISION: "Métal", BlockType.CRIT: "Critique", BlockType.LUCKY: "Chanceux", BlockType.FOCUS: "Focus", BlockType.ARROW: "Flèche", BlockType.GOLDEN: "Doré", BlockType.DIAMOND: "Diamant",
 }
 const UPGRADE_COLORS := {
 	"immortal": IMMORTAL_COLOR,
@@ -413,17 +413,17 @@ const PRISM_MULT_STEP := 1           # Multiplier added per visible prism block.
 const UNLIMITED := -1  # max_level value for upgrades that can be taken forever.
 const UPGRADES := {
 	"immortal": {
-		"name": "Immortal",
+		"name": "Immortel",
 		"icon": "res://art/immortal.svg",
 		"max_level": UNLIMITED,
 	},
 	"magnet": {
-		"name": "Magnet",
+		"name": "Aimant",
 		"icon": "res://art/magnet.svg",
 		"max_level": UNLIMITED,
 	},
 	"rock": {
-		"name": "Rock",
+		"name": "Roche",
 		"icon": "res://art/rock.svg",
 		"max_level": UNLIMITED,
 	},
@@ -433,7 +433,7 @@ const UPGRADES := {
 		"max_level": UNLIMITED,
 	},
 	"curse": {
-		"name": "Cursed Bargain",
+		"name": "Pacte maudit",
 		"icon": "res://art/curse.svg",
 		"max_level": UNLIMITED,
 	},
@@ -443,7 +443,7 @@ const UPGRADES := {
 		"max_level": UNLIMITED,
 	},
 	"blackhole": {
-		"name": "Black Hole",
+		"name": "Trou noir",
 		"icon": "res://art/blackhole.svg",
 		"max_level": UNLIMITED,
 	},
@@ -453,52 +453,52 @@ const UPGRADES := {
 		"max_level": UNLIMITED,
 	},
 	"speed": {
-		"name": "Speed",
+		"name": "Vitesse",
 		"icon": "res://art/speed.svg",
 		"max_level": UNLIMITED,
 	},
 	"doctor": {
-		"name": "Doctor",
+		"name": "Docteur",
 		"icon": "res://art/doctor.svg",
 		"max_level": UNLIMITED,
 	},
 	"destiny": {
-		"name": "Destiny",
+		"name": "Destin",
 		"icon": "res://art/destiny.svg",
 		"max_level": UNLIMITED,
 	},
 	"reaper": {
-		"name": "Reaper",
+		"name": "Faucheuse",
 		"icon": "res://art/reaper.svg",
 		"max_level": UNLIMITED,
 	},
 	"elite": {
-		"name": "Elite",
+		"name": "Élite",
 		"icon": "res://art/elite.svg",
 		"max_level": UNLIMITED,
 	},
 	"socialist": {
-		"name": "Socialist",
+		"name": "Socialiste",
 		"icon": "res://art/socialist.svg",
 		"max_level": UNLIMITED,
 	},
 	"recycle": {
-		"name": "Recycle",
+		"name": "Recyclage",
 		"icon": "res://art/recycle.svg",
 		"max_level": UNLIMITED,
 	},
 	"precision": {
-		"name": "Metal",
+		"name": "Métal",
 		"icon": "res://art/metal.svg",
 		"max_level": UNLIMITED,
 	},
 	"crit": {
-		"name": "Crit",
+		"name": "Critique",
 		"icon": "res://art/crit.svg",
 		"max_level": UNLIMITED,
 	},
 	"lucky": {
-		"name": "Lucky",
+		"name": "Chanceux",
 		"icon": "res://art/lucky.svg",
 		"max_level": UNLIMITED,
 	},
@@ -508,42 +508,42 @@ const UPGRADES := {
 		"max_level": UNLIMITED,
 	},
 	"arrow": {
-		"name": "Arrow",
+		"name": "Flèche",
 		"icon": "res://art/arrow.svg",
 		"max_level": UNLIMITED,
 	},
 	"golden": {
-		"name": "Golden",
+		"name": "Doré",
 		"icon": "res://art/golden.svg",
 		"max_level": UNLIMITED,
 	},
 	"diamond": {
-		"name": "Diamond",
+		"name": "Diamant",
 		"icon": "res://art/diamond.svg",
 		"max_level": UNLIMITED,
 	},
 	"lightning": {
-		"name": "Lightning",
+		"name": "Foudre",
 		"icon": "res://art/lightning.svg",
 		"max_level": UNLIMITED,
 	},
 	"extralife": {
-		"name": "Extra Life",
+		"name": "Vie bonus",
 		"icon": "res://art/extralife.svg",
 		"max_level": UNLIMITED,
 	},
 	"dice": {
-		"name": "Dice",
+		"name": "Dé",
 		"icon": "res://art/dice.svg",
 		"max_level": UNLIMITED,
 	},
 	"twin": {
-		"name": "Twin",
+		"name": "Jumeau",
 		"icon": "res://art/twin.svg",
 		"max_level": UNLIMITED,
 	},
 	"eraser": {
-		"name": "Eraser",
+		"name": "Gomme",
 		"icon": "res://art/eraser.svg",
 		"max_level": UNLIMITED,
 	},
@@ -553,17 +553,17 @@ const UPGRADES := {
 		"max_level": UNLIMITED,
 	},
 	"wish": {
-		"name": "Wish",
+		"name": "Vœu",
 		"icon": "res://art/wish.svg",
 		"max_level": UNLIMITED,
 	},
 	"bomb": {
-		"name": "Bomb",
+		"name": "Bombe",
 		"icon": "res://art/bomb.svg",
 		"max_level": UNLIMITED,
 	},
 	"tower": {
-		"name": "Tower",
+		"name": "Tour",
 		"icon": "res://art/tower.svg",
 		"max_level": UNLIMITED,
 	},
@@ -573,22 +573,22 @@ const UPGRADES := {
 		"max_level": UNLIMITED,
 	},
 	"treasure": {
-		"name": "Treasure",
+		"name": "Trésor",
 		"icon": "res://art/treasure.svg",
 		"max_level": UNLIMITED,
 	},
 	"cold": {
-		"name": "Cold",
+		"name": "Froid",
 		"icon": "res://art/cold.svg",
 		"max_level": UNLIMITED,
 	},
 	"prism": {
-		"name": "Prism",
+		"name": "Prisme",
 		"icon": "res://art/prism.svg",
 		"max_level": UNLIMITED,
 	},
 	"perfect": {
-		"name": "Perfect",
+		"name": "Parfait",
 		"icon": "res://art/perfect.svg",
 		"max_level": UNLIMITED,
 	},
@@ -892,12 +892,12 @@ func _build_ui() -> void:
 	wish_button.add_theme_font_size_override("font_size", 32)
 	wish_button.visible = false
 	wish_button.pressed.connect(_use_wish)
-	wish_button.tooltip_text = "A wish changes the block you are playing: it goes to the bottom of the bag and a new one is drawn in its place. Each use costs one wish."
+	wish_button.tooltip_text = "Un vœu change le bloc que vous jouez : il passe au fond du sac et un nouveau est tiré à sa place. Chaque utilisation coûte un vœu."
 	root.add_child(wish_button)
 
 
 	play_button = Button.new()
-	play_button.text = "PLAY"
+	play_button.text = "JOUER"
 	play_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	play_button.offset_left = -170
 	play_button.offset_right = 170
@@ -928,13 +928,13 @@ func _build_ui() -> void:
 	sound_button.offset_top = 106
 	sound_button.offset_bottom = 186
 	sound_button.expand_icon = true
-	sound_button.tooltip_text = "Sound"
+	sound_button.tooltip_text = "Son"
 	sound_button.visible = false
 	sound_button.pressed.connect(_toggle_sound)
 	root.add_child(sound_button)
 
 	seed_edit = LineEdit.new()
-	seed_edit.placeholder_text = "Seed (random)"
+	seed_edit.placeholder_text = "Graine (aléatoire)"
 	seed_edit.max_length = 12
 	seed_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	seed_edit.add_theme_font_size_override("font_size", 34)
@@ -943,7 +943,7 @@ func _build_ui() -> void:
 	root.add_child(seed_edit)
 
 	retry_button = Button.new()
-	retry_button.text = "RETRY"
+	retry_button.text = "REJOUER"
 	retry_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	retry_button.offset_left = -170
 	retry_button.offset_right = 170
@@ -957,7 +957,7 @@ func _build_ui() -> void:
 	bag_button = Button.new()
 	bag_button.icon = load("res://art/bag.svg") as Texture2D
 	bag_button.expand_icon = true
-	bag_button.tooltip_text = "See my bag"
+	bag_button.tooltip_text = "Voir mon sac"
 	bag_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	bag_button.offset_left = 16
 	bag_button.offset_right = 96
@@ -1000,7 +1000,7 @@ func _build_ui() -> void:
 
 	# When this build was made (stamped by CI), tiny, in the bottom right corner.
 	var build_label := Label.new()
-	build_label.text = "build " + BuildInfo.STAMP
+	build_label.text = "version " + BuildInfo.STAMP
 	build_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	build_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	build_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -1027,7 +1027,7 @@ func _build_ui() -> void:
 	cursed_label = _hud_label(hud_box, CURSED_COUNT_COLOR)
 	lives_label = _hud_label(hud_box, EXTRALIFE_COLOR)
 	lives_label.mouse_filter = Control.MOUSE_FILTER_PASS  # So hovering shows the tooltip.
-	lives_label.tooltip_text = "An extra life saves you the next time you would die: the block that missed falls away and you carry on. Using it slows the game, and the top block grows to at least half the size of the first block."
+	lives_label.tooltip_text = "Une vie bonus vous sauve la prochaine fois que vous devriez mourir : le bloc raté tombe et vous continuez. L'utiliser ralentit le jeu, et le bloc du haut grandit jusqu'à au moins la moitié du premier bloc."
 	speed_label = _hud_label(hud_box, SPEED_COLOR)
 	destiny_label = _hud_label(hud_box, DESTINY_COLOR.lightened(0.4))
 	snail_label = _hud_label(hud_box, COLD_COLOR)
@@ -1310,7 +1310,7 @@ func _game_over() -> void:
 		moving.queue_free()
 		moving = null
 		_spawn_moving()
-		_show_toast("EXTRA LIFE USED", Color(1.0, 0.7, 0.78))
+		_show_toast("VIE BONUS UTILISÉE", Color(1.0, 0.7, 0.78))
 		sfx.play("life")
 		return
 	state = State.OVER
@@ -1350,13 +1350,13 @@ func _pause() -> void:
 	for c in pause_box.get_children():
 		c.queue_free()
 	var title := Label.new()
-	title.text = "PAUSED"
+	title.text = "PAUSE"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 52)
 	pause_box.add_child(title)
 	pause_box.add_child(_owned_cards_view())
 	var resume := Button.new()
-	resume.text = "Resume"
+	resume.text = "Reprendre"
 	resume.custom_minimum_size = Vector2(300, 90)
 	resume.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	resume.add_theme_font_size_override("font_size", 34)
@@ -1365,7 +1365,7 @@ func _pause() -> void:
 	pause_sound_button.custom_minimum_size = Vector2(90, 90)
 	pause_sound_button.expand_icon = true
 	pause_sound_button.icon = _sound_icon()
-	pause_sound_button.tooltip_text = "Sound"
+	pause_sound_button.tooltip_text = "Son"
 	pause_sound_button.pressed.connect(_toggle_sound)
 	var pause_row := HBoxContainer.new()
 	pause_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1393,10 +1393,10 @@ func _owned_cards_view() -> Control:
 		if count <= 0:
 			continue
 		owned += 1
-		cards.add_child(_make_owned_card(str(outcome["name"]), str(outcome["icon"]), _cursed_card_color(int(outcome["type"])), "CURSED  x%d" % count, _cursed_desc(str(outcome["name"]))))
+		cards.add_child(_make_owned_card(str(outcome["label"]), str(outcome["icon"]), _cursed_card_color(int(outcome["type"])), "MAUDIT  x%d" % count, _cursed_desc(str(outcome["name"]))))
 	if owned == 0:
 		var none := Label.new()
-		none.text = "No blocks yet"
+		none.text = "Aucun bloc pour l'instant"
 		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		none.add_theme_font_size_override("font_size", 28)
 		none.modulate = Color(1, 1, 1, 0.7)
@@ -1448,7 +1448,7 @@ func _open_codex() -> void:
 	title.add_theme_font_size_override("font_size", 52)
 	pause_box.add_child(title)
 	var stats := Label.new()
-	stats.text = "HIGH SCORE  %s\nTALLEST TOWER  %d blocks\nLONGEST PERFECT STREAK  %d\nBEST SINGLE BLOCK  %s\nRUNS PLAYED  %d" % [
+	stats.text = "MEILLEUR SCORE  %s\nPLUS HAUTE TOUR  %d blocs\nPLUS LONGUE SÉRIE PARFAITE  %d\nMEILLEUR BLOC  %s\nPARTIES JOUÉES  %d" % [
 		_fmt_points(best), stat_best_blocks, stat_best_streak, _fmt_points(stat_best_block), stat_runs]
 	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stats.add_theme_font_size_override("font_size", 26)
@@ -1472,11 +1472,11 @@ func _open_codex() -> void:
 		total += 1
 		if discovered.has(str(outcome["name"]).to_lower()):
 			found += 1
-			grid.add_child(_make_codex_card(str(outcome["name"]), str(outcome["icon"]), _cursed_card_color(int(outcome["type"])), "CURSED", _cursed_desc(str(outcome["name"]))))
+			grid.add_child(_make_codex_card(str(outcome["label"]), str(outcome["icon"]), _cursed_card_color(int(outcome["type"])), "MAUDIT", _cursed_desc(str(outcome["name"]))))
 		else:
 			grid.add_child(_make_hidden_card())
 	var count := Label.new()
-	count.text = "%d / %d discovered" % [found, total]
+	count.text = "%d / %d découverts" % [found, total]
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	count.add_theme_font_size_override("font_size", 28)
 	count.modulate = Color(1, 1, 1, 0.7)
@@ -1488,12 +1488,12 @@ func _open_codex() -> void:
 	scroll.add_child(grid)
 	pause_box.add_child(scroll)
 	var close := Button.new()
-	close.text = "Close"
+	close.text = "Fermer"
 	close.custom_minimum_size = Vector2(240, 90)
 	close.add_theme_font_size_override("font_size", 34)
 	close.pressed.connect(_close_codex)
 	var clear := Button.new()
-	clear.text = "Clear data"
+	clear.text = "Effacer les données"
 	clear.custom_minimum_size = Vector2(240, 90)
 	clear.add_theme_font_size_override("font_size", 28)
 	clear.pressed.connect(_on_clear_data_pressed.bind(clear))
@@ -1512,11 +1512,11 @@ func _on_clear_data_pressed(button: Button) -> void:
 	sfx.play("click")
 	if not button.has_meta("armed"):
 		button.set_meta("armed", true)
-		button.text = "Sure? Tap again"
+		button.text = "Sûr ? Touchez encore"
 		get_tree().create_timer(3.0).timeout.connect(func() -> void:
 			if is_instance_valid(button) and button.has_meta("armed"):
 				button.remove_meta("armed")
-				button.text = "Clear data")
+				button.text = "Effacer les données")
 		return
 	best = 0.0
 	stat_best_blocks = 0
@@ -1631,13 +1631,13 @@ func _show_bag() -> void:
 	for c in pause_box.get_children():
 		c.queue_free()
 	var title := Label.new()
-	title.text = "YOUR BAG"
+	title.text = "VOTRE SAC"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 52)
 	pause_box.add_child(title)
 	pause_box.add_child(_owned_cards_view())
 	var close := Button.new()
-	close.text = "Close"
+	close.text = "Fermer"
 	close.custom_minimum_size = Vector2(300, 90)
 	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	close.add_theme_font_size_override("font_size", 34)
@@ -1658,7 +1658,7 @@ func _bag_row_info(type: int) -> Array:
 		return ["Normal", ""]
 	for outcome in BAD_OUTCOMES:
 		if int(outcome["type"]) == type:
-			return [str(outcome["name"]), str(outcome["icon"])]
+			return [str(outcome["label"]), str(outcome["icon"])]
 	var id: String = BlockType.keys()[type].to_lower()
 	var icon := ""
 	if UPGRADES.has(id):
@@ -1702,10 +1702,10 @@ func _swap_moving(type: int) -> void:
 ## [name, icon path, color, description] of any block type, for a card.
 func _type_card_info(type: int) -> Array:
 	if type == BlockType.NORMAL:
-		return ["Normal", "", Color(0.8, 0.82, 0.9), "A normal block."]
+		return ["Normal", "", Color(0.8, 0.82, 0.9), "Un bloc normal."]
 	for outcome in BAD_OUTCOMES:
 		if int(outcome["type"]) == type:
-			return [str(outcome["name"]), str(outcome["icon"]), _cursed_card_color(type), _cursed_desc(str(outcome["name"]))]
+			return [str(outcome["label"]), str(outcome["icon"]), _cursed_card_color(type), _cursed_desc(str(outcome["name"]))]
 	var id: String = BlockType.keys()[type].to_lower()
 	var icon := ""
 	if UPGRADES.has(id):
@@ -1745,12 +1745,12 @@ func _update_ui() -> void:
 	title_label.visible = title_active and state == State.READY and not codex_open
 	over_label.visible = state == State.OVER and not bag_open and not codex_open
 	score_label.text = _fmt_points(score)
-	best_label.text = "BEST  %s" % _fmt_points(best)
+	best_label.text = "RECORD  %s" % _fmt_points(best)
 	# Progress toward this round's target.
 	var made := maxf(score - round_start_score, 0.0)
 	upgrade_label.visible = true
 	upgrade_bar.visible = true
-	upgrade_label.text = "ROUND %d   %s / %s" % [round_num, _fmt_points(minf(made, round_target)), _fmt_points(round_target)]
+	upgrade_label.text = "MANCHE %d   %s / %s" % [round_num, _fmt_points(minf(made, round_target)), _fmt_points(round_target)]
 	upgrade_bar.max_value = round_target
 	upgrade_bar.value = clampf(made, 0.0, round_target)
 	pause_button.visible = state == State.PLAYING
@@ -1759,7 +1759,7 @@ func _update_ui() -> void:
 	retry_button.visible = state == State.OVER and not bag_open and not codex_open
 	seed_edit.visible = (state == State.READY and not codex_open) or retry_button.visible
 	# Empty box = a random seed next run. After a run, the seed it used shows in the empty box.
-	seed_edit.placeholder_text = "Seed %d" % run_seed if state == State.OVER else "Seed (random)"
+	seed_edit.placeholder_text = "Graine %d" % run_seed if state == State.OVER else "Graine (aléatoire)"
 	if state == State.READY:
 		seed_edit.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 		seed_edit.offset_left = -170
@@ -1776,7 +1776,7 @@ func _update_ui() -> void:
 	sound_button.visible = codex_button.visible
 	sound_button.icon = _sound_icon()
 	wish_button.visible = state == State.PLAYING and wish_points > 0
-	wish_button.text = "WISH  %d" % wish_points
+	wish_button.text = "VŒU  %d" % wish_points
 	match state:
 		State.READY:
 			hint_label.text = ""
@@ -1784,7 +1784,7 @@ func _update_ui() -> void:
 			hint_label.text = ""
 		State.OVER:
 			hint_label.text = ""
-			over_label.text = "GAME OVER\nSCORE  %s\nBEST  %s\nROUND  %d     $ %d" % [_fmt_points(score), _fmt_points(best), round_num, money]
+			over_label.text = "PARTIE TERMINÉE\nSCORE  %s\nRECORD  %s\nMANCHE  %d     $ %d" % [_fmt_points(score), _fmt_points(best), round_num, money]
 
 
 # ---------------------------------------------------------------- input ----
@@ -1949,7 +1949,7 @@ func _spawn_moving(forced_type := -1) -> void:
 	monster_hp = MONSTER_TAPS
 	monster_hits = 0
 	if moving_monster:
-		hint_label.text = "MONSTER  %d TAPS LEFT" % monster_hp
+		hint_label.text = "MONSTRE  %d COUPS RESTANTS" % monster_hp
 	moving_size = top["size"]
 	if moving_small:
 		moving_size *= 1.0 - SMALL_SHRINK
@@ -2093,16 +2093,16 @@ func _monster_tap() -> void:
 		_perfect_vfx(moving.position, moving_size, MONSTER_COLOR)
 	else:
 		_monster_cut(delta)
-		line = "MISS  it gets cut"
+		line = "RATÉ  il est coupé"
 	if monster_hp <= 0:
 		var bonus := unit * MONSTER_HIT_REWARD * monster_hits
 		score += bonus
 		hint_label.text = ""
 		if monster_hits > 0:
-			_show_toast("MONSTER SLAIN  +%s" % _fmt_points(bonus))
+			_show_toast("MONSTRE VAINCU  +%s" % _fmt_points(bonus))
 		_place()
 		return
-	hint_label.text = ("MONSTER  %d TAP%s LEFT" % [monster_hp, "" if monster_hp == 1 else "S"]) + ("\n" + line if line != "" else "")
+	hint_label.text = ("MONSTRE  %d COUP%s RESTANT%s" % [monster_hp, "" if monster_hp == 1 else "S", "" if monster_hp == 1 else "S"]) + ("\n" + line if line != "" else "")
 	_update_ui()
 
 
@@ -2177,14 +2177,14 @@ func _place() -> void:
 	# (prisms, twin, bonuses and the jackpot pot are added or applied on top).
 	if moving_precision:
 		perfect_place_mult += PRECISION_STEP  # This block already scores with the new value.
-		_show_toast("METAL  perfect placements are x%s" % _fmt_points(perfect_place_mult), PRECISION_COLOR)
+		_show_toast("MÉTAL  les placements parfaits valent x%s" % _fmt_points(perfect_place_mult), PRECISION_COLOR)
 	if moving_arrow:
 		arrow_bonus += ARROW_STEP  # This block already scores with the new bonus.
-		_show_toast("ARROW  bonus is +%d" % arrow_bonus, ARROW_COLOR)
+		_show_toast("FLÈCHE  le bonus est de +%d" % arrow_bonus, ARROW_COLOR)
 	var base_x := _perfect_place_total() if perfect_placed else 1.0
 	if lucky_chance > 0.0 and randf() < lucky_chance:
 		base_x *= LUCKY_MULT  # A lucky block: it scores more, before the other modifiers.
-		_show_toast("LUCKY!  x%d" % int(LUCKY_MULT), LUCKY_COLOR)
+		_show_toast("CHANCE !  x%d" % int(LUCKY_MULT), LUCKY_COLOR)
 		sfx.play("lucky")
 	points *= base_x
 	if perfect_placed:
@@ -2222,11 +2222,11 @@ func _place() -> void:
 	round_blocks += 1
 	if moving_golden:
 		_earn(GOLDEN_PAY)
-		_show_toast("GOLDEN  +$%d" % GOLDEN_PAY, GOLDEN_COLOR)
+		_show_toast("DORÉ  +$%d" % GOLDEN_PAY, GOLDEN_COLOR)
 	if moving_diamond and perfect_placed:
 		# Used up: gone from the bag for good, and every perfect placement pays more from now on.
 		diamond_reward += DIAMOND_STEP
-		_show_toast("DIAMOND  perfect placements pay $%d" % diamond_reward, DIAMOND_COLOR)
+		_show_toast("DIAMANT  les placements parfaits rapportent $%d" % diamond_reward, DIAMOND_COLOR)
 		var diamond_left := _bag_count(BlockType.DIAMOND) - 1
 		if diamond_left > 0:
 			bag_template[BlockType.DIAMOND] = diamond_left
@@ -2260,7 +2260,7 @@ func _place() -> void:
 		for r in rolls:
 			roll_sum += r
 		points = float(roll_sum * base_points * base_x * prism_mult)
-		_show_toast("DICE  %s" % " + ".join(rolls.map(func(r): return str(r))))
+		_show_toast("DÉ  %s" % " + ".join(rolls.map(func(r): return str(r))))
 	if moving_eraser:
 		if _erase_cursed():
 			erased_count += 1
@@ -2268,27 +2268,27 @@ func _place() -> void:
 	var arrow_now := maxi(arrow_bonus - moving_bounces, 0)
 	if arrow_now > 0:
 		points += arrow_now * base_x * prism_mult
-		_show_toast("ARROW  +%d" % arrow_now, ARROW_COLOR)
+		_show_toast("FLÈCHE  +%d" % arrow_now, ARROW_COLOR)
 	if twin_active:
 		points *= twin_mult
 	# Sleepy blocks drag every score down while they are on screen (this one counts as it lands).
 	var sleepy_n := _visible_count("sleepy") + (1 if moving_sleepy else 0)
 	if sleepy_n > 0:
 		points *= pow(SLEEPY_MULT, sleepy_n)
-		_show_toast("SLEEPY  x%s" % _fmt_points(snappedf(pow(SLEEPY_MULT, sleepy_n), 0.01)), SLEEPY_COLOR)
+		_show_toast("ENDORMI  x%s" % _fmt_points(snappedf(pow(SLEEPY_MULT, sleepy_n), 0.01)), SLEEPY_COLOR)
 	var jackpot_won := false
 	if moving_jackpot:
 		if randf() < JACKPOT_CHANCE:
 			jackpot_won = true
 			points += jackpot_pot * (1 + jackpot_misses)  # +1x per miss.
-			_show_toast("JACKPOT!  +%s" % str(points))
+			_show_toast("JACKPOT !  +%s" % str(points))
 			jackpot_pot = 0.0
 			jackpot_misses = 0
 		else:
 			jackpot_pot += points  # Its points go into the pot instead of your score.
 			jackpot_misses += 1
 			points = 0.0
-			_show_toast("POT  %s  x%d" % [str(jackpot_pot), jackpot_misses])
+			_show_toast("CAGNOTTE  %s  x%d" % [str(jackpot_pot), jackpot_misses])
 	if moving_negative:
 		points = -float(base_points * base_x * prism_mult * NEGATIVE_MULT)
 	score = maxf(score + points, 0.0)  # The score never drops below zero.
@@ -2306,15 +2306,15 @@ func _place() -> void:
 	if moving_focus and wish_points > 0:
 		var focus_pay := wish_points * FOCUS_PAY_PER_WISH
 		_earn(focus_pay)
-		_show_toast("FOCUS  +$%d for your wishes" % focus_pay, FOCUS_COLOR)
+		_show_toast("FOCUS  +$%d pour vos vœux" % focus_pay, FOCUS_COLOR)
 	if moving_lucky:
 		lucky_chance += LUCKY_STEP
-		_show_toast("LUCKY  %s%% chance of x%d" % [_fmt_points(snappedf(lucky_chance * 100.0, 0.1)), int(LUCKY_MULT)], LUCKY_COLOR)
+		_show_toast("CHANCEUX  %s %% de chance de x%d" % [_fmt_points(snappedf(lucky_chance * 100.0, 0.1)), int(LUCKY_MULT)], LUCKY_COLOR)
 	if moving_crit and perfect_placed:
 		tower.back()["crit"] = true  # Adds to perfect placements while it stays in view.
 	if moving_midas:
 		gold_next = true
-		_show_toast("MIDAS  your next block turns to gold", MIDAS_COLOR)
+		_show_toast("MIDAS  votre prochain bloc devient doré", MIDAS_COLOR)
 	if moving_sleepy:
 		tower.back()["sleepy"] = true  # Slows scoring while it stays in view.
 	if moving_dice:
@@ -2336,16 +2336,16 @@ func _place() -> void:
 	if moving_speed:
 		speed_blocks += 1
 		speed_boost = minf(speed_boost * SPEED_BLOCK_STEP, SPEED_BLOCK_MAX)
-		_show_toast("SPEED UP  scores x%d now" % int(ceilf(_slide_speed())))
+		_show_toast("ACCÉLÉRATION  les scores valent x%d" % int(ceilf(_slide_speed())))
 	if moving_destiny and perfect_placed:
 		destiny_left += 1 + wish_points  # The next block, plus one per wish you have.
-		_show_toast("DESTINY  next %d blocks are special" % destiny_left)
+		_show_toast("DESTIN  les %d prochains blocs sont spéciaux" % destiny_left)
 	if moving_reaper and perfect_placed:
 		_reap()
 	if moving_extralife:
 		# Always gives the life, and the block is used up: gone from the bag for good.
 		lives += 1
-		_show_toast("+1 EXTRA LIFE")
+		_show_toast("+1 VIE BONUS")
 		var left := _bag_count(BlockType.EXTRALIFE) - 1
 		if left > 0:
 			bag_template[BlockType.EXTRALIFE] = left
@@ -2357,7 +2357,7 @@ func _place() -> void:
 	if moving_wish:
 		# Always gives the wish, and the block is used up: gone from the bag for good.
 		wish_points += 1
-		_show_toast("+1 WISH")
+		_show_toast("+1 VŒU")
 		var wish_left := _bag_count(BlockType.WISH) - 1
 		if wish_left > 0:
 			bag_template[BlockType.WISH] = wish_left
@@ -2370,7 +2370,7 @@ func _place() -> void:
 		if randf() < TREASURE_CURSE_CHANCE:
 			# Cursed chest: a cursed block instead of the reward.
 			_add_bad_outcome()  # Its card pops up.
-			_curse_feedback("CURSED CHEST!")
+			_curse_feedback("COFFRE MAUDIT !")
 		else:
 			treasure_pending = true
 	if moving_magnet and perfect_placed:
@@ -2420,7 +2420,7 @@ func _lightning(upto: int, depth: int, budget: Array) -> void:
 		k -= 1
 	if targets.is_empty():
 		if depth == 0:
-			_show_toast("LIGHTNING  nothing visible to strike", LIGHTNING_COLOR)
+			_show_toast("FOUDRE  rien de visible à frapper", LIGHTNING_COLOR)
 		return
 	for i in targets.size():
 		await get_tree().create_timer(LIGHTNING_DELAY, false).timeout
@@ -2512,9 +2512,9 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 			if perfect:
 				if randf() < TREASURE_CURSE_CHANCE:
 					_add_bad_outcome()  # Its card pops up.
-					_curse_feedback("CURSED CHEST!")
+					_curse_feedback("COFFRE MAUDIT !")
 				else:
-					_lightning_offer("TREASURE FOUND!")
+					_lightning_offer("TRÉSOR TROUVÉ !")
 		BlockType.BOMB:
 			# Only if that bomb was placed perfectly (even if it was destroyed since): the top block
 			# acts as the bomb and destroys the 5 blocks under it.
@@ -2546,7 +2546,7 @@ func _reactivate(entry: Dictionary, index: int, depth: int, budget: Array) -> vo
 	var vcolor: Color = LIGHTNING_COLOR
 	_perfect_vfx(tt["pos"], tt["size"], vcolor, 0.9)
 	_flash(vcolor, 0.2)
-	_show_toast("LIGHTNING  %s%s" % [label, ("  +%s" % _fmt_points(pts)) if pts > 0.0 else ""], LIGHTNING_COLOR)
+	_show_toast("FOUDRE  %s%s" % [label, ("  +%s" % _fmt_points(pts)) if pts > 0.0 else ""], LIGHTNING_COLOR)
 	_update_ui()
 	if state == State.PLAYING and _round_goal_met():
 		_round_won()  # The strikes pushed you over the target while the next block was sliding.
@@ -2596,7 +2596,7 @@ func _erase_cursed() -> bool:
 		if _bag_count(int(outcome["type"])) > 0:
 			present.append(outcome)
 	if present.is_empty():
-		_show_toast("NOTHING TO ERASE")
+		_show_toast("RIEN À EFFACER")
 		return false
 	var outcome: Dictionary = present.pick_random()
 	var type := int(outcome["type"])
@@ -2608,7 +2608,7 @@ func _erase_cursed() -> bool:
 		bag.remove_at(at)
 	var name_key: String = outcome["name"]
 	cursed_taken[name_key] = maxi(int(cursed_taken.get(name_key, 0)) - 1, 0)
-	_show_toast("ERASED  %s" % name_key)
+	_show_toast("EFFACÉ  %s" % outcome["label"])
 	return true
 
 
@@ -2634,7 +2634,7 @@ func _demolish(bomb: MeshInstance3D, color: Color) -> bool:
 				blackholes.remove_at(j)  # A demolished black hole stops working.
 	score += gained
 	removed_height += n  # The slide speed drops back by the height that was removed.
-	_show_toast("BOOM!  +%s  (slower)" % _fmt_points(gained))
+	_show_toast("BOUM !  +%s  (plus lent)" % _fmt_points(gained))
 	# Drop the bomb onto the new top, trimmed to the part that overlaps it.
 	var top: Dictionary = tower.back()
 	var tp: Vector3 = top["pos"]
@@ -2681,12 +2681,12 @@ func _recycle_copy() -> void:
 		copy = t
 		break
 	if copy == BlockType.NORMAL:
-		_show_toast("RECYCLE  nothing to copy", RECYCLE_COLOR)
+		_show_toast("RECYCLAGE  rien à copier", RECYCLE_COLOR)
 		return
 	_add_to_bag(copy, 1)  # Its card pops up.
 	var id: String = BlockType.keys()[copy].to_lower()  # Block type -> upgrade id.
 	upgrade_levels[id] = int(upgrade_levels.get(id, 0)) + 1
-	_show_toast("RECYCLE  +1 %s in your bag" % BLOCK_NAMES[copy], RECYCLE_COLOR)
+	_show_toast("RECYCLAGE  +1 %s dans votre sac" % BLOCK_NAMES[copy], RECYCLE_COLOR)
 
 
 func _draw_block_type() -> int:
@@ -2748,13 +2748,13 @@ func _gain_next() -> void:
 	gain_swatch.visible = tex == null
 	gain_swatch.color = _block_color(tower.size()) if tower.size() > 0 else Color(0.78, 0.85, 0.75)
 	if type == BlockType.NORMAL:
-		gain_tag.text = "NORMAL BLOCK"
+		gain_tag.text = "BLOC NORMAL"
 		gain_tag.add_theme_color_override("font_color", Color(0.75, 0.8, 0.75))
 	elif _is_cursed_type(type):
-		gain_tag.text = "CURSED BLOCK"
+		gain_tag.text = "BLOC MAUDIT"
 		gain_tag.add_theme_color_override("font_color", Color(1.0, 0.4, 0.45))
 	else:
-		gain_tag.text = "SPECIAL BLOCK"
+		gain_tag.text = "BLOC SPÉCIAL"
 		gain_tag.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
 	var hold := GAIN_HOLD if gain_queue.is_empty() else GAIN_HOLD_FAST
 	gain_panel.visible = true
@@ -2779,7 +2779,7 @@ func _after_place() -> void:
 	var offers: Array[String] = []
 	if treasure_pending:
 		treasure_pending = false
-		offers.append("TREASURE FOUND!")
+		offers.append("TRÉSOR TROUVÉ !")
 	pending_offers = offers
 	if _show_next_offer():
 		return
@@ -2815,7 +2815,7 @@ func _available_upgrades() -> Array:
 
 ## Shows up to CHOICES_PER_OFFER random upgrades that aren't maxed out, plus Skip.
 ## Returns false (and shows nothing) if every upgrade is maxed.
-func _offer_upgrades(title_text: String = "CHOOSE A BLOCK") -> bool:
+func _offer_upgrades(title_text: String = "CHOISISSEZ UN BLOC") -> bool:
 	var available := _available_upgrades()
 	if available.is_empty():
 		return false
@@ -2842,7 +2842,7 @@ func _offer_upgrades(title_text: String = "CHOOSE A BLOCK") -> bool:
 
 	# ...with Skip underneath.
 	var skip := Button.new()
-	skip.text = "Skip"
+	skip.text = "Passer"
 	skip.custom_minimum_size = Vector2(300, 80)
 	skip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	skip.add_theme_font_size_override("font_size", 30)
@@ -2936,19 +2936,19 @@ func _card_ink(bg: Color) -> Color:
 func _cursed_desc(card_name: String) -> String:
 	match card_name:
 		"Negative":
-			return "When placed, takes away %dx the normal points instead of giving them." % NEGATIVE_MULT
+			return "Une fois posé, retire %dx les points normaux au lieu d'en donner." % NEGATIVE_MULT
 		"Small":
-			return "Smaller."
+			return "Plus petit."
 		"Lockdown":
-			return "The next %d blocks are guaranteed normal." % LOCKDOWN_BLOCKS
+			return "Les %d prochains blocs sont garantis normaux." % LOCKDOWN_BLOCKS
 		"Monster":
-			return "Takes %d hit to place." % MONSTER_TAPS
+			return "Demande %d coups pour être posé." % MONSTER_TAPS
 		"Clutter":
-			return "When placed, adds a normal block to your bag."
+			return "Une fois posé, ajoute un bloc normal à votre sac."
 		"Midas":
-			return "When placed, your next block turns into a golden block."
+			return "Une fois posé, votre prochain bloc devient un bloc doré."
 		"Sleepy":
-			return "While visible, multiplies the score of every block by %sx. Several multiply together." % str(SLEEPY_MULT)
+			return "Tant qu'il est visible, multiplie le score de chaque bloc par %sx. Plusieurs se multiplient entre eux." % str(SLEEPY_MULT)
 	return ""
 
 
@@ -2967,77 +2967,77 @@ func _upgrade_desc(id: String) -> String:
 	# Say what the block does, not that it goes into the bag.
 	match id:
 		"immortal":
-			return "When placed, it is never cut: it stays where you drop it and keeps the tower's width, but is never smaller than a quarter of the first block."
+			return "Une fois posé, il n'est jamais coupé : il reste où vous le lâchez et garde la largeur de la tour, mais jamais moins d'un quart du premier bloc."
 		"magnet":
-			return "When placed perfectly, all blocks snap as long as the magnet block is visible. The effect stacks."
+			return "Posé parfaitement, il attire tous les blocs vers le centre tant qu'il est visible. L'effet se cumule. Un bloc aimant s'accroche toujours un peu, pour être plus facile à poser."
 		"curse":
-			return "When taken, random special blocks and a random cursed block go into your bag."
+			return "Une fois pris, des blocs spéciaux au hasard et un bloc maudit au hasard vont dans votre sac."
 		"sacrifice":
-			return "When placed, you get extra points for what it cuts off. The more it cuts, the more it pays."
+			return "Une fois posé, vous gagnez des points bonus pour ce qu'il coupe. Plus il coupe, plus il rapporte."
 		"blackhole":
-			return "When placed, while visible, slows by 2 when close to center."
+			return "Une fois posé, tant qu'il est visible, ralentit jusqu'à 5 près du centre. Les ralentissements s'additionnent, sans jamais passer sous 2,5."
 		"jackpot":
-			return "When placed, you have %d%% to win the pot. Otherwise, the score is added to the pot. The pot is worth +1x per miss." % int(JACKPOT_CHANCE * 100.0)
+			return "Une fois posé, vous avez %d %% de gagner la cagnotte. Sinon, le score s'y ajoute. La cagnotte vaut +1x par échec." % int(JACKPOT_CHANCE * 100.0)
 		"arrow":
-			return "When placed, adds 1 to the bonus points every block scores for going straight, forever. Each bounce before placing drops it by 1."
+			return "Une fois posée, ajoute 1 aux points bonus que chaque bloc rapporte en allant droit, pour toujours. Chaque rebond avant la pose le réduit de 1."
 		"golden":
-			return "When placed, gives you $2."
+			return "Une fois posé, vous donne 2 $."
 		"diamond":
-			return "When placed perfectly, the block is removed from your bag. Every perfect placement gives you an extra $1, forever."
+			return "Posé parfaitement, le bloc est retiré de votre sac. Chaque placement parfait vous donne 1 $ de plus, pour toujours."
 		"focus":
-			return "When placed, gives you $1 for every wish you have."
+			return "Une fois posé, vous donne 1 $ par vœu que vous avez."
 		"lucky":
-			return "When placed, adds 1% chance to get 5x score when placing a block."
+			return "Une fois posé, ajoute 1 % de chance d'obtenir un score x5 en posant un bloc."
 		"crit":
-			return "When placed perfectly, while visible, adds 10x to the multiplier of placing a block perfectly."
+			return "Posé parfaitement, tant qu'il est visible, ajoute 10x au multiplicateur d'un placement parfait."
 		"precision":
-			return "When placed, adds 1x to the multiplier of placing a block perfectly, forever."
+			return "Une fois posé, ajoute 1x au multiplicateur d'un placement parfait, pour toujours."
 		"recycle":
-			return "When placed, adds a copy of the last special block you placed to your bag."
+			return "Une fois posé, ajoute à votre sac une copie du dernier bloc spécial que vous avez posé."
 		"lightning":
-			return "When placed perfectly, retrigger up to the last three visible special blocks you placed, including lightning blocks."
+			return "Posée parfaitement, relance jusqu'aux trois derniers blocs spéciaux visibles que vous avez posés, foudres comprises."
 		"speed":
-			return "When placed, speeds the game up a little and multiplies every block's score by the current speed (rounded up)."
+			return "Une fois posé, accélère un peu le jeu et multiplie le score de chaque bloc par la vitesse actuelle (arrondie au supérieur)."
 		"doctor":
-			return "When placed perfectly, grows by %d%% of the initial size, plus %d%% per extra life you have." % [int(DOCTOR_GROWTH * 100.0), int(DOCTOR_GROWTH_PER_LIFE * 100.0)]
+			return "Posé parfaitement, grandit de %d %% de la taille initiale, plus %d %% par vie bonus que vous avez." % [int(DOCTOR_GROWTH * 100.0), int(DOCTOR_GROWTH_PER_LIFE * 100.0)]
 		"destiny":
-			return "When placed perfectly, the next block is guaranteed to be special, + 1 per wish you have."
+			return "Posé parfaitement, le prochain bloc est garanti spécial, +1 par vœu que vous avez."
 		"reaper":
-			return "When placed perfectly, destroys one block from your bag and doubles the base score forever."
+			return "Posée parfaitement, détruit un bloc de votre sac et double le score de base pour toujours."
 		"elite":
-			return "When placed, scores 1 point for every visible special block."
+			return "Une fois posé, rapporte 1 point par bloc spécial visible."
 		"socialist":
-			return "When placed, scores 1 point for every visible normal block."
+			return "Une fois posé, rapporte 1 point par bloc normal visible."
 		"extralife":
-			return "When placed, the block is removed from your bag. You get an extra life."
+			return "Une fois posé, le bloc est retiré de votre sac. Vous gagnez une vie bonus."
 		"dice":
-			return "When placed, roll a dice and score that many times the base points. Retriggers every visible dice."
+			return "Une fois posé, lancez un dé et marquez autant de fois les points de base. Se relance pour chaque dé visible."
 		"twin":
-			return "When placed, the next block scores double. Twin blocks accumulate when placed one after the other."
+			return "Une fois posé, le prochain bloc compte double. Les jumeaux se cumulent s'ils sont posés l'un après l'autre."
 		"eraser":
-			return "When placed, remove one cursed block from your bag. Scores one point per cursed block removed by eraser blocks."
+			return "Une fois posée, retire un bloc maudit de votre sac. Rapporte un point par bloc maudit retiré par les gommes."
 		"karma":
-			return "When placed, scores as many points as the cursed blocks you have placed."
+			return "Une fois posé, rapporte autant de points que de blocs maudits posés."
 		"wish":
-			return "When placed, the block is removed from your bag. You get a wish."
+			return "Une fois posé, le bloc est retiré de votre sac. Vous gagnez un vœu."
 		"bomb":
-			return "When placed perfectly, blows up %d blocks under it, except the foundation. They score again." % BOMB_BLOCKS
+			return "Posée parfaitement, fait sauter %d blocs sous elle, sauf la fondation. Ils rapportent à nouveau." % BOMB_BLOCKS
 		"tower":
-			return "When placed, scores as many points as there are blocks in the tower."
+			return "Une fois posée, rapporte autant de points que de blocs dans la tour."
 		"combo":
-			return "When placed, it scores 1 + your current perfect streak. Other score amplifiers apply."
+			return "Une fois posé, rapporte 1 + votre série de placements parfaits en cours. Les autres amplificateurs de score s'appliquent."
 		"treasure":
-			return "When placed perfectly, you gain an upgrade. %d%% chance to get a random cursed block instead." % int(TREASURE_CURSE_CHANCE * 100.0)
+			return "Posé parfaitement, vous gagnez une amélioration. %d %% de chance d'obtenir à la place un bloc maudit au hasard." % int(TREASURE_CURSE_CHANCE * 100.0)
 		"cold":
-			return "When placed, slows the game for the rest of the run. While on screen, it adds to your score multiplier the slower the game is."
+			return "Une fois posé, ralentit le jeu pour le reste de la partie. Tant qu'il est à l'écran, il ajoute à votre multiplicateur d'autant plus que le jeu est lent."
 		"prism":
-			return "While on screen, each prism raises the multiplier on all blocks by +%dx." % PRISM_MULT_STEP
+			return "Tant qu'il est à l'écran, chaque prisme augmente de +%dx le multiplicateur de tous les blocs." % PRISM_MULT_STEP
 		"rock":
-			return "When placed, raises the base score of every block by +%d for the rest of the run." % ROCK_BASE_STEP
+			return "Une fois posée, augmente de +%d le score de base de chaque bloc pour le reste de la partie." % ROCK_BASE_STEP
 		"zoom":
-			return "When placed, grows the tower by %d%%." % int(round(ZOOM_STRETCH_STEP * 100.0))
+			return "Une fois posé, agrandit la tour de %d %%." % int(round(ZOOM_STRETCH_STEP * 100.0))
 		"perfect":
-			return "When placed perfectly, raises the base score multiplier by %dx." % int(PERFECT_MULT_STEP)
+			return "Posé parfaitement, augmente de %dx le multiplicateur du score de base." % int(PERFECT_MULT_STEP)
 	return ""
 
 
@@ -3049,7 +3049,7 @@ func _add_bad_outcome() -> String:
 	var outcome: Dictionary = BAD_OUTCOMES.pick_random()
 	_add_to_bag(int(outcome["type"]), int(outcome["count"]))
 	cursed_taken[outcome["name"]] = int(cursed_taken.get(outcome["name"], 0)) + 1
-	return str(outcome["name"])
+	return str(outcome["label"])
 
 
 func _apply_curse() -> String:
@@ -3063,7 +3063,7 @@ func _apply_curse() -> String:
 	var bad: Array[String] = []
 	for n in CURSE_BAD_COUNT:
 		bad.append(_add_bad_outcome())
-	return "+ %s\nCURSED: %s" % [", ".join(good), ", ".join(bad)]
+	return "+ %s\nMAUDIT : %s" % [", ".join(good), ", ".join(bad)]
 
 
 ## Feedback for what a block just did: a burst in its color where it landed, plus a screen flash
@@ -3173,20 +3173,20 @@ func _round_won() -> void:
 	for c in upgrade_box.get_children():
 		c.queue_free()
 	var title := Label.new()
-	title.text = "ROUND %d COMPLETE" % round_num
+	title.text = "MANCHE %d TERMINÉE" % round_num
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 54)
 	upgrade_box.add_child(title)
 	var made := Label.new()
-	made.text = "You made $ %d" % round_earned
+	made.text = "Vous avez gagné $ %d" % round_earned
 	made.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	made.add_theme_font_size_override("font_size", 46)
 	made.add_theme_color_override("font_color", MONEY_COLOR)
 	upgrade_box.add_child(made)
 	var detail := Label.new()
-	detail.text = "Round clear  $ %d\nSpeed bonus  $ %d   (par %d blocks, you used %d)" % [ROUND_CLEAR_PAY, speed_bonus, par, round_blocks]
+	detail.text = "Manche réussie  $ %d\nBonus de vitesse  $ %d   (objectif %d blocs, vous en avez utilisé %d)" % [ROUND_CLEAR_PAY, speed_bonus, par, round_blocks]
 	if during > 0:
-		detail.text += "\nGolden and diamond blocks  $ %d" % during
+		detail.text += "\nBlocs dorés et diamants  $ %d" % during
 	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	detail.add_theme_font_size_override("font_size", 26)
 	detail.modulate = Color(1, 1, 1, 0.85)
@@ -3198,7 +3198,7 @@ func _round_won() -> void:
 	total.modulate = Color(1, 1, 1, 0.75)
 	upgrade_box.add_child(total)
 	var go := Button.new()
-	go.text = "To the shop"
+	go.text = "Vers la boutique"
 	go.custom_minimum_size = Vector2(340, 90)
 	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	go.add_theme_font_size_override("font_size", 36)
@@ -3238,7 +3238,7 @@ func _build_shop() -> void:
 	for c in upgrade_box.get_children():
 		c.queue_free()
 	var title := Label.new()
-	title.text = "SHOP"
+	title.text = "BOUTIQUE"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 54)
 	upgrade_box.add_child(title)
@@ -3255,7 +3255,7 @@ func _build_shop() -> void:
 	for id in shop_offers:
 		row.add_child(_make_shop_card(id))
 	var next := Button.new()
-	next.text = "Next round"
+	next.text = "Manche suivante"
 	next.custom_minimum_size = Vector2(340, 90)
 	next.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	next.add_theme_font_size_override("font_size", 36)
@@ -3568,39 +3568,39 @@ func _update_prism_hud() -> void:
 	var count := _visible_prism_count()
 	prism_label.visible = count > 0
 	if count > 0:
-		prism_label.text = "PRISM  x%d" % (1 + PRISM_MULT_STEP * count)
+		prism_label.text = "PRISME  x%d" % (1 + PRISM_MULT_STEP * count)
 	lockdown_label.visible = lockdown_left > 0
 	if lockdown_left > 0:
-		lockdown_label.text = "LOCKDOWN  %d left" % lockdown_left
+		lockdown_label.text = "VERROUILLAGE  %d restants" % lockdown_left
 	height_label.visible = tower.size() > 1
-	height_label.text = "HEIGHT  %d" % (tower.size() - 1)
+	height_label.text = "HAUTEUR  %d" % (tower.size() - 1)
 	money_label.visible = state != State.OVER
 	money_label.text = "$ %d" % money
 	perfect_label.visible = perfect_mult > 1.0
-	perfect_label.text = "PERFECT  x%s" % _fmt_points(perfect_mult)
+	perfect_label.text = "PARFAIT  x%s" % _fmt_points(perfect_mult)
 	speed_label.visible = speed_blocks > 0
-	speed_label.text = "SPEED  scores x%d" % int(ceilf(_slide_speed()))
+	speed_label.text = "VITESSE  scores x%d" % int(ceilf(_slide_speed()))
 	destiny_label.visible = destiny_left > 0
-	destiny_label.text = "DESTINY  %d" % destiny_left
+	destiny_label.text = "DESTIN  %d" % destiny_left
 	var snails := _visible_count("snail")
 	snail_label.visible = snails > 0
-	snail_label.text = "COLD  +%s" % _fmt_points(snails * _snail_bonus())
+	snail_label.text = "FROID  +%s" % _fmt_points(snails * _snail_bonus())
 	lives_label.visible = lives > 0
-	lives_label.text = "LIVES  %d" % lives
+	lives_label.text = "VIES  %d" % lives
 	twin_label.visible = twin_stack > 0
-	twin_label.text = "TWIN  next block x%d" % int(pow(TWIN_MULT, twin_stack))
+	twin_label.text = "JUMEAU  prochain bloc x%d" % int(pow(TWIN_MULT, twin_stack))
 	cursed_label.visible = cursed_placed > 0
-	cursed_label.text = "CURSED  %d" % cursed_placed
+	cursed_label.text = "MAUDITS  %d" % cursed_placed
 	streak_label.visible = perfect_streak > 0
 	if perfect_streak > 0:
-		streak_label.text = "STREAK  %d" % perfect_streak
+		streak_label.text = "SÉRIE  %d" % perfect_streak
 	pot_label.visible = jackpot_pot > 0.0
 	if jackpot_pot > 0.0:
-		pot_label.text = "JACKPOT POT  %s  x%d" % [str(jackpot_pot), 1 + jackpot_misses]
+		pot_label.text = "CAGNOTTE  %s  x%d" % [str(jackpot_pot), 1 + jackpot_misses]
 	var magnets := _visible_count("magnet")
 	magnet_label.visible = magnets > 0
 	if magnets > 0:
-		magnet_label.text = "MAGNET  snap %.1f" % _magnet_snap_range(false)
+		magnet_label.text = "AIMANT  portée %.1f" % _magnet_snap_range(false)
 
 
 ## Snap range (world units): MAGNET_SNAP_PER_BLOCK for every visible magnet, plus the same again when
@@ -3682,7 +3682,7 @@ func _reap() -> void:
 	for t in bag_template:
 		total += int(bag_template[t])
 	if total <= 1:
-		_show_toast("NOTHING TO REAP")
+		_show_toast("RIEN À FAUCHER")
 		return
 	var roll := randi_range(1, total)
 	var type: int = BlockType.NORMAL
@@ -3704,7 +3704,7 @@ func _reap() -> void:
 		var id: String = BlockType.keys()[type].to_lower()
 		upgrade_levels[id] = maxi(int(upgrade_levels.get(id, 0)) - 1, 0)
 	base_points *= REAPER_BASE_MULT  # Forever.
-	_show_toast("REAPED  %s    BASE SCORE x%d  (now %d)" % [info[0], REAPER_BASE_MULT, base_points])
+	_show_toast("FAUCHÉ  %s    SCORE DE BASE x%d  (maintenant %d)" % [info[0], REAPER_BASE_MULT, base_points])
 
 
 func _visible_prism_count() -> int:
